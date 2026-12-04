@@ -102,7 +102,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Pipeline validate→swap→reload→probe→rollback chạy được bằng script; số liệu RAM master + N pool idle; ADR-005 cập nhật.
 
 ### SPK-03 · Xdebug per-pool vs debug profile (ADR-011) — S
-- **Deps:** SPK-02 · **Objective:** Xác định `xdebug.mode` có set được qua `php_admin_value`/`env[XDEBUG_MODE]` per pool không và overhead khi extension được load nhưng `mode=off`.
+- **Deps:** SPK-02 · **Status:** In progress (gemini) · **Objective:** Xác định `xdebug.mode` có set được qua `php_admin_value`/`env[XDEBUG_MODE]` per pool không và overhead khi extension được load nhưng `mode=off`.
 - **AC:** Đo req/s WP homepage: không xdebug / load + off / debug; chọn phương án ADR-011.
 
 ### SPK-04 · Redis isolation (ADR-010) — S
@@ -122,7 +122,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Số liệu thời gian; xác nhận không recreate service khác; ADR-003/008 cập nhật.
 
 ### SPK-08 · Build PHP images local (ADR-015) — S
-- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Đo thời gian/kích thước build image PHP 8.x với bộ extension WP/Woo; cache layer; build qua Engine API stream progress.
+- **Deps:** ENV-01 · **Status:** Done · **Objective:** Đo thời gian/kích thước build image PHP 8.x với bộ extension WP/Woo; cache layer; build qua Engine API stream progress.
 - **AC:** Số liệu cold/warm build; danh sách extension chốt; quyết định base Debian vs Alpine (musl/iconv/imagick).
 
 ### SPK-09 · Terminal WebSocket ↔ docker exec — S
