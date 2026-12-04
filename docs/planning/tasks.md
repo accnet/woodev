@@ -89,7 +89,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** thiếu mạng → báo rõ bước lỗi, không để cài dở trong PATH.
 
 ### SPK-01 · Ownership & ACL trên bind mount (ADR-004) — M
-- **Feature:** F04, F07 · **Deps:** ENV-01 · **Status:** In progress (gemini)
+- **Feature:** F04, F07 · **Deps:** ENV-01 · **Status:** Done
 - **Objective:** Chứng minh mô hình UID site trong container + default ACL cho phép host user và PHP cùng đọc/ghi mà không 777, không sudo.
 - **Scope:** ext4 trong WSL2 (AlmaLinux) + 1 Ubuntu (WSL hoặc VM). FPM container 2 pool UID 20001/20002.
 - **Kịch bản đo:** WP cài plugin/upload ảnh → host sửa được; VS Code (Remote WSL) save file → PHP đọc/ghi; `git checkout`/`git stash`; `composer install` trên host; `unzip`, `cp -a`, `rsync -a` vào site; `chmod 644` làm hẹp mask?; site 1 có đọc được file site 2 không; xóa toàn bộ thư mục site từ host; `/mnt/c` bị phát hiện không hỗ trợ.
@@ -97,7 +97,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** nếu ACL thất bại ở kịch bản chính → **dừng**, ghi kết quả vào evidence + Open questions, hỏi người dùng; không tự chuyển `shared-uid` (quyết định 2026-12-05).
 
 ### SPK-02 · Multi-pool PHP-FPM trong một container (ADR-005) — M
-- **Feature:** F04 · **Deps:** ENV-01 · **Status:** Todo
+- **Feature:** F04 · **Deps:** ENV-01 · **Status:** In progress (gemini)
 - **Objective:** Kiểm chứng pool per-site: `user` numeric/tên được tạo runtime, unix socket vs TCP với nginx container, `php-fpm -t` với config nháp, `USR2` reload ảnh hưởng request đang chạy, 1 pool config lỗi ảnh hưởng gì, ondemand idle memory, OPcache `validate_permission` ngăn đọc cache chéo, `open_basedir` per pool.
 - **AC:** Pipeline validate→swap→reload→probe→rollback chạy được bằng script; số liệu RAM master + N pool idle; ADR-005 cập nhật.
 
