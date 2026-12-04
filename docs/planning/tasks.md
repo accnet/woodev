@@ -126,11 +126,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Số liệu cold/warm build; danh sách extension chốt; quyết định base Debian vs Alpine (musl/iconv/imagick).
 
 ### SPK-09 · Terminal WebSocket ↔ docker exec — S
-- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** xterm.js ↔ WS ↔ Engine API exec attach TTY với `User: "<uid>"`, resize, Ctrl-C, đóng tab dọn exec; prompt khi UID không có trong `/etc/passwd`.
+- **Deps:** ENV-01 · **Status:** Done · **Objective:** xterm.js ↔ WS ↔ Engine API exec attach TTY với `User: "<uid>"`, resize, Ctrl-C, đóng tab dọn exec; prompt khi UID không có trong `/etc/passwd`.
 - **AC:** Demo chạy `wp plugin list` tương tác; không rò rỉ exec process sau đóng.
 
 ### SPK-10 · MariaDB import/export streaming — S
-- **Deps:** ENV-01 · **Objective:** Stream dump 1 GB qua exec stdin/stdout (không copy file vào container), gzip on-the-fly, progress theo bytes, hủy giữa chừng, charset utf8mb4.
+- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Stream dump 1 GB qua exec stdin/stdout (không copy file vào container), gzip on-the-fly, progress theo bytes, hủy giữa chừng, charset utf8mb4.
 - **AC:** Throughput đo được; hủy không để DB nửa vời khi import vào DB tạm rồi swap (đánh giá khả thi).
 
 ### SPK-11 · Benchmark tài nguyên — S
