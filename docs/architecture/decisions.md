@@ -14,7 +14,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
 | ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Accepted | SPK-07 |
 | ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + mu-plugin `CURLOPT_CONNECT_TO` | Accepted | SPK-05 |
-| ADR-010 | Redis: DB index riêng + ACL user riêng mỗi site | Proposed | SPK-04 |
+| ADR-010 | Cache: Valkey 8 (`valkey/valkey:8-alpine`), DB index + key prefix + ACL user riêng mỗi site | Accepted | SPK-04 |
 | ADR-011 | Xdebug qua runtime profile `-debug` riêng | Proposed | SPK-03 |
 | ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
 | ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Proposed | — |
@@ -113,9 +113,9 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 ## ADR-010 — Redis isolation
 
-- **Decision:** `databases 256`; mỗi site nhận DB index riêng + ACL user `site_<id>` mật khẩu riêng, quyền `+@all -@dangerous -flushall -select +flushdb ~*` (chi tiết chốt sau spike) ; `WP_REDIS_DATABASE`, `WP_REDIS_PREFIX`, credentials trong wp-config. Clear cache từ panel = `SELECT n` + `FLUSHDB` bằng user admin.
-- **Trade-offs:** ACL không giới hạn được DB index → không phải cách ly bảo mật, chỉ cách ly vận hành. Đủ cho môi trường dev tin cậy.
-- **Evidence:** Chờ SPK-04 (plugin Redis Object Cache với phpredis + ACL username).
+- **Decision:** (**Accepted** sau SPK-04) Dùng **`valkey/valkey:8-alpine`** (BSD-3-Clause, tương thích hoàn toàn giao thức Redis, loại bỏ rủi ro license R14), `databases 256`, `aclfile` nằm trong thư mục mount (áp động bằng `ACL LOAD` không restart). Mỗi site nhận DB index riêng + key prefix `<slug>:` + ACL user `site_<id>` với mật khẩu 32 ký tự: `user site_<id> on ><pass> ~<slug>:* +@all -@dangerous +flushdb +info +client|setname -flushall` (`+select` được giữ lại vì `phpredis` cần `SELECT <db>` sau `AUTH`). Trong `wp-config.php` dùng `WP_REDIS_DATABASE`, `WP_REDIS_PREFIX`, và `WP_REDIS_PASSWORD = ['site_<id>', '<pass>']`. Clear cache từ panel = `SELECT n` + `FLUSHDB` bằng user `woodev_admin`.
+- **Trade-offs:** ACL không giới hạn được DB index nên kết hợp cả DB index riêng lẫn key pattern `~<slug>:*` (đủ cô lập vận hành cho môi trường dev tin cậy).
+- **Evidence:** [docs/evidence/SPK-04.md](../evidence/SPK-04.md) — Pass toàn bộ kịch bản trên `valkey/valkey:8-alpine` (RAM 5.22 MiB): `FLUSHDB` site A không mất key site B, cross-prefix bị `NOPERM`, `FLUSHALL`/`CONFIG`/`SHUTDOWN`/`DEBUG` bị chặn, `ACL LOAD` không restart container.
 
 ## ADR-011 — Xdebug
 

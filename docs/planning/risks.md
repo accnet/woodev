@@ -17,7 +17,7 @@ Xác suất/Ảnh hưởng: L/M/H. Cập nhật sau mỗi spike và mỗi phase.
 | R11 | Distro khác nhau (AlmaLinux vs Ubuntu), SELinux enforcing trên RHEL native chặn bind mount | M | M | Detect distro/SELinux; thêm `:z` khi cần; không dùng lệnh package manager | FND-13, ONB-01 | Open |
 | R12 | Scope creep (17 kịch bản + 13 feature) làm MVP trễ | H | M | MVP cắt rõ trong plan §5; feature ngoài MVP vào phase sau | — | Open |
 | R13 | Thao tác cần quyền admin (Windows hosts, trust CA) gây ma sát | H | L | Sinh lệnh/script, không tự leo quyền; `.localhost` zero-config | DNS-01, TLS-03 | Open |
-| R14 | License Redis (bản mới AGPL/tri-license) — cân nhắc Valkey | L | L | Chốt image trong SPK-04; chỉ dùng local, không phân phối kèm image | SPK-04 | Open |
+| R14 | License Redis (bản mới AGPL/tri-license) — cân nhắc Valkey | L | L | Đã chốt dùng `valkey/valkey:8-alpine` (BSD-3-Clause) trong SPK-04 | SPK-04 (Done) | Closed |
 | R15 | Tải WordPress/WooCommerce cần Internet | M | L | Cache zip theo version; báo lỗi rõ khi offline | WP-01 | Open |
 | R16 | Tiền đề "tiết kiệm tài nguyên" không đúng như kỳ vọng | L | M | Benchmark sớm, công bố số liệu | SPK-11, HRD-07 | Open |
 | R17 | SSE/WS qua proxy Windows↔WSL bị buffer/ngắt | L | M | Heartbeat SSE, reconnect tự động, test từ browser Windows | FND-11, SPK-05 | Open |
