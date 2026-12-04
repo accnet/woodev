@@ -4,7 +4,7 @@ Xác suất/Ảnh hưởng: L/M/H. Cập nhật sau mỗi spike và mỗi phase.
 
 | ID | Rủi ro | XS | AH | Mitigation | Task kiểm chứng | Trạng thái |
 |---|---|---|---|---|---|---|
-| R1 | Permission conflict giữa UID site (PHP) và UID host (IDE/git); ACL bị tool làm hẹp mask | H | H | ADR-004 default ACL + `fix-permissions`; fallback `shared-uid`; chặn workspace trên drvfs | SPK-01, FS-01 | Open |
+| R1 | Permission conflict giữa UID site (PHP) và UID host (IDE/git); ACL bị tool (`unzip`/`cp -a`/`rsync`/`chmod 644`/`mkdir 0755`) làm hẹp mask; host không `setfacl` được file của UID site | H | H | Đã xác nhận trong SPK-01: ADR-004 Accepted + `FS_CHMOD_DIR=0775`/`FS_CHMOD_FILE=0664`, `fix-permissions` chạy 2 phía (host + container gói `acl`, `-P`), `site.delete` mở mask bằng container helper trước `SafeRemoveAll`; chặn `/mnt/*` (`9p`) | SPK-01 (Done), FS-01 | Mitigated (design) |
 | R2 | Pool/ini lỗi làm sập FPM master → mọi site trên runtime down; OPcache dùng chung | M | H | Validate `php-fpm -t` trên staging, reload USR2, probe, rollback; `validate_permission` | SPK-02, RT-03 | Open |
 | R3 | WSL2: localhost forwarding khác nhau giữa NAT/mirrored; `.test` cần sửa hosts Windows; WP loopback không resolve domain | M | M | `.localhost` mặc định (đã chốt), hosts helper cho `.test`, network alias nginx, nginx listen cùng port publish | SPK-05, DNS-01 | Open |
 | R4 | Port 80/443/3306 bị chiếm (**đã xảy ra** trên máy dev: nginx + MariaDB host) | H | M | Preflight + đề xuất port trống; không publish DB mặc định; đổi port = migration | ONB-02, HRD-04 | Confirmed |

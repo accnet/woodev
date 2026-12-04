@@ -1,0 +1,22 @@
+name: woodev-test-gemini-spk01
+
+services:
+  php:
+    image: php:8.3-fpm
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-01"
+    volumes:
+      - ${SPIKE_WS}/sites:/srv/sites
+      - ./pools:/usr/local/etc/php-fpm.d:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        groupadd -g 20001 site1 || true
+        useradd -u 20001 -g 20001 -M -s /usr/sbin/nologin site1 || true
+        groupadd -g 20002 site2 || true
+        useradd -u 20002 -g 20002 -M -s /usr/sbin/nologin site2 || true
+        exec php-fpm -F
+    ports:
+      - "127.0.0.1:${FPM_PORT_1}:9001"
+      - "127.0.0.1:${FPM_PORT_2}:9002"

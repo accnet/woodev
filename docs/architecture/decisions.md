@@ -8,7 +8,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-001 | Modular monolith Go, panel chạy trên host, runtime trong Docker | Accepted | — |
 | ADR-002 | SQLite là source of truth; config file là artifact sinh ra | Proposed | — |
 | ADR-003 | Docker: Engine API để quan sát/exec, Compose CLI để apply | Proposed | SPK-07 |
-| ADR-004 | Ownership: UID site trong container + POSIX default ACL | Proposed | SPK-01 |
+| ADR-004 | Ownership: UID site trong container + POSIX default ACL | Accepted | SPK-01 |
 | ADR-005 | Một FPM container / runtime profile, pool / site, pipeline validate-reload-rollback | Proposed | SPK-02 |
 | ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Proposed | — |
 | ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
@@ -66,11 +66,11 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
   2. UID site + group chung trên host + setgid + umask 002 (cần sudo tạo group; umask bị tool bỏ qua).
   3. **UID site chỉ tồn tại trong container + POSIX default ACL** (`u:<hostuid>:rwx`, `u:<siteuid>:rwx`, mask rwx) trên thư mục site, do host user (owner) đặt — không cần sudo.
   4. idmapped mounts (yêu cầu kernel/runtime hỗ trợ, phức tạp, không chắc trên WSL2).
-- **Decision (đề xuất):** 3 làm mặc định; 1 làm fallback `ownership_mode=shared-uid` khi FS không hỗ trợ ACL. Nếu SPK-01 thất bại ở kịch bản chính: **dừng và hỏi người dùng** trước khi đổi mặc định (quyết định người dùng 2026-12-05).
-- **Rationale:** Giữ cách ly UID giữa site (theo yêu cầu) mà không cần quyền root host và không 777.
-- **Trade-offs:** Tool đổi mode (vd `chmod 644` mask) có thể thu hẹp ACL mask; file mới được tạo qua rename vẫn kế thừa default ACL. Repo ngoài mount rw cần đặt ACL lên repo người dùng (phải xin xác nhận, có thao tác gỡ).
-- **Consequences:** Workspace phải trên FS hỗ trợ ACL (ext4/xfs/btrfs); chặn `/mnt/*` drvfs. Có lệnh `woodev site fix-permissions`. UID site cấp phát từ dải 20000–29999, lưu DB, không tái sử dụng khi còn file.
-- **Evidence:** Chờ SPK-01.
+- **Decision:** 3 làm mặc định (**Accepted** sau SPK-01); 1 làm fallback `ownership_mode=shared-uid` khi FS không hỗ trợ ACL.
+- **Rationale:** Giữ cách ly UID giữa site (OS-level lẫn PHP `open_basedir`) mà không cần quyền root host và không `chmod 777`.
+- **Trade-offs:** Tool đổi mode (`chmod 644`, `unzip`, `cp -a`, `rsync -a`) hoặc plugin PHP gọi trực tiếp `mkdir(..., 0755)` làm thu hẹp ACL `mask`; file `mv` từ `/tmp` không kế thừa default ACL; host user bị `EPERM` khi `setfacl` lên file thuộc UID site.
+- **Consequences:** Workspace phải trên FS hỗ trợ ACL (ext4/xfs/btrfs); chặn `/mnt/*` (`9p`/`drvfs`). `WP-01` cấu hình `FS_CHMOD_DIR=0775`, `FS_CHMOD_FILE=0664`. `RT-01` cài gói `acl` trong image PHP. `woodev site fix-permissions` chạy 2 phía (host + container scoped vào `/srv/sites/<slug>`, không follow symlink `-P`). `SITE-08` mở ACL mask các thư mục thuộc UID site bằng container helper (`-xdev ! -type l`) trước khi `fsutil.SafeRemoveAll` trên host. UID site cấp phát từ dải 20000–29999, lưu DB, không tái sử dụng khi còn file.
+- **Evidence:** [docs/evidence/SPK-01.md](../evidence/SPK-01.md) — Pass trên AlmaLinux 9.8 WSL2 ext4 (WordPress `wp_mkdir_p`/0775, VS Code save, git checkout/stash, composer, cross-site OS isolation, `/mnt/c` detection, container-assisted `fix-permissions` và delete). Chưa test trên Ubuntu WSL2 (đưa vào checklist `REL-02`).
 
 ## ADR-005 — PHP-FPM topology
 
