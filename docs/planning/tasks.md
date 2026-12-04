@@ -142,7 +142,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Mỗi flow có happy path + 2 failure path; được tham chiếu bởi acceptance tests.
 
 ### DOC-02 · Architecture docs — M
-- **Deps:** SPK-01, 02, 05, 07 · **Status:** In progress (gemini) · **Objective:** `architecture.md`, `data-model.md` (ERD: settings, runtimes, sites, site_secrets, mounts, allocations, jobs, job_steps, activity, backups), `security.md` (threat model STRIDE: browser→panel, CLI socket, docker.sock, containers→host FS, secrets at rest).
+- **Deps:** SPK-01, 02, 05, 07 · **Status:** Done · **Objective:** `architecture.md`, `data-model.md` (ERD: settings, runtimes, sites, site_secrets, mounts, allocations, jobs, job_steps, activity, backups), `security.md` (threat model STRIDE: browser→panel, CLI socket, docker.sock, containers→host FS, secrets at rest).
 - **AC:** Mọi ADR Proposed liên quan có trạng thái mới; threat model liệt kê mitigations map tới task.
 
 ### DOC-03 · Design docs — M
@@ -150,7 +150,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Đủ cho FND-10 và các task UI không cần hỏi lại.
 
 ### DOC-04 · Contracts & test docs — M
-- **Deps:** DOC-02 · **Objective:** `contracts/api.md` (JSON API v1), `contracts/htmx.md` (quy ước partial, `HX-Trigger` events, SSE event names), `contracts/lifecycle.md` (state machine site/job, steps + undo từng operation), `testing/test-strategy.md`, `testing/acceptance-tests.md` (17 kịch bản bắt buộc → test ID).
+- **Deps:** DOC-02 · **Status:** In progress (gemini) · **Objective:** `contracts/api.md` (JSON API v1), `contracts/htmx.md` (quy ước partial, `HX-Trigger` events, SSE event names), `contracts/lifecycle.md` (state machine site/job, steps + undo từng operation), `testing/test-strategy.md`, `testing/acceptance-tests.md` (17 kịch bản bắt buộc → test ID).
 - **AC:** Mỗi kịch bản bắt buộc trong yêu cầu §12 có test ID và phase.
 
 ---
