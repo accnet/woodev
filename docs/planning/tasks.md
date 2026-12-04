@@ -130,11 +130,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Demo chạy `wp plugin list` tương tác; không rò rỉ exec process sau đóng.
 
 ### SPK-10 · MariaDB import/export streaming — S
-- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Stream dump 1 GB qua exec stdin/stdout (không copy file vào container), gzip on-the-fly, progress theo bytes, hủy giữa chừng, charset utf8mb4.
+- **Deps:** ENV-01 · **Status:** Done · **Objective:** Stream dump 1 GB qua exec stdin/stdout (không copy file vào container), gzip on-the-fly, progress theo bytes, hủy giữa chừng, charset utf8mb4.
 - **AC:** Throughput đo được; hủy không để DB nửa vời khi import vào DB tạm rồi swap (đánh giá khả thi).
 
 ### SPK-11 · Benchmark tài nguyên — S
-- **Deps:** SPK-02 · **Objective:** RAM/CPU idle của shared stack với 1/5/10 site WP vs 10 site mỗi site 1 bộ container (baseline kiểu LocalWP/DDEV).
+- **Deps:** SPK-02 · **Status:** In progress (gemini) · **Objective:** RAM/CPU idle của shared stack với 1/5/10 site WP vs 10 site mỗi site 1 bộ container (baseline kiểu LocalWP/DDEV).
 - **AC:** Bảng số liệu; xác nhận hoặc phản bác tiền đề tiết kiệm tài nguyên; ghi vào `risks.md`.
 
 ### DOC-01 · Product docs — M
