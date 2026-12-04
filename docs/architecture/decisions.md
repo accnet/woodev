@@ -6,22 +6,22 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ID | Quyết định | Trạng thái | Spike |
 |---|---|---|---|
 | ADR-001 | Modular monolith Go, panel chạy trên host, runtime trong Docker | Accepted | — |
-| ADR-002 | SQLite là source of truth; config file là artifact sinh ra | Proposed | — |
+| ADR-002 | SQLite là source of truth; config file là artifact sinh ra | Accepted | — |
 | ADR-003 | Docker: Engine API để quan sát/exec, Compose CLI để apply | Accepted | SPK-07 |
 | ADR-004 | Ownership: UID site trong container + POSIX default ACL | Accepted | SPK-01 |
 | ADR-005 | Một FPM container / runtime profile, pool / site, pipeline validate-reload-rollback | Accepted | SPK-02 |
-| ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Proposed | — |
-| ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
+| ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Accepted | — |
+| ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Accepted | — |
 | ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Accepted | SPK-07 |
 | ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + mu-plugin `CURLOPT_CONNECT_TO` | Accepted | SPK-05 |
 | ADR-010 | Cache: Valkey 8 (`valkey/valkey:8-alpine`), DB index + key prefix + ACL user riêng mỗi site | Accepted | SPK-04 |
 | ADR-011 | Xdebug qua runtime profile `-debug` riêng | Accepted | SPK-03 |
-| ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
-| ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Proposed | — |
+| ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Accepted | — |
+| ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Accepted | — |
 | ADR-014 | Local CA viết bằng Go (không mkcert) | Accepted | SPK-06 |
 | ADR-015 | PHP image build local từ Dockerfile embed (Debian base) | Accepted | SPK-08 |
 | ADR-016 | Port 8080/8443 mặc định; publish 127.0.0.1; DB/Redis không publish mặc định | Accepted | SPK-05 |
-| ADR-017 | `modernc.org/sqlite` + migration runner nội bộ | Proposed | — |
+| ADR-017 | `modernc.org/sqlite` + migration runner nội bộ | Accepted | — |
 
 ---
 
@@ -45,7 +45,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 - **Rationale:** Transaction, migration, truy vấn cho UI, tránh conflict giữa user sửa tay và panel.
 - **Trade-offs:** Người dùng không "sửa YAML rồi apply" như DDEV. Bù lại: override có kiểm soát (`custom.conf` include per-site cho nginx/php ini) — vùng do user sở hữu, WooDev không ghi đè.
 - **Consequences:** Drift detection = so hash artifact với render hiện tại.
-- **Evidence:** —
+- **Evidence:** Chốt trong [data-model.md](data-model.md) và [architecture.md](architecture.md) (DOC-02); không xung đột với kết quả các spike P0.
 
 ## ADR-003 — Docker integration
 
