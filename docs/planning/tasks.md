@@ -106,7 +106,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Đo req/s WP homepage: không xdebug / load + off / debug; chọn phương án ADR-011.
 
 ### SPK-04 · Redis isolation (ADR-010) — S
-- **Deps:** ENV-01 · **Objective:** Redis ACL user + DB index per site với plugin Redis Object Cache (phpredis), `WP_REDIS_USERNAME/PASSWORD` hoặc dạng mảng.
+- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Redis ACL user + DB index per site với plugin Redis Object Cache (phpredis), `WP_REDIS_USERNAME/PASSWORD` hoặc dạng mảng.
 - **AC:** Flush từ WP admin site A không mất key site B; `FLUSHALL` bị từ chối với user site; chốt image (Redis vs Valkey — xem R14) và ACL rule cụ thể.
 
 ### SPK-05 · Networking, domains & ports trên WSL2 (ADR-009, ADR-016) — M
@@ -118,7 +118,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Browser hiển thị khóa xanh cho `https://demo.localhost:8443` (và `demo.test` nếu đã có hosts); xác nhận trình duyệt chấp nhận cert cho tên `*.localhost`; ghi lại bước cần quyền admin.
 
 ### SPK-07 · Compose selective recreate & mounts (ADR-003, ADR-008) — S
-- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Với compose project có nginx + 2 php + mariadb: đổi config 1 service → `up -d` chỉ recreate service đó? Thời gian recreate PHP container + downtime nginx khi thêm bind mount; `--wait` với healthcheck; labels; volume giữ nguyên; tên project tránh đụng `saas-*`, `fulfillment-core-*`.
+- **Deps:** ENV-01 · **Status:** Done · **Objective:** Với compose project có nginx + 2 php + mariadb: đổi config 1 service → `up -d` chỉ recreate service đó? Thời gian recreate PHP container + downtime nginx khi thêm bind mount; `--wait` với healthcheck; labels; volume giữ nguyên; tên project tránh đụng `saas-*`, `fulfillment-core-*`.
 - **AC:** Số liệu thời gian; xác nhận không recreate service khác; ADR-003/008 cập nhật.
 
 ### SPK-08 · Build PHP images local (ADR-015) — S
