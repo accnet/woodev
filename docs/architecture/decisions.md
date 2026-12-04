@@ -15,7 +15,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Accepted | SPK-07 |
 | ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + mu-plugin `CURLOPT_CONNECT_TO` | Accepted | SPK-05 |
 | ADR-010 | Cache: Valkey 8 (`valkey/valkey:8-alpine`), DB index + key prefix + ACL user riêng mỗi site | Accepted | SPK-04 |
-| ADR-011 | Xdebug qua runtime profile `-debug` riêng | Proposed | SPK-03 |
+| ADR-011 | Xdebug qua runtime profile `-debug` riêng | Accepted | SPK-03 |
 | ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
 | ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Proposed | — |
 | ADR-014 | Local CA viết bằng Go (không mkcert) | Accepted | SPK-06 |
@@ -119,7 +119,8 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 ## ADR-011 — Xdebug
 
-- **Decision (đề xuất):** Runtime image có Xdebug nhưng container thường không load; profile `-debug` load Xdebug (`mode=debug,develop`). Bật debug cho site = di chuyển pool sang container `-debug` + đổi upstream nginx. Thay thế nếu SPK-03 cho thấy `xdebug.mode` per-pool hoạt động mà không tốn hiệu năng các pool khác.
+- **Decision:** (**Accepted** sau SPK-03) Runtime image có sẵn `xdebug.so` nhưng container thường không nạp (`xdebug.ini.disabled`); profile `-debug` là container riêng nạp `xdebug.mode=debug,develop`. Bật debug cho site = di chuyển pool sang container `-debug` + đổi upstream nginx.
+- **Evidence:** [docs/evidence/SPK-03.md](../evidence/SPK-03.md) — Xác nhận Xdebug 3 khóa mode tại `MINIT` nên `php_admin_value[xdebug.mode]` và `env[XDEBUG_MODE]` theo pool không kích hoạt được (`xdebug_info('mode') == []`); bật `debug,develop` (dù `start_with_request=trigger`) làm giảm **-56.2%** req/s trang chủ WordPress (**30.1 req/s** vs **68.7 req/s** baseline).
 
 ## ADR-012 — UI stack
 

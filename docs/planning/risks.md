@@ -21,5 +21,5 @@ Xác suất/Ảnh hưởng: L/M/H. Cập nhật sau mỗi spike và mỗi phase.
 | R15 | Tải WordPress/WooCommerce cần Internet | M | L | Cache zip theo version; báo lỗi rõ khi offline | WP-01 | Open |
 | R16 | Tiền đề "tiết kiệm tài nguyên" không đúng như kỳ vọng | L | M | Benchmark sớm, công bố số liệu | SPK-11, HRD-07 | Open |
 | R17 | SSE/WS qua proxy Windows↔WSL bị buffer/ngắt | L | M | Heartbeat SSE, reconnect tự động, test từ browser Windows | FND-11, SPK-05 | Open |
-| R18 | Xdebug load trong FPM dùng chung làm chậm mọi site | M | M | ADR-011 profile `-debug` riêng | SPK-03 | Open |
+| R18 | Xdebug load trong FPM dùng chung làm chậm mọi site | M | M | Đã chứng minh trong SPK-03 (-56.2% req/s WP homepage & không đổi được per-pool) → ADR-011 Accepted dùng profile `-debug` riêng | SPK-03 (Done), XDB-01 | Mitigated (design) |
 | R19 | `.localhost` mặc định: `libcurl 8.14.1` trong PHP container **đã xác nhận** ép `*.localhost` về 127.0.0.1 (0ms connection refused) → WP loopback/WP-Cron/Site Health thất bại nếu không fix | H | M | Đã chứng minh trong SPK-05: chọn mu-plugin `woodev-loopback.php` (`CURLOPT_CONNECT_TO` → `nginx:<port>`, giữ `--alias nginx`); cho phép đổi site sang `.test` | SPK-05 (Done), DNS-01 | Mitigated (design) |
