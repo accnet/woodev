@@ -19,7 +19,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
 | ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Proposed | — |
 | ADR-014 | Local CA viết bằng Go (không mkcert) | Accepted | SPK-06 |
-| ADR-015 | PHP image build local từ Dockerfile embed | Proposed | SPK-08 |
+| ADR-015 | PHP image build local từ Dockerfile embed (Debian base) | Accepted | SPK-08 |
 | ADR-016 | Port 8080/8443 mặc định; publish 127.0.0.1; DB/Redis không publish mặc định | Accepted | SPK-05 |
 | ADR-017 | `modernc.org/sqlite` + migration runner nội bộ | Proposed | — |
 
@@ -138,8 +138,9 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 ## ADR-015 — PHP images
 
-- **Decision:** Dockerfile per PHP version embed trong binary, base `php:<ver>-fpm` chính thức, cài extensions WordPress/WooCommerce cần (gd, intl, mysqli, zip, exif, imagick, opcache, redis, xdebug, bcmath, soap), WP-CLI, Composer, msmtp → Mailpit. Build local bằng Engine API build, tag `woodev/php:<ver>-<hash>`; hash Dockerfile để biết khi cần rebuild.
-- **Trade-offs:** Lần đầu build mất vài phút (SPK-08 đo) — hiển thị progress; không phụ thuộc registry riêng.
+- **Decision:** (**Accepted** sau SPK-08) Dockerfile per PHP version embed trong binary, base **Debian** `php:<ver>-fpm` chính thức (tránh lỗi musl `iconv`/Imagick của Alpine) + `mlocati/php-extension-installer:2`, cài bộ extensions WP/Woo chốt (`bcmath`, `exif`, `gd`, `imagick`, `intl`, `mysqli`, `opcache`, `pdo_mysql`, `redis`, `soap`, `zip`, `xdebug` tắt mặc định), `WP-CLI`, `Composer`, `msmtp`, `acl` (`setfacl`), `mariadb-client`. Build local bằng Engine API `/build` stream progress, tag `woodev/php:<ver>-<hash>`; chỉ rebuild khi hash đổi.
+- **Trade-offs:** Lần đầu build mất ~3.7 phút (warm build 127 ms, size 1.09 GB) — hiển thị progress qua SSE; không phụ thuộc registry riêng.
+- **Evidence:** [docs/evidence/SPK-08.md](../evidence/SPK-08.md) — Cold build 3m43s (4,147 stream events), warm build 127ms, size 1.09 GB, toàn bộ 12 extension + WP-CLI 3.0.1 + Composer 2.11.3 + msmtp + setfacl + glibc `iconv//TRANSLIT` PASS.
 
 ## ADR-016 — Ports & exposure
 
