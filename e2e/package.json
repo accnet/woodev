@@ -1,0 +1,8 @@
+{
+  "name": "woodev-e2e",
+  "private": true,
+  "description": "Playwright E2E and visual regression tests for WooDev",
+  "devDependencies": {
+    "@playwright/test": "^1.59.0"
+  }
+}
