@@ -110,7 +110,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Flush từ WP admin site A không mất key site B; `FLUSHALL` bị từ chối với user site; chốt image (Redis vs Valkey — xem R14) và ACL rule cụ thể.
 
 ### SPK-05 · Networking, domains & ports trên WSL2 (ADR-009, ADR-016) — M
-- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Kiểm chứng từ browser Windows: port publish `127.0.0.1:8080/8443` trong WSL truy cập được qua localhost forwarding (NAT và mirrored mode); **`shop.localhost:8080` mở được không cần hosts** (Chrome, Edge, Firefox); `.test` qua Windows hosts; nginx listen cùng port với port publish; WP trong container gọi được chính nó bằng network alias; **libcurl/PHP trong container resolve `*.localhost` thế nào** (về 127.0.0.1 hay qua DNS) và phương án khắc phục (mu-plugin `CURLOPT_CONNECT_TO` vs forwarder) — WP Site Health loopback + WP-Cron phải pass; đổi alias bằng `network disconnect/connect --alias` không recreate; công cụ trên host (curl, wget) resolve `*.localhost`.
+- **Deps:** ENV-01 · **Status:** Done · **Objective:** Kiểm chứng từ browser Windows: port publish `127.0.0.1:8080/8443` trong WSL truy cập được qua localhost forwarding (NAT và mirrored mode); **`shop.localhost:8080` mở được không cần hosts** (Chrome, Edge, Firefox); `.test` qua Windows hosts; nginx listen cùng port với port publish; WP trong container gọi được chính nó bằng network alias; **libcurl/PHP trong container resolve `*.localhost` thế nào** (về 127.0.0.1 hay qua DNS) và phương án khắc phục (mu-plugin `CURLOPT_CONNECT_TO` vs forwarder) — WP Site Health loopback + WP-Cron phải pass; đổi alias bằng `network disconnect/connect --alias` không recreate; công cụ trên host (curl, wget) resolve `*.localhost`.
 - **AC:** Ma trận kết quả; phương án loopback cho `.localhost` được chọn và chứng minh bằng Site Health pass; quy trình hosts helper Windows (PowerShell elevated) cho `.test` có script (chạy thử là việc của người dùng → Needs human).
 
 ### SPK-06 · Local CA & trust store (ADR-014) — S
@@ -118,7 +118,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Browser hiển thị khóa xanh cho `https://demo.localhost:8443` (và `demo.test` nếu đã có hosts); xác nhận trình duyệt chấp nhận cert cho tên `*.localhost`; ghi lại bước cần quyền admin.
 
 ### SPK-07 · Compose selective recreate & mounts (ADR-003, ADR-008) — S
-- **Deps:** ENV-01 · **Objective:** Với compose project có nginx + 2 php + mariadb: đổi config 1 service → `up -d` chỉ recreate service đó? Thời gian recreate PHP container + downtime nginx khi thêm bind mount; `--wait` với healthcheck; labels; volume giữ nguyên; tên project tránh đụng `saas-*`, `fulfillment-core-*`.
+- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Với compose project có nginx + 2 php + mariadb: đổi config 1 service → `up -d` chỉ recreate service đó? Thời gian recreate PHP container + downtime nginx khi thêm bind mount; `--wait` với healthcheck; labels; volume giữ nguyên; tên project tránh đụng `saas-*`, `fulfillment-core-*`.
 - **AC:** Số liệu thời gian; xác nhận không recreate service khác; ADR-003/008 cập nhật.
 
 ### SPK-08 · Build PHP images local (ADR-015) — S

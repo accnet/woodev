@@ -39,6 +39,7 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 
 | Ngày | Task | Việc cần làm | Script/hướng dẫn | Trạng thái |
 |---|---|---|---|---|
+| 2026-12-05 | SPK-05 | Mở `http://shop.localhost:<port>` từ Chrome/Edge/Firefox trên Windows (NAT/mirrored) và chạy thử script PowerShell elevated nếu dùng tùy chọn `.test` | `spikes/SPK-05/windows-hosts-helper.ps1` | Pending |
 
 ## Handoffs
 
@@ -56,3 +57,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | DOC-03 | Done (gemini): design-system.md, wireframes.md, ui-contracts.md (5 states/screen, HTMX/SSE) | docs/evidence/DOC-03.md |
 | 2026-12-05 | SPK-01 | Done (gemini): ADR-004 Accepted trên AlmaLinux 9.8 WSL2 ext4; chốt FS_CHMOD_DIR=0775, gói acl trong RT-01, fix-permissions 2 phía & container unlock trước SafeRemoveAll | docs/evidence/SPK-01.md |
 | 2026-12-05 | SPK-02 | Done (gemini): ADR-005 Accepted — Unix socket 0660 (101:101), numeric UID OK, OPcache validate_permission chặn đọc chéo, USR2 Engine API 0 dropped reqs, 10 pool ondemand idle 10.45 MiB | docs/evidence/SPK-02.md |
+| 2026-12-05 | SPK-05 | Done (gemini): ADR-009 Accepted — xác nhận R19 (libcurl 8.14.1), chốt mu-plugin CURLOPT_CONNECT_TO, dual-stack 127.0.0.1+[::1], dynamic alias giữ --alias nginx; thêm Needs human cho Windows browser | docs/evidence/SPK-05.md |
