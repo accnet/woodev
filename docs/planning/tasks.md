@@ -89,7 +89,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** thiếu mạng → báo rõ bước lỗi, không để cài dở trong PATH.
 
 ### SPK-01 · Ownership & ACL trên bind mount (ADR-004) — M
-- **Feature:** F04, F07 · **Deps:** ENV-01 · **Status:** Todo
+- **Feature:** F04, F07 · **Deps:** ENV-01 · **Status:** In progress (gemini)
 - **Objective:** Chứng minh mô hình UID site trong container + default ACL cho phép host user và PHP cùng đọc/ghi mà không 777, không sudo.
 - **Scope:** ext4 trong WSL2 (AlmaLinux) + 1 Ubuntu (WSL hoặc VM). FPM container 2 pool UID 20001/20002.
 - **Kịch bản đo:** WP cài plugin/upload ảnh → host sửa được; VS Code (Remote WSL) save file → PHP đọc/ghi; `git checkout`/`git stash`; `composer install` trên host; `unzip`, `cp -a`, `rsync -a` vào site; `chmod 644` làm hẹp mask?; site 1 có đọc được file site 2 không; xóa toàn bộ thư mục site từ host; `/mnt/c` bị phát hiện không hỗ trợ.
