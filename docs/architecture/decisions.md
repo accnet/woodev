@@ -7,12 +7,12 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 |---|---|---|---|
 | ADR-001 | Modular monolith Go, panel chạy trên host, runtime trong Docker | Accepted | — |
 | ADR-002 | SQLite là source of truth; config file là artifact sinh ra | Proposed | — |
-| ADR-003 | Docker: Engine API để quan sát/exec, Compose CLI để apply | Proposed | SPK-07 |
+| ADR-003 | Docker: Engine API để quan sát/exec, Compose CLI để apply | Accepted | SPK-07 |
 | ADR-004 | Ownership: UID site trong container + POSIX default ACL | Accepted | SPK-01 |
 | ADR-005 | Một FPM container / runtime profile, pool / site, pipeline validate-reload-rollback | Accepted | SPK-02 |
 | ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Proposed | — |
 | ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
-| ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Proposed | SPK-07 |
+| ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Accepted | SPK-07 |
 | ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + mu-plugin `CURLOPT_CONNECT_TO` | Accepted | SPK-05 |
 | ADR-010 | Redis: DB index riêng + ACL user riêng mỗi site | Proposed | SPK-04 |
 | ADR-011 | Xdebug qua runtime profile `-debug` riêng | Proposed | SPK-03 |
@@ -55,7 +55,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 - **Rationale:** Compose cho reconciliation khai báo + recreate có chọn lọc miễn phí và người dùng debug được bằng file; Engine API cho streaming/typed. (d) kéo dependency rất nặng.
 - **Trade-offs:** Phụ thuộc phiên bản Compose CLI (máy dev: v5.6.0) → parse `docker compose version --format json`, test với min version.
 - **Consequences:** Không dùng `docker system prune`; cleanup chỉ theo label + project.
-- **Evidence:** Chờ SPK-07 (selective recreate, `--wait`, behavior khi 1 service đổi config).
+- **Evidence:** [docs/evidence/SPK-07.md](../evidence/SPK-07.md) — Compose v5.6.0 `up -d --wait` chỉ recreate đúng service thay đổi (`php83` 1.59s, `nginx` 1.67s); các service khác (`php83_b`, `mariadb`) giữ nguyên Container ID & volume; label `dev.woodev.managed=true` + project name cách ly hoàn toàn với 16 container ngoài WooDev.
 
 ## ADR-004 — File ownership & permissions
 
@@ -98,7 +98,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 - **Decision:** `workspace/sites` mount 1 lần vào nginx và mọi FPM container cùng đường dẫn `/srv/sites` → thêm/xóa site không recreate. Repo ngoài (plugin/theme) mount tại `/srv/ext/<mount-id>` (ro hoặc rw) vào container của runtime site đang dùng và nginx; trong site tạo symlink `wp-content/plugins/<name> → /srv/ext/<mount-id>` (symlink tương đối với container path, không trỏ ra host). Thay đổi mount = job recreate có impact analysis, gom batch.
 - **Tuyệt đối:** xóa site không follow symlink/mount; không đụng repo ngoài.
-- **Evidence:** Chờ SPK-07 (thời gian recreate, downtime).
+- **Evidence:** [docs/evidence/SPK-07.md](../evidence/SPK-07.md) — Thêm external mount vào `php83` mất 1,589 ms (không recreate `nginx`/`php83_b`/`mariadb`); thêm vào `nginx` mất 1,672 ms với HTTP downtime đo được chỉ **405 ms** (8/196 probe 50ms); dữ liệu MariaDB nguyên vẹn.
 
 ## ADR-009 — Domains & name resolution
 
