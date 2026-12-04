@@ -102,7 +102,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Pipeline validate→swap→reload→probe→rollback chạy được bằng script; số liệu RAM master + N pool idle; ADR-005 cập nhật.
 
 ### SPK-03 · Xdebug per-pool vs debug profile (ADR-011) — S
-- **Deps:** SPK-02 · **Status:** In progress (gemini) · **Objective:** Xác định `xdebug.mode` có set được qua `php_admin_value`/`env[XDEBUG_MODE]` per pool không và overhead khi extension được load nhưng `mode=off`.
+- **Deps:** SPK-02 · **Status:** Done · **Objective:** Xác định `xdebug.mode` có set được qua `php_admin_value`/`env[XDEBUG_MODE]` per pool không và overhead khi extension được load nhưng `mode=off`.
 - **AC:** Đo req/s WP homepage: không xdebug / load + off / debug; chọn phương án ADR-011.
 
 ### SPK-04 · Redis isolation (ADR-010) — S
@@ -126,7 +126,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Số liệu cold/warm build; danh sách extension chốt; quyết định base Debian vs Alpine (musl/iconv/imagick).
 
 ### SPK-09 · Terminal WebSocket ↔ docker exec — S
-- **Deps:** ENV-01 · **Objective:** xterm.js ↔ WS ↔ Engine API exec attach TTY với `User: "<uid>"`, resize, Ctrl-C, đóng tab dọn exec; prompt khi UID không có trong `/etc/passwd`.
+- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** xterm.js ↔ WS ↔ Engine API exec attach TTY với `User: "<uid>"`, resize, Ctrl-C, đóng tab dọn exec; prompt khi UID không có trong `/etc/passwd`.
 - **AC:** Demo chạy `wp plugin list` tương tác; không rò rỉ exec process sau đóng.
 
 ### SPK-10 · MariaDB import/export streaming — S
