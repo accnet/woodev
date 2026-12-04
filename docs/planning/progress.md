@@ -40,6 +40,7 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | Ngày | Task | Việc cần làm | Script/hướng dẫn | Trạng thái |
 |---|---|---|---|---|
 | 2026-12-05 | SPK-05 | Mở `http://shop.localhost:<port>` từ Chrome/Edge/Firefox trên Windows (NAT/mirrored) và chạy thử script PowerShell elevated nếu dùng tùy chọn `.test` | `spikes/SPK-05/windows-hosts-helper.ps1` | Pending |
+| 2026-12-05 | SPK-06 | Cài Local CA vào trust store Windows (`certutil.exe -user -addstore Root`) và kiểm tra biểu tượng khóa xanh trên Chrome/Edge với `https://demo.localhost:8443` | `spikes/SPK-06/trust-helpers.md` | Pending |
 
 ## Handoffs
 
@@ -60,3 +61,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | SPK-05 | Done (gemini): ADR-009 Accepted — xác nhận R19 (libcurl 8.14.1), chốt mu-plugin CURLOPT_CONNECT_TO, dual-stack 127.0.0.1+[::1], dynamic alias giữ --alias nginx; thêm Needs human cho Windows browser | docs/evidence/SPK-05.md |
 | 2026-12-05 | SPK-07 | Done (gemini): ADR-003 & ADR-008 Accepted — selective recreate php83 1.59s, nginx 1.67s (HTTP downtime 405ms), không recreate service khác, MariaDB volume & label isolation PASS | docs/evidence/SPK-07.md |
 | 2026-12-05 | SPK-04 | Done (gemini): ADR-010 Accepted & R14 Closed — chốt valkey/valkey:8-alpine (5.22 MiB), ACL giữ +select + key prefix ~<slug>:*, FLUSHDB cô lập, ACL LOAD động 0 restart | docs/evidence/SPK-04.md |
+| 2026-12-05 | SPK-06 | Done (gemini): ADR-014 Accepted — Go ECDSA P-256 CA + cert 397d, PHP container strict TLSv1.3 loopback PASS (.localhost & .test), certutil.exe khả dụng từ WSL2; thêm Needs human kiểm tra browser Windows | docs/evidence/SPK-06.md |

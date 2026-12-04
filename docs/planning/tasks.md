@@ -114,7 +114,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Ma trận kết quả; phương án loopback cho `.localhost` được chọn và chứng minh bằng Site Health pass; quy trình hosts helper Windows (PowerShell elevated) cho `.test` có script (chạy thử là việc của người dùng → Needs human).
 
 ### SPK-06 · Local CA & trust store (ADR-014) — S
-- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** CA Go sinh cert; trust trên Windows bằng `certutil.exe -user -addstore Root` từ WSL; Chrome/Edge Windows chấp nhận; Linux trust (AlmaLinux `update-ca-trust`, Ubuntu `update-ca-certificates`); `curl` trong PHP container trust CA (WP loopback HTTPS).
+- **Deps:** ENV-01 · **Status:** Done · **Objective:** CA Go sinh cert; trust trên Windows bằng `certutil.exe -user -addstore Root` từ WSL; Chrome/Edge Windows chấp nhận; Linux trust (AlmaLinux `update-ca-trust`, Ubuntu `update-ca-certificates`); `curl` trong PHP container trust CA (WP loopback HTTPS).
 - **AC:** Browser hiển thị khóa xanh cho `https://demo.localhost:8443` (và `demo.test` nếu đã có hosts); xác nhận trình duyệt chấp nhận cert cho tên `*.localhost`; ghi lại bước cần quyền admin.
 
 ### SPK-07 · Compose selective recreate & mounts (ADR-003, ADR-008) — S
@@ -122,7 +122,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Số liệu thời gian; xác nhận không recreate service khác; ADR-003/008 cập nhật.
 
 ### SPK-08 · Build PHP images local (ADR-015) — S
-- **Deps:** ENV-01 · **Objective:** Đo thời gian/kích thước build image PHP 8.x với bộ extension WP/Woo; cache layer; build qua Engine API stream progress.
+- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Đo thời gian/kích thước build image PHP 8.x với bộ extension WP/Woo; cache layer; build qua Engine API stream progress.
 - **AC:** Số liệu cold/warm build; danh sách extension chốt; quyết định base Debian vs Alpine (musl/iconv/imagick).
 
 ### SPK-09 · Terminal WebSocket ↔ docker exec — S
