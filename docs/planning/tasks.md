@@ -80,7 +80,7 @@ Quy tắc phối hợp: Lane C chỉ dùng contract đã merge (STK-01, SITE-01/
 Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR tương ứng (mục Evidence). Spike không vào production code.
 
 ### ENV-01 · Chuẩn bị môi trường phát triển — S
-- **Feature:** X · **Deps:** — · **Status:** Todo
+- **Feature:** X · **Deps:** — · **Status:** In progress (gemini)
 - **Objective:** Có thể build/test Go và chạy Docker integration trên máy dev.
 - **Scope:** Cài Go stable mới nhất vào `~/.local/go` (không sudo), `git init` + `.gitignore`, cài `templ`, Tailwind standalone CLI, `golangci-lint`, Playwright (Node 22 có sẵn).
 - **Implementation:** Script `scripts/dev-setup.sh` idempotent, kiểm tra checksum binary tải về.
