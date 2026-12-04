@@ -55,3 +55,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | DOC-01 | Done (gemini): requirements.md (FR/NFR), features.md, user-flows.md (6 flows + ≥2 failure paths/flow) | docs/evidence/DOC-01.md |
 | 2026-12-05 | DOC-03 | Done (gemini): design-system.md, wireframes.md, ui-contracts.md (5 states/screen, HTMX/SSE) | docs/evidence/DOC-03.md |
 | 2026-12-05 | SPK-01 | Done (gemini): ADR-004 Accepted trên AlmaLinux 9.8 WSL2 ext4; chốt FS_CHMOD_DIR=0775, gói acl trong RT-01, fix-permissions 2 phía & container unlock trước SafeRemoveAll | docs/evidence/SPK-01.md |
+| 2026-12-05 | SPK-02 | Done (gemini): ADR-005 Accepted — Unix socket 0660 (101:101), numeric UID OK, OPcache validate_permission chặn đọc chéo, USR2 Engine API 0 dropped reqs, 10 pool ondemand idle 10.45 MiB | docs/evidence/SPK-02.md |

@@ -97,7 +97,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** nếu ACL thất bại ở kịch bản chính → **dừng**, ghi kết quả vào evidence + Open questions, hỏi người dùng; không tự chuyển `shared-uid` (quyết định 2026-12-05).
 
 ### SPK-02 · Multi-pool PHP-FPM trong một container (ADR-005) — M
-- **Feature:** F04 · **Deps:** ENV-01 · **Status:** In progress (gemini)
+- **Feature:** F04 · **Deps:** ENV-01 · **Status:** Done
 - **Objective:** Kiểm chứng pool per-site: `user` numeric/tên được tạo runtime, unix socket vs TCP với nginx container, `php-fpm -t` với config nháp, `USR2` reload ảnh hưởng request đang chạy, 1 pool config lỗi ảnh hưởng gì, ondemand idle memory, OPcache `validate_permission` ngăn đọc cache chéo, `open_basedir` per pool.
 - **AC:** Pipeline validate→swap→reload→probe→rollback chạy được bằng script; số liệu RAM master + N pool idle; ADR-005 cập nhật.
 
@@ -110,7 +110,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Flush từ WP admin site A không mất key site B; `FLUSHALL` bị từ chối với user site; chốt image (Redis vs Valkey — xem R14) và ACL rule cụ thể.
 
 ### SPK-05 · Networking, domains & ports trên WSL2 (ADR-009, ADR-016) — M
-- **Deps:** ENV-01 · **Objective:** Kiểm chứng từ browser Windows: port publish `127.0.0.1:8080/8443` trong WSL truy cập được qua localhost forwarding (NAT và mirrored mode); **`shop.localhost:8080` mở được không cần hosts** (Chrome, Edge, Firefox); `.test` qua Windows hosts; nginx listen cùng port với port publish; WP trong container gọi được chính nó bằng network alias; **libcurl/PHP trong container resolve `*.localhost` thế nào** (về 127.0.0.1 hay qua DNS) và phương án khắc phục (mu-plugin `CURLOPT_CONNECT_TO` vs forwarder) — WP Site Health loopback + WP-Cron phải pass; đổi alias bằng `network disconnect/connect --alias` không recreate; công cụ trên host (curl, wget) resolve `*.localhost`.
+- **Deps:** ENV-01 · **Status:** In progress (gemini) · **Objective:** Kiểm chứng từ browser Windows: port publish `127.0.0.1:8080/8443` trong WSL truy cập được qua localhost forwarding (NAT và mirrored mode); **`shop.localhost:8080` mở được không cần hosts** (Chrome, Edge, Firefox); `.test` qua Windows hosts; nginx listen cùng port với port publish; WP trong container gọi được chính nó bằng network alias; **libcurl/PHP trong container resolve `*.localhost` thế nào** (về 127.0.0.1 hay qua DNS) và phương án khắc phục (mu-plugin `CURLOPT_CONNECT_TO` vs forwarder) — WP Site Health loopback + WP-Cron phải pass; đổi alias bằng `network disconnect/connect --alias` không recreate; công cụ trên host (curl, wget) resolve `*.localhost`.
 - **AC:** Ma trận kết quả; phương án loopback cho `.localhost` được chọn và chứng minh bằng Site Health pass; quy trình hosts helper Windows (PowerShell elevated) cho `.test` có script (chạy thử là việc của người dùng → Needs human).
 
 ### SPK-06 · Local CA & trust store (ADR-014) — S
