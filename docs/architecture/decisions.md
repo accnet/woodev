@@ -18,7 +18,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-011 | Xdebug qua runtime profile `-debug` riêng | Proposed | SPK-03 |
 | ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
 | ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Proposed | — |
-| ADR-014 | Local CA viết bằng Go (không mkcert) | Proposed | SPK-06 |
+| ADR-014 | Local CA viết bằng Go (không mkcert) | Accepted | SPK-06 |
 | ADR-015 | PHP image build local từ Dockerfile embed | Proposed | SPK-08 |
 | ADR-016 | Port 8080/8443 mặc định; publish 127.0.0.1; DB/Redis không publish mặc định | Accepted | SPK-05 |
 | ADR-017 | `modernc.org/sqlite` + migration runner nội bộ | Proposed | — |
@@ -133,8 +133,8 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 ## ADR-014 — Local CA
 
-- **Decision:** CA (ECDSA P-256) sinh bằng Go `crypto/x509`, lưu `state/ca/` (key 0600); cert per-site (SAN = domain + `*.domain`), thời hạn ngắn hơn giới hạn trình duyệt. Trust store: Linux (`/etc/pki` hoặc `/usr/local/share/ca-certificates` qua lệnh sudo sinh sẵn), Windows (`certutil.exe -user -addstore Root` từ WSL), Firefox NSS: hướng dẫn thủ công.
-- **Evidence:** Chờ SPK-06.
+- **Decision:** (**Accepted** sau SPK-06) CA (ECDSA P-256, 10 năm) sinh bằng Go `crypto/x509`, lưu `state/ca/` (`ca.key` 0600); cert per-site (SAN = domain + `*.domain`), thời hạn **397 ngày** (< 398 ngày giới hạn trình duyệt). PHP container tự trust CA tại entrypoint (`cp /etc/woodev-ca/ca.crt /usr/local/share/ca-certificates/ && update-ca-certificates`) để WP loopback HTTPS chạy strict TLS verify. Trust store host: Linux (`/etc/pki/ca-trust/source/anchors/` hoặc `/usr/local/share/ca-certificates/` qua lệnh `sudo` sinh sẵn), Windows (`certutil.exe -user -addstore Root` từ WSL — không cần admin UAC, hiện hộp thoại xác nhận), Firefox NSS: hướng dẫn `security.enterprise_roots.enabled` hoặc import thủ công.
+- **Evidence:** [docs/evidence/SPK-06.md](../evidence/SPK-06.md) — Pass toàn bộ: Go sinh ECDSA P-256 CA + leaf cert `openssl verify OK`; host `curl --cacert` + PHP container strict `CURLOPT_SSL_VERIFYPEER=true` (kết hợp `CURLOPT_CONNECT_TO` cho `.localhost` và Docker alias cho `.test`) đạt `HTTP 200 TLSv1.3`; `/mnt/c/WINDOWS/system32/certutil.exe` sẵn sàng từ WSL2. Xác nhận khóa xanh trên browser Windows ghi vào `Needs human`.
 
 ## ADR-015 — PHP images
 
