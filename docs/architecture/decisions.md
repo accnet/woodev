@@ -1,0 +1,152 @@
+# Architecture Decision Records
+
+Trạng thái: **Accepted** (đã chốt, có bằng chứng hoặc là ràng buộc từ yêu cầu) · **Proposed** (đề xuất, chờ spike) · **Superseded**.
+Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xong, cập nhật mục *Evidence* và trạng thái.
+
+| ID | Quyết định | Trạng thái | Spike |
+|---|---|---|---|
+| ADR-001 | Modular monolith Go, panel chạy trên host, runtime trong Docker | Accepted | — |
+| ADR-002 | SQLite là source of truth; config file là artifact sinh ra | Proposed | — |
+| ADR-003 | Docker: Engine API để quan sát/exec, Compose CLI để apply | Proposed | SPK-07 |
+| ADR-004 | Ownership: UID site trong container + POSIX default ACL | Proposed | SPK-01 |
+| ADR-005 | Một FPM container / runtime profile, pool / site, pipeline validate-reload-rollback | Proposed | SPK-02 |
+| ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Proposed | — |
+| ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
+| ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Proposed | SPK-07 |
+| ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + xử lý curl loopback | Revised (chờ spike) | SPK-05 |
+| ADR-010 | Redis: DB index riêng + ACL user riêng mỗi site | Proposed | SPK-04 |
+| ADR-011 | Xdebug qua runtime profile `-debug` riêng | Proposed | SPK-03 |
+| ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
+| ADR-013 | Bảo mật panel: 127.0.0.1, Host allowlist, Origin, CSRF, session bootstrap token | Proposed | — |
+| ADR-014 | Local CA viết bằng Go (không mkcert) | Proposed | SPK-06 |
+| ADR-015 | PHP image build local từ Dockerfile embed | Proposed | SPK-08 |
+| ADR-016 | Port 8080/8443 mặc định; publish 127.0.0.1; DB/Redis không publish mặc định | Accepted | SPK-05 |
+| ADR-017 | `modernc.org/sqlite` + migration runner nội bộ | Proposed | — |
+
+---
+
+## ADR-001 — Modular monolith Go, panel trên host
+
+- **Context:** Yêu cầu đã chốt stack Go + HTMX + SQLite, phân phối 1 binary.
+- **Problem:** Panel chạy ở đâu và chia module thế nào.
+- **Options:** (a) panel trên host; (b) panel trong container có mount docker.sock.
+- **Decision:** (a). Một binary `woodev`, package theo `internal/<module>`, boundary kiểm tra bằng lint.
+- **Rationale:** Panel cần mở IDE/folder, ghi file workspace với UID host, quản lý hosts/CA; container hóa panel làm các việc này khó hơn và vẫn phải mount docker.sock.
+- **Trade-offs:** Cần cài binary trên host; phải xử lý khác biệt distro.
+- **Consequences:** `internal/platform` detect OS/WSL/distro; systemd user unit cho autostart.
+- **Evidence:** Ràng buộc yêu cầu §3.
+
+## ADR-002 — SQLite là source of truth
+
+- **Context:** Yêu cầu "single source of truth", "declarative desired state", YAML hoặc tương đương.
+- **Problem:** Desired state nằm ở YAML do người dùng sửa hay DB?
+- **Options:** (a) YAML files là nguồn; (b) SQLite là nguồn, YAML/conf là output; (c) lai.
+- **Decision:** (b). SQLite lưu desired state + jobs + activity. compose.yaml, vhost, pool, php.ini là artifact sinh ra (header + hash). Mỗi site có `site.yaml` (output) để export và khôi phục registry.
+- **Rationale:** Transaction, migration, truy vấn cho UI, tránh conflict giữa user sửa tay và panel.
+- **Trade-offs:** Người dùng không "sửa YAML rồi apply" như DDEV. Bù lại: override có kiểm soát (`custom.conf` include per-site cho nginx/php ini) — vùng do user sở hữu, WooDev không ghi đè.
+- **Consequences:** Drift detection = so hash artifact với render hiện tại.
+- **Evidence:** —
+
+## ADR-003 — Docker integration
+
+- **Context:** Cần generate compose, start/stop, health, logs, exec, stats, events.
+- **Options:** (a) chỉ Compose CLI; (b) chỉ Engine API (tự tạo container); (c) Compose CLI để apply + Engine API để observe/exec; (d) nhúng compose như Go library.
+- **Decision:** (c). `docker compose -p woodev -f <generated> up -d --remove-orphans <services>` (args tách biệt, không shell). Engine API (official Go client) cho inspect, events, logs, stats, exec/attach. Mọi resource có label `dev.woodev.managed=true`, `dev.woodev.component=...`.
+- **Rationale:** Compose cho reconciliation khai báo + recreate có chọn lọc miễn phí và người dùng debug được bằng file; Engine API cho streaming/typed. (d) kéo dependency rất nặng.
+- **Trade-offs:** Phụ thuộc phiên bản Compose CLI (máy dev: v5.6.0) → parse `docker compose version --format json`, test với min version.
+- **Consequences:** Không dùng `docker system prune`; cleanup chỉ theo label + project.
+- **Evidence:** Chờ SPK-07 (selective recreate, `--wait`, behavior khi 1 service đổi config).
+
+## ADR-004 — File ownership & permissions
+
+- **Context:** Yêu cầu UID/GID riêng mỗi site, sửa code trên host, cấm chmod 777.
+- **Problem:** PHP (UID site) và IDE/git (UID host) cùng ghi một cây thư mục.
+- **Options:**
+  1. Mọi pool chạy dưới UID host (đơn giản, không cách ly).
+  2. UID site + group chung trên host + setgid + umask 002 (cần sudo tạo group; umask bị tool bỏ qua).
+  3. **UID site chỉ tồn tại trong container + POSIX default ACL** (`u:<hostuid>:rwx`, `u:<siteuid>:rwx`, mask rwx) trên thư mục site, do host user (owner) đặt — không cần sudo.
+  4. idmapped mounts (yêu cầu kernel/runtime hỗ trợ, phức tạp, không chắc trên WSL2).
+- **Decision (đề xuất):** 3 làm mặc định; 1 làm fallback `ownership_mode=shared-uid` khi FS không hỗ trợ ACL. Nếu SPK-01 thất bại ở kịch bản chính: **dừng và hỏi người dùng** trước khi đổi mặc định (quyết định người dùng 2026-12-05).
+- **Rationale:** Giữ cách ly UID giữa site (theo yêu cầu) mà không cần quyền root host và không 777.
+- **Trade-offs:** Tool đổi mode (vd `chmod 644` mask) có thể thu hẹp ACL mask; file mới được tạo qua rename vẫn kế thừa default ACL. Repo ngoài mount rw cần đặt ACL lên repo người dùng (phải xin xác nhận, có thao tác gỡ).
+- **Consequences:** Workspace phải trên FS hỗ trợ ACL (ext4/xfs/btrfs); chặn `/mnt/*` drvfs. Có lệnh `woodev site fix-permissions`. UID site cấp phát từ dải 20000–29999, lưu DB, không tái sử dụng khi còn file.
+- **Evidence:** Chờ SPK-01.
+
+## ADR-005 — PHP-FPM topology
+
+- **Decision (đề xuất):** Mỗi runtime profile (vd `php83`, `php83-debug`) = 1 container FPM master; mỗi site = 1 pool `pm=ondemand`, `user=<siteuid>`, socket TCP port riêng hoặc unix socket trong volume chia sẻ với nginx; `php_admin_value` cho open_basedir/logs/upload_tmp_dir per site; site-level ini qua pool, runtime-level qua `conf.d`.
+- **Apply pipeline:** render nháp → copy vào thư mục staging → `php-fpm -t` trong container với config nháp → swap atomic → `kill -USR2` master → health probe từng pool (`/ping` qua nginx hoặc `cgi-fcgi`) → nếu fail, khôi phục bản cũ + reload.
+- **OPcache:** `validate_timestamps=1`, `revalidate_freq=0` (dev), `validate_permission=1`, `memory_consumption` theo số site.
+- **Không phải security sandbox** — ghi rõ trong UI/docs.
+- **Evidence:** Chờ SPK-02 (pool numeric UID, unix socket permission, USR2 impact, reload khi 1 pool lỗi).
+
+## ADR-006 — Single daemon, CLI client
+
+- **Problem:** Web UI và CLI dùng chung nghiệp vụ; nếu CLI tự chạy service sẽ có 2 tiến trình cùng giữ lock/job trên 1 DB.
+- **Decision:** `woodev serve` (daemon, single-instance qua `flock` trên `state/woodev.lock`) là nơi duy nhất chạy job. CLI gọi JSON API `/api/v1` qua Unix socket `0600` trong `$XDG_RUNTIME_DIR` (fallback `state/`). CLI tự khởi động daemon nếu chưa chạy (trừ `woodev init`/`doctor` chạy offline).
+- **Trade-offs:** Thêm 1 API layer (JSON) song song HTMX handlers — chấp nhận vì cùng gọi application services.
+- **Consequences:** Future MCP server cũng là client của API này.
+
+## ADR-007 — Job engine & locking
+
+- **Decision:** Bảng `jobs`, `job_steps`; mỗi operation là danh sách step `{Name, Do(ctx), Undo(ctx), Resumable}` idempotent. Worker pool trong daemon (mặc định 4). Trạng thái: `queued → running → succeeded | failed | cancelled | interrupted → (resumed | rolled_back)`.
+- **Locks:** keyed RW lock in-memory, thứ tự cố định `stack → runtime:<id> → site:<id>`; khai báo trước khi chạy job (không nâng cấp lock giữa chừng). Lock lease ghi vào DB chỉ để chẩn đoán.
+- **Recovery khi khởi động:** job `running` → `interrupted`; nếu mọi step còn lại Resumable → tự resume; ngược lại chạy Undo theo thứ tự ngược cho step đã xong; báo trong Activity.
+- **Rationale:** Ứng dụng local, một tiến trình — không cần queue ngoài.
+
+## ADR-008 — Mount strategy
+
+- **Decision:** `workspace/sites` mount 1 lần vào nginx và mọi FPM container cùng đường dẫn `/srv/sites` → thêm/xóa site không recreate. Repo ngoài (plugin/theme) mount tại `/srv/ext/<mount-id>` (ro hoặc rw) vào container của runtime site đang dùng và nginx; trong site tạo symlink `wp-content/plugins/<name> → /srv/ext/<mount-id>` (symlink tương đối với container path, không trỏ ra host). Thay đổi mount = job recreate có impact analysis, gom batch.
+- **Tuyệt đối:** xóa site không follow symlink/mount; không đụng repo ngoài.
+- **Evidence:** Chờ SPK-07 (thời gian recreate, downtime).
+
+## ADR-009 — Domains & name resolution
+
+- **Status:** Revised 2026-12-05 theo quyết định người dùng (thay `.test` mặc định của yêu cầu gốc).
+- **Decision:** Suffix mặc định **`.localhost`** (RFC 6761; Chrome/Edge/Firefox tự resolve về loopback, không cần sửa hosts — đặc biệt quan trọng trên WSL2 vì hosts Windows cần quyền admin). **`.test`** là tùy chọn khi tạo site hoặc trong Settings, kèm hosts helper: Linux ghi block có marker vào `/etc/hosts` chỉ khi user tự chạy lệnh sudo được sinh sẵn; WSL2 sinh script PowerShell elevated cho Windows hosts — panel không tự leo quyền.
+- **Resolve nội bộ (WP loopback, WP-Cron, Site Health, REST tới chính nó):**
+  - nginx container **listen cùng số port với port publish** (vd `8080:8080`, `8443:8443`) để URL `http://shop.localhost:8080` đúng cả trong lẫn ngoài container.
+  - nginx có network alias cho mọi domain site (áp alias không recreate nếu SPK-05 chứng minh `network disconnect/connect --alias` khả thi).
+  - **Rủi ro riêng của `.localhost` (R19):** libcurl bản mới có thể resolve `*.localhost` thẳng về 127.0.0.1 mà không hỏi DNS/hosts ⇒ request từ PHP (WordPress HTTP API dùng curl) đi vào loopback của container PHP thay vì nginx. Phương án theo thứ tự ưu tiên, chọn trong SPK-05: (a) mu-plugin WooDev (do WooDev quản lý, có thể gỡ) gắn `CURLOPT_CONNECT_TO` cho domain của chính site → `nginx:<port>`; (b) tiến trình forward nhỏ trong container PHP lắng nghe `127.0.0.1:<port>` → nginx; (c) dùng `.test` cho site cần loopback.
+- **Trade-offs:** `.localhost` không cần quyền admin nhưng cần xử lý loopback nội bộ; `.test` ngược lại.
+- **Evidence:** Chờ SPK-05.
+
+## ADR-010 — Redis isolation
+
+- **Decision:** `databases 256`; mỗi site nhận DB index riêng + ACL user `site_<id>` mật khẩu riêng, quyền `+@all -@dangerous -flushall -select +flushdb ~*` (chi tiết chốt sau spike) ; `WP_REDIS_DATABASE`, `WP_REDIS_PREFIX`, credentials trong wp-config. Clear cache từ panel = `SELECT n` + `FLUSHDB` bằng user admin.
+- **Trade-offs:** ACL không giới hạn được DB index → không phải cách ly bảo mật, chỉ cách ly vận hành. Đủ cho môi trường dev tin cậy.
+- **Evidence:** Chờ SPK-04 (plugin Redis Object Cache với phpredis + ACL username).
+
+## ADR-011 — Xdebug
+
+- **Decision (đề xuất):** Runtime image có Xdebug nhưng container thường không load; profile `-debug` load Xdebug (`mode=debug,develop`). Bật debug cho site = di chuyển pool sang container `-debug` + đổi upstream nginx. Thay thế nếu SPK-03 cho thấy `xdebug.mode` per-pool hoạt động mà không tốn hiệu năng các pool khác.
+
+## ADR-012 — UI stack
+
+- **Decision:** `templ` (typed components, compile-time check) thay `html/template`; HTMX vendored; Tailwind v4 standalone CLI build lúc `make`, output embed; Lucide icons dưới dạng SVG sprite chỉ gồm icon dùng; SSE cho job/log/status; WebSocket + xterm.js cho terminal; `go:embed` toàn bộ assets.
+- **Trade-offs:** thêm codegen (`templ generate`) vào build; không cần Node cho production build.
+
+## ADR-013 — Panel security
+
+- **Decision:** Bind `127.0.0.1:7070` mặc định; middleware: Host header allowlist (chống DNS rebinding), Origin/Referer check cho mọi non-GET và WebSocket, CSRF token (double-submit + `SameSite=Strict`), session cookie `HttpOnly`. Bootstrap: daemon sinh token ngẫu nhiên, `woodev open` mở URL `/auth?token=…` một lần để đặt cookie. Unix socket API quyền `0600`. Không có host shell trong UI; terminal chỉ `docker exec` vào container với UID site.
+- **Lưu ý:** Quyền Docker = root host; ghi rõ trong threat model (`docs/architecture/security.md`).
+
+## ADR-014 — Local CA
+
+- **Decision:** CA (ECDSA P-256) sinh bằng Go `crypto/x509`, lưu `state/ca/` (key 0600); cert per-site (SAN = domain + `*.domain`), thời hạn ngắn hơn giới hạn trình duyệt. Trust store: Linux (`/etc/pki` hoặc `/usr/local/share/ca-certificates` qua lệnh sudo sinh sẵn), Windows (`certutil.exe -user -addstore Root` từ WSL), Firefox NSS: hướng dẫn thủ công.
+- **Evidence:** Chờ SPK-06.
+
+## ADR-015 — PHP images
+
+- **Decision:** Dockerfile per PHP version embed trong binary, base `php:<ver>-fpm` chính thức, cài extensions WordPress/WooCommerce cần (gd, intl, mysqli, zip, exif, imagick, opcache, redis, xdebug, bcmath, soap), WP-CLI, Composer, msmtp → Mailpit. Build local bằng Engine API build, tag `woodev/php:<ver>-<hash>`; hash Dockerfile để biết khi cần rebuild.
+- **Trade-offs:** Lần đầu build mất vài phút (SPK-08 đo) — hiển thị progress; không phụ thuộc registry riêng.
+
+## ADR-016 — Ports & exposure
+
+- **Status:** Accepted 2026-12-05 (người dùng chọn 8080/8443).
+- **Decision:** Mặc định HTTP **8080** / HTTPS **8443**; onboarding kiểm tra và nếu bận thì đề xuất port trống kế tiếp. nginx trong container listen cùng số port (xem ADR-009). Publish trên `127.0.0.1` (LAN là opt-in). MariaDB/Redis không publish; tùy chọn publish `127.0.0.1:<port>` cho GUI client. Mailpit UI/Adminer publish `127.0.0.1`. Đổi HTTP(S) port sau khi có site = job migration (`wp search-replace` cho mọi site, có backup).
+- **Evidence:** Máy dev: 80 và 3306 đã bị chiếm bởi dịch vụ host → port fallback là bắt buộc.
+
+## ADR-017 — SQLite driver & migrations
+
+- **Decision:** `modernc.org/sqlite` (pure Go, build tĩnh, không cgo), WAL mode, `busy_timeout`, 1 writer connection. Migration runner nội bộ (~100 dòng) đọc `migrations/*.sql` embed; bảng `schema_migrations`; backup DB trước khi migrate.

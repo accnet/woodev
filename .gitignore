@@ -1,0 +1,45 @@
+# Build outputs & binaries
+bin/
+*.exe
+*.out
+woodev
+
+# Test results & Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage.out
+*.test
+
+# Node / Playwright tooling
+node_modules/
+e2e/node_modules/
+
+# SQLite databases & runtime state
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+state/
+
+# Secrets & certificates
+.env
+.env.*
+*.key
+*.pem
+*.crt
+*secret*
+
+# Temporary workspaces & spike scratch files
+tmp/
+.tmp/
+.woodev-test*/
+spikes/**/.tmp/
+spikes/**/workspace/
+
+# Editor / OS junk
+.DS_Store
+*.swp
+*~

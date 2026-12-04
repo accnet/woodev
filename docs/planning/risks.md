@@ -1,0 +1,25 @@
+# Risk Register
+
+Xác suất/Ảnh hưởng: L/M/H. Cập nhật sau mỗi spike và mỗi phase.
+
+| ID | Rủi ro | XS | AH | Mitigation | Task kiểm chứng | Trạng thái |
+|---|---|---|---|---|---|---|
+| R1 | Permission conflict giữa UID site (PHP) và UID host (IDE/git); ACL bị tool làm hẹp mask | H | H | ADR-004 default ACL + `fix-permissions`; fallback `shared-uid`; chặn workspace trên drvfs | SPK-01, FS-01 | Open |
+| R2 | Pool/ini lỗi làm sập FPM master → mọi site trên runtime down; OPcache dùng chung | M | H | Validate `php-fpm -t` trên staging, reload USR2, probe, rollback; `validate_permission` | SPK-02, RT-03 | Open |
+| R3 | WSL2: localhost forwarding khác nhau giữa NAT/mirrored; `.test` cần sửa hosts Windows; WP loopback không resolve domain | M | M | `.localhost` mặc định (đã chốt), hosts helper cho `.test`, network alias nginx, nginx listen cùng port publish | SPK-05, DNS-01 | Open |
+| R4 | Port 80/443/3306 bị chiếm (**đã xảy ra** trên máy dev: nginx + MariaDB host) | H | M | Preflight + đề xuất port trống; không publish DB mặc định; đổi port = migration | ONB-02, HRD-04 | Confirmed |
+| R5 | Thêm bind mount buộc recreate container dùng chung → gián đoạn mọi site trên runtime | H | M | Workspace mount một lần; mount ngoài batch + impact analysis | SPK-07, MNT-02 | Open |
+| R6 | Build PHP image lâu/thất bại (mạng, mirror) làm onboarding chậm | M | M | Progress stream, cache layer, retry, cho phép dùng image đã có | SPK-08, RT-01 | Open |
+| R7 | Mất dữ liệu: xóa site xóa nhầm repo ngoài/symlink; restore ghi đè | L | H | `SafeRemoveAll` (no-follow, cùng `st_dev`, trong root), safety backup trước restore, xác nhận gõ tên | FND-03, SITE-08, BKP-03 | Open |
+| R8 | Panel có quyền Docker (≈ root) bị tấn công qua DNS rebinding/CSRF/WS từ trang web độc hại | M | H | ADR-013: 127.0.0.1, Host allowlist, Origin, CSRF, session token | FND-09 | Open |
+| R9 | Daemon chết giữa lifecycle op để lại trạng thái nửa vời | M | H | Job steps idempotent + Undo, recovery khi khởi động | FND-06/07, SITE-03 | Open |
+| R10 | Khác biệt version Docker/Compose (máy dev: Engine 29.9, Compose v5.6) làm thay đổi hành vi CLI | M | M | Parse `--format json`, min version check, integration test trên version thật + 1 version cũ | FND-08, STK-02 | Open |
+| R11 | Distro khác nhau (AlmaLinux vs Ubuntu), SELinux enforcing trên RHEL native chặn bind mount | M | M | Detect distro/SELinux; thêm `:z` khi cần; không dùng lệnh package manager | FND-13, ONB-01 | Open |
+| R12 | Scope creep (17 kịch bản + 13 feature) làm MVP trễ | H | M | MVP cắt rõ trong plan §5; feature ngoài MVP vào phase sau | — | Open |
+| R13 | Thao tác cần quyền admin (Windows hosts, trust CA) gây ma sát | H | L | Sinh lệnh/script, không tự leo quyền; `.localhost` zero-config | DNS-01, TLS-03 | Open |
+| R14 | License Redis (bản mới AGPL/tri-license) — cân nhắc Valkey | L | L | Chốt image trong SPK-04; chỉ dùng local, không phân phối kèm image | SPK-04 | Open |
+| R15 | Tải WordPress/WooCommerce cần Internet | M | L | Cache zip theo version; báo lỗi rõ khi offline | WP-01 | Open |
+| R16 | Tiền đề "tiết kiệm tài nguyên" không đúng như kỳ vọng | L | M | Benchmark sớm, công bố số liệu | SPK-11, HRD-07 | Open |
+| R17 | SSE/WS qua proxy Windows↔WSL bị buffer/ngắt | L | M | Heartbeat SSE, reconnect tự động, test từ browser Windows | FND-11, SPK-05 | Open |
+| R18 | Xdebug load trong FPM dùng chung làm chậm mọi site | M | M | ADR-011 profile `-debug` riêng | SPK-03 | Open |
+| R19 | `.localhost` mặc định: libcurl trong container PHP có thể ép `*.localhost` về 127.0.0.1 → WP loopback/WP-Cron/Site Health/REST nội bộ thất bại; vài tool/thư viện không resolve `*.localhost` | H | M | mu-plugin `CURLOPT_CONNECT_TO` hoặc forwarder trong container; cho phép đổi site sang `.test` | SPK-05, DNS-01 | Open |
