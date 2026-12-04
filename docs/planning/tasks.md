@@ -134,7 +134,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Throughput đo được; hủy không để DB nửa vời khi import vào DB tạm rồi swap (đánh giá khả thi).
 
 ### SPK-11 · Benchmark tài nguyên — S
-- **Deps:** SPK-02 · **Status:** In progress (gemini) · **Objective:** RAM/CPU idle của shared stack với 1/5/10 site WP vs 10 site mỗi site 1 bộ container (baseline kiểu LocalWP/DDEV).
+- **Deps:** SPK-02 · **Status:** Done · **Objective:** RAM/CPU idle của shared stack với 1/5/10 site WP vs 10 site mỗi site 1 bộ container (baseline kiểu LocalWP/DDEV).
 - **AC:** Bảng số liệu; xác nhận hoặc phản bác tiền đề tiết kiệm tài nguyên; ghi vào `risks.md`.
 
 ### DOC-01 · Product docs — M
@@ -142,7 +142,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Mỗi flow có happy path + 2 failure path; được tham chiếu bởi acceptance tests.
 
 ### DOC-02 · Architecture docs — M
-- **Deps:** SPK-01, 02, 05, 07 · **Objective:** `architecture.md`, `data-model.md` (ERD: settings, runtimes, sites, site_secrets, mounts, allocations, jobs, job_steps, activity, backups), `security.md` (threat model STRIDE: browser→panel, CLI socket, docker.sock, containers→host FS, secrets at rest).
+- **Deps:** SPK-01, 02, 05, 07 · **Status:** In progress (gemini) · **Objective:** `architecture.md`, `data-model.md` (ERD: settings, runtimes, sites, site_secrets, mounts, allocations, jobs, job_steps, activity, backups), `security.md` (threat model STRIDE: browser→panel, CLI socket, docker.sock, containers→host FS, secrets at rest).
 - **AC:** Mọi ADR Proposed liên quan có trạng thái mới; threat model liệt kê mitigations map tới task.
 
 ### DOC-03 · Design docs — M
