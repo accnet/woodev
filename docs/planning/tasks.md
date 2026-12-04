@@ -150,7 +150,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Đủ cho FND-10 và các task UI không cần hỏi lại.
 
 ### DOC-04 · Contracts & test docs — M
-- **Deps:** DOC-02 · **Status:** In progress (gemini) · **Objective:** `contracts/api.md` (JSON API v1), `contracts/htmx.md` (quy ước partial, `HX-Trigger` events, SSE event names), `contracts/lifecycle.md` (state machine site/job, steps + undo từng operation), `testing/test-strategy.md`, `testing/acceptance-tests.md` (17 kịch bản bắt buộc → test ID).
+- **Deps:** DOC-02 · **Status:** Done · **Objective:** `contracts/api.md` (JSON API v1), `contracts/htmx.md` (quy ước partial, `HX-Trigger` events, SSE event names), `contracts/lifecycle.md` (state machine site/job, steps + undo từng operation), `testing/test-strategy.md`, `testing/acceptance-tests.md` (17 kịch bản bắt buộc → test ID).
 - **AC:** Mỗi kịch bản bắt buộc trong yêu cầu §12 có test ID và phase.
 
 ---
@@ -158,7 +158,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P1 — Foundation
 
 ### FND-01 · Repo skeleton & build pipeline — M
-- **Feature:** X · **Deps:** ENV-01 · **Status:** Todo
+- **Feature:** X · **Deps:** ENV-01 · **Status:** In progress (gemini)
 - **Objective:** Một lệnh `make build` tạo binary đơn có assets embed.
 - **Scope:** `go.mod`, layout `cmd/woodev`, `internal/*` (theo plan §4.1), `web/` (templ, css input, vendored htmx/xterm/lucide), `Makefile` (generate, css, build, test, test-integration, e2e, lint), `golangci-lint` + depguard cho module boundary, script CI local.
 - **AC:** `make build` → `bin/woodev` chạy `woodev version`; `make lint` bắt được import `internal/docker` từ `internal/web`.

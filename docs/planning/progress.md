@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P0 — Discovery** (đã xong ENV-01, DOC-01, DOC-03; đang chạy các spike P0).
-- Đã xong: phân tích yêu cầu, khảo sát môi trường, master plan, ADR draft, task breakdown, risk register, ENV-01, DOC-01, DOC-03.
-- Tiếp theo: chạy các spike critical path SPK-01, SPK-02, SPK-05, SPK-07 và các spike P0 còn lại.
+- Phase: **P1 — Foundation** (Phase P0 hoàn tất 100% — 16/16 task Done, 17/17 ADR Accepted; đang bắt đầu FND-01).
+- Đã xong: toàn bộ P0 (ENV-01, SPK-01..11, DOC-01..04).
+- Tiếp theo: FND-01 → FND-02 → FND-03/04/05/06/07/08/09/10/11/12/13.
 
 ## Môi trường dev đã khảo sát
 
@@ -68,3 +68,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | SPK-10 | Done (gemini): Stream 1.0 GiB MariaDB utf8mb4 qua exec (0 file copy): import 63.3 MiB/s (16.19s), export+gzip 113.4 MiB/s (9.03s), broken SQL cô lập 100%, atomic RENAME TABLE swap PASS | docs/evidence/SPK-10.md |
 | 2026-12-05 | SPK-11 | Done (gemini): Shared LEMP 1/5/10 WP sites = 178.7 / 358.6 / 508.5 MiB (5 containers) vs 10 isolated stacks = 1,054.1 MiB (30 containers) — tiết kiệm >51.8% RAM, 6× container | docs/evidence/SPK-11.md |
 | 2026-12-05 | DOC-02 | Done (gemini): architecture.md, data-model.md (11 bảng ERD), security.md (12 STRIDE threats map tới task); toàn bộ 17/17 ADR chuyển sang Accepted | docs/evidence/DOC-02.md |
+| 2026-12-05 | DOC-04 | Done (gemini): contracts/api.md, htmx.md, lifecycle.md, testing/test-strategy.md, acceptance-tests.md (đủ 17/17 AT-01..AT-17); 36 docs files 0 broken links — **Phase P0 Done** | docs/evidence/DOC-04.md |
