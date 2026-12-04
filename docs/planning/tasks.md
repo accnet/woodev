@@ -80,7 +80,7 @@ Quy tắc phối hợp: Lane C chỉ dùng contract đã merge (STK-01, SITE-01/
 Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR tương ứng (mục Evidence). Spike không vào production code.
 
 ### ENV-01 · Chuẩn bị môi trường phát triển — S
-- **Feature:** X · **Deps:** — · **Status:** In progress (gemini)
+- **Feature:** X · **Deps:** — · **Status:** Done
 - **Objective:** Có thể build/test Go và chạy Docker integration trên máy dev.
 - **Scope:** Cài Go stable mới nhất vào `~/.local/go` (không sudo), `git init` + `.gitignore`, cài `templ`, Tailwind standalone CLI, `golangci-lint`, Playwright (Node 22 có sẵn).
 - **Implementation:** Script `scripts/dev-setup.sh` idempotent, kiểm tra checksum binary tải về.
@@ -138,7 +138,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Bảng số liệu; xác nhận hoặc phản bác tiền đề tiết kiệm tài nguyên; ghi vào `risks.md`.
 
 ### DOC-01 · Product docs — M
-- **Deps:** — · **Objective:** `docs/product/requirements.md` (FR/NFR có ID), `features.md` (inventory từ plan §5), `user-flows.md` (onboarding, create site, debug lỗi site, đổi PHP, backup/restore, xóa site).
+- **Deps:** — · **Status:** Done · **Objective:** `docs/product/requirements.md` (FR/NFR có ID), `features.md` (inventory từ plan §5), `user-flows.md` (onboarding, create site, debug lỗi site, đổi PHP, backup/restore, xóa site).
 - **AC:** Mỗi flow có happy path + 2 failure path; được tham chiếu bởi acceptance tests.
 
 ### DOC-02 · Architecture docs — M
@@ -146,7 +146,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Mọi ADR Proposed liên quan có trạng thái mới; threat model liệt kê mitigations map tới task.
 
 ### DOC-03 · Design docs — M
-- **Deps:** DOC-01 · **Objective:** `design-system.md` (tokens: màu light/dark, typography, spacing, density, button/input/table/badge/status, icon set), `wireframes.md` (ASCII/low-fi: Websites list, Site details tabs, Create form, Services, Runtimes, Backups, Settings, bottom drawer), `ui-contracts.md` (mỗi màn hình: dữ liệu, trạng thái loading/empty/error/disabled/success, actions, HTMX targets).
+- **Deps:** DOC-01 · **Status:** Done · **Objective:** `design-system.md` (tokens: màu light/dark, typography, spacing, density, button/input/table/badge/status, icon set), `wireframes.md` (ASCII/low-fi: Websites list, Site details tabs, Create form, Services, Runtimes, Backups, Settings, bottom drawer), `ui-contracts.md` (mỗi màn hình: dữ liệu, trạng thái loading/empty/error/disabled/success, actions, HTMX targets).
 - **AC:** Đủ cho FND-10 và các task UI không cần hỏi lại.
 
 ### DOC-04 · Contracts & test docs — M

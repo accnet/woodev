@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P0 — Discovery** (chưa bắt đầu spike).
-- Đã xong: phân tích yêu cầu, khảo sát môi trường, master plan, ADR draft, task breakdown, risk register.
-- Tiếp theo: ENV-01 → chạy song song SPK-01, SPK-02, SPK-05, SPK-07 (critical path) và DOC-01/DOC-03.
+- Phase: **P0 — Discovery** (đã xong ENV-01, DOC-01, DOC-03; đang chạy các spike P0).
+- Đã xong: phân tích yêu cầu, khảo sát môi trường, master plan, ADR draft, task breakdown, risk register, ENV-01, DOC-01, DOC-03.
+- Tiếp theo: chạy các spike critical path SPK-01, SPK-02, SPK-05, SPK-07 và các spike P0 còn lại.
 
 ## Môi trường dev đã khảo sát
 
@@ -14,7 +14,7 @@
 | Distro | AlmaLinux 9.8, systemd bật (`/etc/wsl.conf`) |
 | Docker | Engine 29.9.1 native, cgroup v2, overlayfs, user trong group `docker` |
 | Compose | v5.6.0 |
-| Go | **chưa cài** (blocker cho FND, giải quyết bởi ENV-01) |
+| Go | **Go 1.27.4** (`~/.local/go`, symlink `~/.local/bin/go`) + templ v0.3.1118, tailwindcss v4.3.5, golangci-lint v2.15.0 |
 | Node | v22.23.3 (cho Playwright) |
 | Port bận | 80 (nginx host), 3306 (MariaDB host); php-fpm host cũng đang chạy |
 | Containers khác | `saas-*` (đang chạy), `fulfillment-core-*` (dừng) — không được động tới |
@@ -51,3 +51,6 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 |---|---|---|---|
 | 2026-12-05 | Planning | Tạo plan.md, tasks.md, risks.md, decisions.md, progress.md | docs/ |
 | 2026-12-05 | Planning | Người dùng chốt 4 quyết định (port, domain, ownership fallback, merge); cập nhật AGENTS.md, plan.md, decisions.md (ADR-004/009/016), tasks.md (SPK-01/05/06, ONB-02/04, SITE-01, DNS-01), risks.md (R3, thêm R19) | Mục "Quyết định của người dùng" |
+| 2026-12-05 | ENV-01 | Done (gemini): git init main + .gitignore + scripts/dev-setup.sh (Go 1.27.4, templ v0.3.1118, tailwindcss v4.3.5, golangci-lint v2.15.0, Playwright 1.65.2) | docs/evidence/ENV-01.md |
+| 2026-12-05 | DOC-01 | Done (gemini): requirements.md (FR/NFR), features.md, user-flows.md (6 flows + ≥2 failure paths/flow) | docs/evidence/DOC-01.md |
+| 2026-12-05 | DOC-03 | Done (gemini): design-system.md, wireframes.md, ui-contracts.md (5 states/screen, HTMX/SSE) | docs/evidence/DOC-03.md |
