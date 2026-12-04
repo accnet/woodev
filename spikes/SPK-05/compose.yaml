@@ -1,0 +1,35 @@
+name: woodev-test-gemini-spk05
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-05"
+    volumes:
+      - ${SPIKE_WS}/nginx:/etc/nginx/conf.d:ro
+      - ${SPIKE_WS}/sites:/srv/sites:ro
+    ports:
+      - "127.0.0.1:${HTTP_PORT}:${HTTP_PORT}"
+      - "[::1]:${HTTP_PORT}:${HTTP_PORT}"
+    networks:
+      woodev_spk05_net:
+        aliases:
+          - shop.localhost
+          - shop.test
+
+  php:
+    image: php:8.3-fpm
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-05"
+    volumes:
+      - ${SPIKE_WS}/sites:/srv/sites
+    networks:
+      - woodev_spk05_net
+
+networks:
+  woodev_spk05_net:
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-05"

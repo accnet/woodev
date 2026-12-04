@@ -13,7 +13,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Proposed | — |
 | ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
 | ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Proposed | SPK-07 |
-| ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + xử lý curl loopback | Revised (chờ spike) | SPK-05 |
+| ADR-009 | Domain `.localhost` mặc định; `.test` tùy chọn + hosts helper; resolve nội bộ qua network alias + mu-plugin `CURLOPT_CONNECT_TO` | Accepted | SPK-05 |
 | ADR-010 | Redis: DB index riêng + ACL user riêng mỗi site | Proposed | SPK-04 |
 | ADR-011 | Xdebug qua runtime profile `-debug` riêng | Proposed | SPK-03 |
 | ADR-012 | UI: templ + HTMX + Tailwind standalone + Lucide sprite + SSE + xterm.js/WS | Proposed | — |
@@ -102,14 +102,14 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 ## ADR-009 — Domains & name resolution
 
-- **Status:** Revised 2026-12-05 theo quyết định người dùng (thay `.test` mặc định của yêu cầu gốc).
-- **Decision:** Suffix mặc định **`.localhost`** (RFC 6761; Chrome/Edge/Firefox tự resolve về loopback, không cần sửa hosts — đặc biệt quan trọng trên WSL2 vì hosts Windows cần quyền admin). **`.test`** là tùy chọn khi tạo site hoặc trong Settings, kèm hosts helper: Linux ghi block có marker vào `/etc/hosts` chỉ khi user tự chạy lệnh sudo được sinh sẵn; WSL2 sinh script PowerShell elevated cho Windows hosts — panel không tự leo quyền.
+- **Status:** **Accepted** 2026-12-05 sau SPK-05 (điều chỉnh từ `.test` mặc định của yêu cầu gốc theo quyết định người dùng).
+- **Decision:** Suffix mặc định **`.localhost`** (RFC 6761; zero-config, không cần sửa hosts). **`.test`** là tùy chọn khi tạo site hoặc trong Settings, kèm hosts helper: Linux ghi block `# woodev begin/end` khi user tự chạy `sudo woodev hosts apply`; WSL2 sinh script PowerShell elevated cho Windows hosts (`windows-hosts-helper.ps1`) — panel không tự leo quyền.
 - **Resolve nội bộ (WP loopback, WP-Cron, Site Health, REST tới chính nó):**
-  - nginx container **listen cùng số port với port publish** (vd `8080:8080`, `8443:8443`) để URL `http://shop.localhost:8080` đúng cả trong lẫn ngoài container.
-  - nginx có network alias cho mọi domain site (áp alias không recreate nếu SPK-05 chứng minh `network disconnect/connect --alias` khả thi).
-  - **Rủi ro riêng của `.localhost` (R19):** libcurl bản mới có thể resolve `*.localhost` thẳng về 127.0.0.1 mà không hỏi DNS/hosts ⇒ request từ PHP (WordPress HTTP API dùng curl) đi vào loopback của container PHP thay vì nginx. Phương án theo thứ tự ưu tiên, chọn trong SPK-05: (a) mu-plugin WooDev (do WooDev quản lý, có thể gỡ) gắn `CURLOPT_CONNECT_TO` cho domain của chính site → `nginx:<port>`; (b) tiến trình forward nhỏ trong container PHP lắng nghe `127.0.0.1:<port>` → nginx; (c) dùng `.test` cho site cần loopback.
-- **Trade-offs:** `.localhost` không cần quyền admin nhưng cần xử lý loopback nội bộ; `.test` ngược lại.
-- **Evidence:** Chờ SPK-05.
+  - nginx container **listen cùng số port với port publish** (vd `8080:8080`, `8443:8443`), publish cả `127.0.0.1` và `[::1]` (kèm `listen [::]:<port>`) vì glibc/AlmaLinux resolve `*.localhost` về `::1` trước.
+  - nginx có network alias cho mọi domain site; cập nhật động bằng `network disconnect/connect --alias nginx --alias <domains...>` (không recreate, luôn bảo toàn `--alias nginx`).
+  - **Xử lý R19 (`libcurl` ép `*.localhost` về loopback):** chọn **phương án (a)** — cài mu-plugin `woodev-loopback.php` (hook `http_api_curl`, gắn `CURLOPT_CONNECT_TO` cho `*.localhost` → `nginx:<port>`), do WooDev quản lý (gỡ khi đổi sang `.test`/xóa).
+- **Trade-offs:** `.localhost` không cần quyền admin nhưng cần mu-plugin cho WP HTTP API; `.test` ngược lại.
+- **Evidence:** [docs/evidence/SPK-05.md](../evidence/SPK-05.md) — Xác nhận `libcurl 8.14.1` ép `*.localhost` về loopback (0ms fail); `CURLOPT_CONNECT_TO` pass `HTTP 200`; dynamic alias update không đổi Container ID/PID; host `curl` (IPv4+IPv6) và Playwright Chromium pass `HTTP 200` zero-config. Xác nhận trình duyệt Windows thật ghi vào `Needs human`.
 
 ## ADR-010 — Redis isolation
 
@@ -145,7 +145,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 - **Status:** Accepted 2026-12-05 (người dùng chọn 8080/8443).
 - **Decision:** Mặc định HTTP **8080** / HTTPS **8443**; onboarding kiểm tra và nếu bận thì đề xuất port trống kế tiếp. nginx trong container listen cùng số port (xem ADR-009). Publish trên `127.0.0.1` (LAN là opt-in). MariaDB/Redis không publish; tùy chọn publish `127.0.0.1:<port>` cho GUI client. Mailpit UI/Adminer publish `127.0.0.1`. Đổi HTTP(S) port sau khi có site = job migration (`wp search-replace` cho mọi site, có backup).
-- **Evidence:** Máy dev: 80 và 3306 đã bị chiếm bởi dịch vụ host → port fallback là bắt buộc.
+- **Evidence:** Máy dev: 80 và 3306 đã bị chiếm bởi dịch vụ host → port fallback là bắt buộc. [SPK-05](../evidence/SPK-05.md) xác nhận thêm cần publish cả `127.0.0.1` và `[::1]` (dual-stack loopback) vì `*.localhost` trên AlmaLinux resolve `::1` trước.
 
 ## ADR-017 — SQLite driver & migrations
 
