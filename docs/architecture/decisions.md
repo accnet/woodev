@@ -9,7 +9,7 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 | ADR-002 | SQLite là source of truth; config file là artifact sinh ra | Proposed | — |
 | ADR-003 | Docker: Engine API để quan sát/exec, Compose CLI để apply | Proposed | SPK-07 |
 | ADR-004 | Ownership: UID site trong container + POSIX default ACL | Accepted | SPK-01 |
-| ADR-005 | Một FPM container / runtime profile, pool / site, pipeline validate-reload-rollback | Proposed | SPK-02 |
+| ADR-005 | Một FPM container / runtime profile, pool / site, pipeline validate-reload-rollback | Accepted | SPK-02 |
 | ADR-006 | Một daemon sở hữu state; CLI là client qua Unix socket | Proposed | — |
 | ADR-007 | Job engine trên SQLite, step idempotent + compensation, keyed locks | Proposed | — |
 | ADR-008 | Workspace mount một lần; mount ngoài = recreate có impact analysis | Proposed | SPK-07 |
@@ -74,11 +74,11 @@ Mỗi ADR Proposed phải có spike tương ứng trong `tasks.md`; khi spike xo
 
 ## ADR-005 — PHP-FPM topology
 
-- **Decision (đề xuất):** Mỗi runtime profile (vd `php83`, `php83-debug`) = 1 container FPM master; mỗi site = 1 pool `pm=ondemand`, `user=<siteuid>`, socket TCP port riêng hoặc unix socket trong volume chia sẻ với nginx; `php_admin_value` cho open_basedir/logs/upload_tmp_dir per site; site-level ini qua pool, runtime-level qua `conf.d`.
-- **Apply pipeline:** render nháp → copy vào thư mục staging → `php-fpm -t` trong container với config nháp → swap atomic → `kill -USR2` master → health probe từng pool (`/ping` qua nginx hoặc `cgi-fcgi`) → nếu fail, khôi phục bản cũ + reload.
-- **OPcache:** `validate_timestamps=1`, `revalidate_freq=0` (dev), `validate_permission=1`, `memory_consumption` theo số site.
+- **Decision:** (**Accepted** sau SPK-02) Mỗi runtime profile (vd `php83`, `php83-debug`) = 1 container FPM master; mỗi site = 1 pool `pm=ondemand`, `user=<siteuid>` (hỗ trợ cả tên lẫn numeric UID), **Unix socket** `/run/woodev-fpm/<runtime>/<slug>.sock` (`listen.owner=101`, `listen.group=101`, `listen.mode=0660`) trong volume dùng chung với `nginx:1.27-alpine`; `php_admin_value` cho `open_basedir`/logs/`upload_tmp_dir` per site; site-level ini qua pool, runtime-level qua `conf.d`. `FS-01` cấp thêm ACL read-only `u:101:rX` (và default) cho Nginx phục vụ static assets.
+- **Apply pipeline:** render nháp → thư mục staging → `php-fpm -t -y /etc/woodev-fpm/staging-fpm.conf` trong container → backup live + swap → gửi tín hiệu `USR2` qua Docker Engine API `ContainerKill(..., "USR2")` (không phụ thuộc binary `kill`) → health probe `/__woodev_ping` qua nginx → nếu fail, khôi phục backup + `USR2`.
+- **OPcache:** `validate_timestamps=1`, `revalidate_freq=0` (dev), `validate_permission=1`, `validate_root=1`, `memory_consumption` theo số site.
 - **Không phải security sandbox** — ghi rõ trong UI/docs.
-- **Evidence:** Chờ SPK-02 (pool numeric UID, unix socket permission, USR2 impact, reload khi 1 pool lỗi).
+- **Evidence:** [docs/evidence/SPK-02.md](../evidence/SPK-02.md) — Pass toàn bộ kịch bản: Unix socket `0660` (`101:101`), numeric UID `20002`, OPcache `validate_permission=1` chặn đọc chéo, `php-fpm -t` chặn pool lỗi trước swap, rollback tự động khi probe fail, `USR2` giữ nguyên request in-flight 2s không rớt, 10 pool ondemand idle chỉ tốn **10.45 MiB** (1 master process, 0 idle workers).
 
 ## ADR-006 — Single daemon, CLI client
 

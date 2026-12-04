@@ -1,0 +1,42 @@
+name: woodev-test-gemini-spk02
+
+services:
+  php:
+    image: php:8.3-fpm
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-02"
+    volumes:
+      - ${SPIKE_WS}/sites:/srv/sites
+      - ${SPIKE_WS}/fpm:/etc/woodev-fpm
+      - ./opcache.ini:/usr/local/etc/php/conf.d/99-woodev-opcache.ini:ro
+      - fpm_sockets:/run/woodev-fpm
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /run/woodev-fpm && chmod 0755 /run/woodev-fpm
+        groupadd -g 20001 site1 || true
+        useradd -u 20001 -g 20001 -M -s /usr/sbin/nologin site1 || true
+        groupadd -g 20002 site2 || true
+        useradd -u 20002 -g 20002 -M -s /usr/sbin/nologin site2 || true
+        exec php-fpm -F -y /etc/woodev-fpm/live-fpm.conf
+
+  nginx:
+    image: nginx:1.27-alpine
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-02"
+    depends_on:
+      - php
+    volumes:
+      - ${SPIKE_WS}/sites:/srv/sites:ro
+      - ${SPIKE_WS}/nginx:/etc/nginx/conf.d:ro
+      - fpm_sockets:/run/woodev-fpm
+    ports:
+      - "127.0.0.1:${NGINX_PORT}:8080"
+
+volumes:
+  fpm_sockets:
+    labels:
+      dev.woodev.managed: "true"
+      dev.woodev.spike: "SPK-02"
