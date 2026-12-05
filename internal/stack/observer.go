@@ -19,6 +19,7 @@ type ServiceStatus struct {
 	Role         string    `json:"role"`
 	Image        string    `json:"image"`
 	Ports        string    `json:"ports"`
+	WebURL       string    `json:"web_url,omitempty"`
 	Desired      string    `json:"desired"`  // running | stopped
 	Observed     string    `json:"observed"` // running | stopped | missing | unknown
 	Health       string    `json:"health"`   // healthy | starting | unhealthy | none | unknown
@@ -39,9 +40,10 @@ type Snapshot struct {
 }
 
 type serviceMeta struct {
-	Role  string
-	Image string
-	Ports string
+	Role   string
+	Image  string
+	Ports  string
+	WebURL string
 }
 
 // ReduceServiceStatus deterministically computes ServiceStatus from desired state, optional ContainerDetail, and Docker reachability error.
@@ -54,6 +56,7 @@ func ReduceServiceStatus(name, desired string, meta serviceMeta, det *docker.Con
 		Role:    meta.Role,
 		Image:   meta.Image,
 		Ports:   meta.Ports,
+		WebURL:  meta.WebURL,
 		Desired: desired,
 	}
 
@@ -214,13 +217,13 @@ func (w *Watcher) ConfigureFromSpec(raw Spec, defaultDesired string) {
 		"nginx":   {Role: "webserver", Image: spec.Images.Nginx, Ports: fmt.Sprintf("%s:%d, :%d", bind, spec.HTTPPort, spec.HTTPSPort)},
 		"mariadb": {Role: "database", Image: spec.Images.MariaDB, Ports: optPortStr(spec.PublishMariaDBPort, "internal:3306")},
 		"redis":   {Role: "cache", Image: spec.Images.Valkey, Ports: optPortStr(spec.PublishRedisPort, "internal:6379")},
-		"mailpit": {Role: "mail", Image: spec.Images.Mailpit, Ports: fmt.Sprintf("127.0.0.1:%d", spec.MailpitPort)},
+		"mailpit": {Role: "mail", Image: spec.Images.Mailpit, Ports: fmt.Sprintf("127.0.0.1:%d", spec.MailpitPort), WebURL: MailpitURL(spec.MailpitPort)},
 	}
 	for _, rt := range spec.PHPRuntimes {
 		nextMeta[rt.ID] = serviceMeta{Role: "php", Image: rt.Image, Ports: "unix-socket"}
 	}
 	if spec.AdminerEnabled {
-		nextMeta["adminer"] = serviceMeta{Role: "tool", Image: spec.Images.Adminer, Ports: fmt.Sprintf("127.0.0.1:%d", spec.AdminerPort)}
+		nextMeta["adminer"] = serviceMeta{Role: "tool", Image: spec.Images.Adminer, Ports: fmt.Sprintf("127.0.0.1:%d", spec.AdminerPort), WebURL: fmt.Sprintf("http://localhost:%d", spec.AdminerPort)}
 	}
 
 	w.meta = nextMeta

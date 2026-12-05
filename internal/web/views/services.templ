@@ -162,6 +162,18 @@ templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
 													HxSwap:   "innerHTML",
 												})
 											} else {
+												if svc.WebURL != "" {
+													<a
+														href={ templ.SafeURL(svc.WebURL) }
+														target="_blank"
+														rel="noopener noreferrer"
+														data-action-open-ui={ svc.Name }
+														class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--accent)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+													>
+														@components.Icon("external-link", 13)
+														<span>Open UI</span>
+													</a>
+												}
 												<button
 													type="button"
 													data-action-restart={ svc.Name }
