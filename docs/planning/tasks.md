@@ -426,11 +426,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration CLI.
 
 ### REL-01 · MVP failure-scenario suite — L
-- **Deps:** E2E-01, LOG-02, TERM-02 · **Status:** In progress (gemini) · **Objective:** Test tự động cho kịch bản MVP: nhiều site, tạo đồng thời, restart shared service, port bị chiếm, Docker dừng đột ngột, panel tắt giữa provisioning, nginx/FPM config lỗi, permission, xóa site an toàn, recreate container không mất dữ liệu; manual: reboot WSL.
+- **Deps:** E2E-01, LOG-02, TERM-02 · **Status:** Done · **Objective:** Test tự động cho kịch bản MVP: nhiều site, tạo đồng thời, restart shared service, port bị chiếm, Docker dừng đột ngột, panel tắt giữa provisioning, nginx/FPM config lỗi, permission, xóa site an toàn, recreate container không mất dữ liệu; manual: reboot WSL.
 - **AC:** Tất cả pass với log làm bằng chứng; lỗi tìm thấy → task fix riêng.
 
 ### REL-02 · Release v0.1 — S
-- **Deps:** REL-01 · **Objective:** Build binary linux/amd64+arm64, script cài đặt (`~/.local/bin`), quickstart docs, CHANGELOG, threat-model review sign-off, cài thử trên máy sạch (Ubuntu WSL2 + AlmaLinux WSL2).
+- **Deps:** REL-01 · **Status:** In progress (gemini) · **Objective:** Build binary linux/amd64+arm64, script cài đặt (`~/.local/bin`), quickstart docs, CHANGELOG, threat-model review sign-off, cài thử trên máy sạch (Ubuntu WSL2 + AlmaLinux WSL2).
 
 ---
 
