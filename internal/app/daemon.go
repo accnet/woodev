@@ -62,10 +62,11 @@ type Daemon struct {
 	jobs     *jobs.Engine
 	docker   docker.Engine
 	compose  docker.ComposeRunner
-	stackMgr   *stack.Manager
-	runtimeMgr *runtime.Manager
-	dbMgr      *database.Manager
-	watcher    *stack.Watcher
+	stackMgr    *stack.Manager
+	runtimeMgr  *runtime.Manager
+	dbMgr       *database.Manager
+	adminerIdle *database.AdminerIdleController
+	watcher     *stack.Watcher
 	siteRepo  *site.Repository
 	statusAgg *site.StatusAggregator
 	siteOrch  *site.Orchestrator
@@ -258,6 +259,10 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		Docker:  dock,
 		Stack:   d,
 	})
+	d.adminerIdle = database.NewAdminerIdleController(database.DefaultAdminerIdleTimeout, func(stopCtx context.Context) {
+		d.logger.Info("stopping idle on-demand adminer container", slog.String("op", "adminer.idle_stop"))
+		_ = d.StopAdminer(stopCtx)
+	})
 	webSrv.Stack = d
 	webSrv.Onboarding = d
 	webSrv.Settings = d
@@ -316,6 +321,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 // Close shuts down Jobs, Store, and releases the instance flock.
 func (d *Daemon) Close() {
 	d.closeOnce.Do(func() {
+		if d.adminerIdle != nil {
+			d.adminerIdle.Close()
+		}
 		if d.jobs != nil {
 			d.jobs.Close()
 		}
@@ -1195,6 +1203,51 @@ func (d *Daemon) SetPublishMariaDBPort(ctx context.Context, port int, actor stri
 			},
 		},
 	})
+}
+
+// OpenAdminerForSite starts the on-demand 127.0.0.1-only Adminer service (with idle auto-stop)
+// and returns the prefilled Adminer URL (server + username + db; never password) (DB-13).
+func (d *Daemon) OpenAdminerForSite(ctx context.Context, slug string) (string, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	cfg, err := d.settings.Load(ctx, d.cfg.Paths.Root)
+	if err != nil {
+		return "", err
+	}
+	if !cfg.AdminerEnabled {
+		if err := platform.CheckPortsBeforeStart(ctx, map[string]int{"adminer": cfg.AdminerPort}, nil); err != nil {
+			return "", err
+		}
+		cfg.AdminerEnabled = true
+		if err := d.settings.Save(ctx, cfg); err != nil {
+			return "", err
+		}
+	}
+	if err := d.SyncComposeAndStartService(ctx, "adminer"); err != nil {
+		return "", err
+	}
+	if d.adminerIdle != nil {
+		d.adminerIdle.Touch()
+	}
+	return database.AdminerURL(cfg.AdminerPort, s.DBUser, s.DBName), nil
+}
+
+// StopAdminer stops and removes the on-demand Adminer container cleanly without touching MariaDB (DB-13).
+func (d *Daemon) StopAdminer(ctx context.Context) error {
+	if d.adminerIdle != nil {
+		d.adminerIdle.Cancel()
+	}
+	cfg, err := d.settings.Load(ctx, d.cfg.Paths.Root)
+	if err != nil {
+		return err
+	}
+	cfg.AdminerEnabled = false
+	if err := d.settings.Save(ctx, cfg); err != nil {
+		return err
+	}
+	return d.SyncComposeAndRemoveService(ctx, "adminer")
 }
 
 func (d *Daemon) ImportSiteDB(ctx context.Context, slug, srcPath, oldDomain string, cleanupSrc bool, actor string) (jobs.JobID, error) {
