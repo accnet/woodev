@@ -438,6 +438,20 @@ func (c *Client) DeleteBackup(ctx context.Context, id string) error {
 	return c.doJSON(ctx, http.MethodDelete, "/api/v1/backups/"+url.PathEscape(id), nil, nil)
 }
 
+// CloneSite submits POST /api/v1/sites/{slug}/clone.
+func (c *Client) CloneSite(ctx context.Context, req site.CloneRequest) (CreateSiteResponse, error) {
+	var out CreateSiteResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/sites/"+url.PathEscape(req.SourceSlug)+"/clone", req, &out)
+	return out, err
+}
+
+// EditSite submits PATCH /api/v1/sites/{slug}.
+func (c *Client) EditSite(ctx context.Context, slug string, req site.EditRequest) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/sites/"+url.PathEscape(slug), req, &out)
+	return out.JobID, err
+}
+
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).
 func CheckVersionCompat(cliVersion, daemonVersion string) string {
 	cv := strings.TrimSpace(cliVersion)

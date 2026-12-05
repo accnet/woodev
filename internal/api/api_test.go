@@ -148,6 +148,12 @@ func (b *stubBackend) RestoreBackup(context.Context, backup.RestoreRequest, stri
 	return "job_bkp_restore", nil
 }
 func (b *stubBackend) DeleteBackup(context.Context, string) error { return nil }
+func (b *stubBackend) CloneSite(context.Context, site.CloneRequest, string) (jobs.JobID, string, error) {
+	return "job_clone", "cloned-site", nil
+}
+func (b *stubBackend) EditSite(context.Context, string, site.EditRequest, string) (jobs.JobID, error) {
+	return "job_edit", nil
+}
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "woodev.sock")

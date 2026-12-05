@@ -128,6 +128,7 @@ func newSiteCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Com
 		createAdminUser  string
 		createAdminEmail string
 		createDebug      bool
+		createNoDB       bool
 		createJSON       bool
 	)
 	createCmd := &cobra.Command{
@@ -153,6 +154,7 @@ func newSiteCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Com
 				AdminUser:    createAdminUser,
 				AdminEmail:   createAdminEmail,
 				WPDebug:      createDebug,
+				SkipDB:       createNoDB,
 			})
 			if err != nil {
 				return err
@@ -195,6 +197,7 @@ func newSiteCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Com
 	createCmd.Flags().StringVar(&createAdminUser, "admin-user", "admin", "WordPress admin username")
 	createCmd.Flags().StringVar(&createAdminEmail, "admin-email", "", "WordPress admin email")
 	createCmd.Flags().BoolVar(&createDebug, "debug", false, "Enable WP_DEBUG on creation")
+	createCmd.Flags().BoolVar(&createNoDB, "no-db", false, "Skip MariaDB provisioning (for --kind blank sites)")
 	createCmd.Flags().BoolVar(&createJSON, "json", false, "Output created site and job as JSON")
 
 	// woodev site enable|disable <slug>
@@ -298,10 +301,60 @@ func newSiteCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Com
 	deleteCmd.Flags().BoolVar(&deleteYes, "yes", false, "Skip interactive confirmation prompt")
 	deleteCmd.Flags().BoolVar(&deleteJSON, "json", false, "Output completed job as JSON")
 
+	// woodev site clone <source-slug> <new-name>
+	var (
+		cloneNewSlug string
+		cloneSuffix  string
+		cloneJSON    bool
+	)
+	cloneCmd := &cobra.Command{
+		Use:   "clone <source-slug> <new-name>",
+		Short: "Clone an existing website into an isolated new website",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			paths, sock, err := resolveSocket()
+			if err != nil {
+				return err
+			}
+			cli, _, err := ensureDaemonClient(cmd.Context(), paths, sock, *panelPortFlag, true)
+			if err != nil {
+				return err
+			}
+			resp, err := cli.CloneSite(cmd.Context(), site.CloneRequest{
+				SourceSlug:   strings.TrimSpace(args[0]),
+				NewName:      strings.TrimSpace(args[1]),
+				NewSlug:      strings.TrimSpace(cloneNewSlug),
+				DomainSuffix: strings.TrimSpace(cloneSuffix),
+			})
+			if err != nil {
+				return err
+			}
+			j, err := cli.WaitJob(cmd.Context(), resp.JobID, func(cur *jobs.Job) {
+				if !cloneJSON {
+					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "[%3d%%] %s (%s)\n", cur.ProgressPct, cur.Type, cur.Status)
+				}
+			})
+			if err != nil {
+				return err
+			}
+			if cloneJSON {
+				enc := json.NewEncoder(cmd.OutOrStdout())
+				enc.SetIndent("", "  ")
+				return enc.Encode(map[string]any{"slug": resp.Slug, "job": j})
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Cloned %q -> %q (job=%s).\n", args[0], resp.Slug, j.ID)
+			return nil
+		},
+	}
+	cloneCmd.Flags().StringVar(&cloneNewSlug, "slug", "", "Optional target slug for cloned website")
+	cloneCmd.Flags().StringVar(&cloneSuffix, "suffix", ".localhost", "Domain suffix (.localhost or .test)")
+	cloneCmd.Flags().BoolVar(&cloneJSON, "json", false, "Output clone result as JSON")
+
 	siteCmd.AddCommand(
 		listCmd,
 		infoCmd,
 		createCmd,
+		cloneCmd,
 		makeToggleCmd("enable", "Enable a disabled website (restore FPM pool and Nginx vhost)"),
 		makeToggleCmd("disable", "Disable a website (503 vhost, preserve files and database)"),
 		deleteCmd,

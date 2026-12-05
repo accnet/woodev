@@ -2324,74 +2324,222 @@ func siteTabSettings(p SiteDetailPageProps) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 209, "<div class=\"space-y-5\"><section class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-2 text-[13px]\"><h2 class=\"text-[15px] font-semibold\">Site Metadata</h2><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2\"><div><span class=\"text-[var(--text-muted)]\">Site ID: </span><code class=\"font-mono\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 209, "<div class=\"space-y-5\"><div class=\"grid grid-cols-1 lg:grid-cols-2 gap-5\"><!-- Edit Website Settings (SITE-21) --><section class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden\"><div class=\"px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]\"><h2 class=\"text-[14px] font-semibold\">Edit Website</h2><p class=\"text-[11.5px] text-[var(--text-muted)]\">Changing domain automatically creates a pre-change backup, updates Nginx + Docker aliases, and runs WP-CLI search-replace.</p></div><form hx-post=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var109 string
-		templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(p.Site.ID)
+		templ_7745c5c3_Var109, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/sites/" + p.Site.Slug + "/edit").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 949, Col: 99}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 954, Col: 48}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var109))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var109)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 210, "</code></div><div><span class=\"text-[var(--text-muted)]\">Created: </span><span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 210, "\" hx-target=\"#site-detail-active-job\" hx-swap=\"innerHTML\" class=\"p-4 space-y-3 text-[13px]\"><div class=\"space-y-1\"><label for=\"edit-site-name\" class=\"block text-[12px] font-medium text-[var(--text-secondary)]\">Display Name</label> <input id=\"edit-site-name\" name=\"name\" type=\"text\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var110 string
-		templ_7745c5c3_Var110, templ_7745c5c3_Err = templ.JoinStringErrs(p.Site.CreatedAt)
+		templ_7745c5c3_Var110, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Site.Name).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 950, Col: 88}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 961, Col: 76}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var110))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 211, "</span></div><div><span class=\"text-[var(--text-muted)]\">HTTPS (Local CA): </span><span class=\"text-[var(--text-muted)]\">Available in v1.0 (TLS-02)</span></div><div><span class=\"text-[var(--text-muted)]\">Valkey Object Cache: </span> ")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var110)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if p.Site.RedisEnabled {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 212, "<span class=\"font-medium text-[var(--status-ok-fg)]\">Enabled (DB #")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 211, "\" required class=\"w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[13px]\"></div><div class=\"space-y-1\"><label for=\"edit-site-domain\" class=\"block text-[12px] font-medium text-[var(--text-secondary)]\">Domain (.localhost or .test)</label> <input id=\"edit-site-domain\" name=\"domain\" type=\"text\" value=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var111 string
+		templ_7745c5c3_Var111, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Site.Domain).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 965, Col: 82}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var111)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 212, "\" required class=\"w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]\"></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if p.Site.Kind != site.KindBlank {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 213, "<div class=\"space-y-1\"><label for=\"edit-site-env\" class=\"block text-[12px] font-medium text-[var(--text-secondary)]\">WP_ENVIRONMENT_TYPE</label> <select id=\"edit-site-env\" name=\"wp_env_type\" class=\"w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]\"><option value=\"local\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var111 string
-			templ_7745c5c3_Var111, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d", p.Site.RedisDB))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 955, Col: 107}
+			if p.Site.WPEnvType == "" || p.Site.WPEnvType == "local" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 214, " selected")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var111))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 213, ")</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 215, ">local</option> <option value=\"development\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 214, "<span class=\"text-[var(--text-muted)]\">Disabled (manage in Database tab)</span>")
+			if p.Site.WPEnvType == "development" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 216, " selected")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 217, ">development</option> <option value=\"staging\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if p.Site.WPEnvType == "staging" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 218, " selected")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 219, ">staging</option> <option value=\"production\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if p.Site.WPEnvType == "production" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 220, " selected")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 221, ">production</option></select></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 215, "</div></div></section><section class=\"rounded-md border border-[var(--status-err-fg)]/35 bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4\"><div><h2 class=\"text-[15px] font-semibold text-[var(--status-err-fg)]\">Danger Zone</h2><p class=\"text-[12.5px] text-[var(--text-secondary)]\">Permanently delete this website, its database, Nginx vhost, and PHP-FPM pool. External repositories and backups remain untouched.</p></div><button type=\"button\" hx-get=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 222, "<div class=\"pt-1 flex justify-end\"><button type=\"submit\" id=\"save-site-edit-btn\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if p.Busy {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 223, " disabled")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 224, " class=\"h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50\">Save Changes</button></div></form></section><!-- Clone Website (SITE-20) --><section class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden\"><div class=\"px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]\"><h2 class=\"text-[14px] font-semibold\">Clone Website</h2><p class=\"text-[11.5px] text-[var(--text-muted)]\">Creates a fully isolated copy with its own UID, database, and domain. External mount repos are referenced, never duplicated.</p></div><form hx-post=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var112 string
-		templ_7745c5c3_Var112, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/sites/" + p.Site.Slug + "/delete-dialog").Resolve(ctx)
+		templ_7745c5c3_Var112, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/sites/" + p.Site.Slug + "/clone").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 972, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 993, Col: 49}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var112)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 216, "\" hx-target=\"#modal-root\" hx-swap=\"innerHTML\" class=\"shrink-0 whitespace-nowrap h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--status-err-fg)] text-white hover:opacity-90\">Delete Website</button></section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 225, "\" hx-target=\"#site-detail-active-job\" hx-swap=\"innerHTML\" class=\"p-4 space-y-3 text-[13px]\"><div class=\"space-y-1\"><label for=\"clone-site-name\" class=\"block text-[12px] font-medium text-[var(--text-secondary)]\">New Website Name</label> <input id=\"clone-site-name\" name=\"new_name\" type=\"text\" placeholder=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var113 string
+		templ_7745c5c3_Var113, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Site.Name + " Staging").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 1000, Col: 100}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var113)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 226, "\" required class=\"w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[13px]\"></div><div class=\"grid grid-cols-2 gap-2.5\"><div class=\"space-y-1\"><label for=\"clone-site-slug\" class=\"block text-[12px] font-medium text-[var(--text-secondary)]\">New Slug (optional)</label> <input id=\"clone-site-slug\" name=\"new_slug\" type=\"text\" placeholder=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var114 string
+		templ_7745c5c3_Var114, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Site.Slug + "-copy").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 1005, Col: 98}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var114)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 227, "\" class=\"w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]\"></div><div class=\"space-y-1\"><label for=\"clone-site-suffix\" class=\"block text-[12px] font-medium text-[var(--text-secondary)]\">Domain Suffix</label> <select id=\"clone-site-suffix\" name=\"domain_suffix\" class=\"w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]\"><option value=\".localhost\">.localhost</option> <option value=\".test\">.test</option></select></div></div><div class=\"pt-1 flex justify-end\"><button type=\"submit\" id=\"clone-site-submit-btn\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if p.Busy {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 228, " disabled")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 229, " class=\"h-8 px-3.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50\">Clone Website</button></div></form></section></div><section class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-2 text-[13px]\"><h2 class=\"text-[15px] font-semibold\">Site Metadata</h2><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2\"><div><span class=\"text-[var(--text-muted)]\">Site ID: </span><code class=\"font-mono\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var115 string
+		templ_7745c5c3_Var115, templ_7745c5c3_Err = templ.JoinStringErrs(p.Site.ID)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 1027, Col: 99}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var115))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 230, "</code></div><div><span class=\"text-[var(--text-muted)]\">Created: </span><span>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var116 string
+		templ_7745c5c3_Var116, templ_7745c5c3_Err = templ.JoinStringErrs(p.Site.CreatedAt)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 1028, Col: 88}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var116))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 231, "</span></div><div><span class=\"text-[var(--text-muted)]\">HTTPS (Local CA): </span><span class=\"text-[var(--text-muted)]\">Available in v1.0 (TLS-02)</span></div><div><span class=\"text-[var(--text-muted)]\">Valkey Object Cache: </span> ")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if p.Site.RedisEnabled {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 232, "<span class=\"font-medium text-[var(--status-ok-fg)]\">Enabled (DB #")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var117 string
+			templ_7745c5c3_Var117, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d", p.Site.RedisDB))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 1033, Col: 107}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var117))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 233, ")</span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 234, "<span class=\"text-[var(--text-muted)]\">Disabled (manage in Database tab)</span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 235, "</div></div></section><section class=\"rounded-md border border-[var(--status-err-fg)]/35 bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4\"><div><h2 class=\"text-[15px] font-semibold text-[var(--status-err-fg)]\">Danger Zone</h2><p class=\"text-[12.5px] text-[var(--text-secondary)]\">Permanently delete this website, its database, Nginx vhost, and PHP-FPM pool. External repositories and backups remain untouched.</p></div><button type=\"button\" hx-get=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var118 string
+		templ_7745c5c3_Var118, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/sites/" + p.Site.Slug + "/delete-dialog").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/site_detail.templ`, Line: 1050, Col: 55}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var118)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 236, "\" hx-target=\"#modal-root\" hx-swap=\"innerHTML\" class=\"shrink-0 whitespace-nowrap h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--status-err-fg)] text-white hover:opacity-90\">Delete Website</button></section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

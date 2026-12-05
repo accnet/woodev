@@ -186,7 +186,7 @@ templ SiteCreateForm(p SiteCreatePageProps) {
 					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 						@kindCard("wp", "WordPress", "Clean WordPress with WP-CLI & Mailpit.", activeKind(p.Values.Kind) == site.KindWordPress)
 						@kindCard("woo", "WooCommerce", "WordPress + WooCommerce store pre-activated.", activeKind(p.Values.Kind) == site.KindWooCommerce)
-						@kindCard("blank", "Blank PHP", "Empty public/ directory with PHP-FPM & MariaDB.", activeKind(p.Values.Kind) == site.KindBlank)
+						@kindCard("blank", "Blank PHP", "Generic PHP docroot & FPM pool (optional DB).", activeKind(p.Values.Kind) == site.KindBlank)
 					</div>
 				</div>
 			</div>
@@ -260,7 +260,7 @@ templ SiteCreateForm(p SiteCreatePageProps) {
 					/>
 				}
 
-				<div class="sm:col-span-2 pt-1">
+				<div class="sm:col-span-2 pt-1 space-y-2">
 					<label class="inline-flex items-center gap-2.5 text-[13px] text-[var(--text-primary)] cursor-pointer">
 						<input
 							id="site-wp-debug"
@@ -271,6 +271,17 @@ templ SiteCreateForm(p SiteCreatePageProps) {
 							class="h-4 w-4 rounded border-[var(--border-default)] accent-[var(--accent)]"
 						/>
 						<span>Enable <code class="font-mono text-[12px]">WP_DEBUG</code> and log errors to <code class="font-mono text-[12px]">sites/&lt;slug&gt;/logs/debug.log</code></span>
+					</label>
+					<label class="flex items-center gap-2.5 text-[13px] text-[var(--text-primary)] cursor-pointer">
+						<input
+							id="site-skip-db"
+							name="skip_db"
+							type="checkbox"
+							value="true"
+							checked?={ p.Values.SkipDB }
+							class="h-4 w-4 rounded border-[var(--border-default)] accent-[var(--accent)]"
+						/>
+						<span>Skip MariaDB database provisioning (Blank PHP sites only)</span>
 					</label>
 				</div>
 			</div>

@@ -42,6 +42,8 @@ type Backend interface {
 	ListSites(ctx context.Context, filter site.ListFilter) ([]site.Site, error)
 	GetSite(ctx context.Context, slug string) (*site.Site, error)
 	CreateSite(ctx context.Context, req site.CreateRequest, actor string) (jobs.JobID, string, error)
+	CloneSite(ctx context.Context, req site.CloneRequest, actor string) (jobs.JobID, string, error)
+	EditSite(ctx context.Context, slug string, req site.EditRequest, actor string) (jobs.JobID, error)
 	EnableSite(ctx context.Context, slug, actor string) (jobs.JobID, error)
 	DisableSite(ctx context.Context, slug, actor string) (jobs.JobID, error)
 	DeleteSite(ctx context.Context, slug string, exportDB bool, actor string) (jobs.JobID, error)
@@ -104,6 +106,8 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("GET /api/v1/sites", s.handleListSites)
 	mux.HandleFunc("POST /api/v1/sites", s.handleCreateSite)
 	mux.HandleFunc("GET /api/v1/sites/{slug}", s.handleGetSite)
+	mux.HandleFunc("PATCH /api/v1/sites/{slug}", s.handleEditSite)
+	mux.HandleFunc("POST /api/v1/sites/{slug}/clone", s.handleCloneSite)
 	mux.HandleFunc("DELETE /api/v1/sites/{slug}", s.handleDeleteSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/enable", s.handleEnableSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/disable", s.handleDisableSite)
@@ -659,6 +663,35 @@ func (s *Server) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleCloneSite(w http.ResponseWriter, r *http.Request) {
+	var req site.CloneRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	req.SourceSlug = r.PathValue("slug")
+	id, slug, err := s.Backend.CloneSite(r.Context(), req, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, CreateSiteResponse{JobID: id, Slug: slug, Status: "queued"})
+}
+
+func (s *Server) handleEditSite(w http.ResponseWriter, r *http.Request) {
+	var req site.EditRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	id, err := s.Backend.EditSite(r.Context(), r.PathValue("slug"), req, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

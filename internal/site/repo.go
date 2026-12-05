@@ -41,6 +41,10 @@ func (r *Repository) AllocateAndInsert(ctx context.Context, raw CreateRequest, d
 
 	siteID := "s_" + randomHex(8)
 	dbName, dbUser := DeriveDBIdentifiers(req.Slug, siteID)
+	if req.Kind == KindBlank && req.SkipDB {
+		dbName = "none:" + siteID
+		dbUser = "none:" + siteID
+	}
 	dbPass := randomHex(16)    // 32 hex chars
 	wpPass := randomHex(12)    // 24 hex chars
 	redisPass := randomHex(16) // 32 hex chars
@@ -464,5 +468,24 @@ func (r *Repository) SetRedisEnabled(ctx context.Context, siteID string, enabled
 func (r *Repository) UpdateKind(ctx context.Context, siteID string, kind Kind) error {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	_, err := r.store.Writer().ExecContext(ctx, `UPDATE sites SET kind = ?, updated_at = ? WHERE id = ?`, string(kind), now, siteID)
+	return err
+}
+
+// UpdateMetadata updates display name, domain (checking uniqueness), and wp_env_type for a site (SITE-21).
+func (r *Repository) UpdateMetadata(ctx context.Context, siteID, name, domain, wpEnvType string) error {
+	if domain != "" {
+		var conflict int
+		if err := r.store.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM sites WHERE domain = ? AND id != ?`, domain, siteID).Scan(&conflict); err != nil {
+			return err
+		}
+		if conflict > 0 {
+			return core.ConflictError(fmt.Sprintf("domain %q is already assigned to another website", domain), "Choose a unique domain.", nil)
+		}
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	_, err := r.store.Writer().ExecContext(ctx,
+		`UPDATE sites SET name = ?, domain = ?, wp_env_type = ?, updated_at = ? WHERE id = ?`,
+		name, domain, wpEnvType, now, siteID,
+	)
 	return err
 }

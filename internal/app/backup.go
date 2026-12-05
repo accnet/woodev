@@ -355,6 +355,25 @@ func (d *Daemon) submitRestoreIntoSiteJob(ctx context.Context, rec *backup.Recor
 					if k == site.KindWordPress || k == site.KindWooCommerce || k == site.KindBlank {
 						_ = d.siteRepo.UpdateKind(stepCtx, targetSite.ID, k)
 						targetSite.Kind = k
+						_ = d.siteOrch.RefreshVhostAndAliases(stepCtx, targetSite, "")
+					}
+				}
+				// Re-attach external mount symlink references (never copied!) when host target exists.
+				if parts != nil {
+					for _, m := range parts.Manifest.ExcludedExternalMounts {
+						if m.HostPath == "" || m.TargetRel == "" {
+							continue
+						}
+						if _, statErr := os.Stat(m.HostPath); statErr != nil {
+							continue
+						}
+						linkPath, joinErr := fsutil.SafeJoin(pubDir, filepath.FromSlash(m.TargetRel))
+						if joinErr != nil {
+							continue
+						}
+						_ = os.MkdirAll(filepath.Dir(linkPath), 0o775)
+						_ = os.Remove(linkPath)
+						_ = os.Symlink(m.HostPath, linkPath)
 					}
 				}
 				// Apply ADR-004 ACLs so both host user and siteUID can read/write restored files!

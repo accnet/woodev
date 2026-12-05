@@ -943,6 +943,84 @@ func defaultSiteLogSource(slug string, sources []logs.Source) string {
 
 templ siteTabSettings(p SiteDetailPageProps) {
 	<div class="space-y-5">
+		<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+			<!-- Edit Website Settings (SITE-21) -->
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
+					<h2 class="text-[14px] font-semibold">Edit Website</h2>
+					<p class="text-[11.5px] text-[var(--text-muted)]">Changing domain automatically creates a pre-change backup, updates Nginx + Docker aliases, and runs WP-CLI search-replace.</p>
+				</div>
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/edit" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="p-4 space-y-3 text-[13px]"
+				>
+					<div class="space-y-1">
+						<label for="edit-site-name" class="block text-[12px] font-medium text-[var(--text-secondary)]">Display Name</label>
+						<input id="edit-site-name" name="name" type="text" value={ p.Site.Name } required class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[13px]"/>
+					</div>
+					<div class="space-y-1">
+						<label for="edit-site-domain" class="block text-[12px] font-medium text-[var(--text-secondary)]">Domain (.localhost or .test)</label>
+						<input id="edit-site-domain" name="domain" type="text" value={ p.Site.Domain } required class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+					</div>
+					if p.Site.Kind != site.KindBlank {
+						<div class="space-y-1">
+							<label for="edit-site-env" class="block text-[12px] font-medium text-[var(--text-secondary)]">WP_ENVIRONMENT_TYPE</label>
+							<select id="edit-site-env" name="wp_env_type" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]">
+								<option value="local" selected?={ p.Site.WPEnvType == "" || p.Site.WPEnvType == "local" }>local</option>
+								<option value="development" selected?={ p.Site.WPEnvType == "development" }>development</option>
+								<option value="staging" selected?={ p.Site.WPEnvType == "staging" }>staging</option>
+								<option value="production" selected?={ p.Site.WPEnvType == "production" }>production</option>
+							</select>
+						</div>
+					}
+					<div class="pt-1 flex justify-end">
+						<button type="submit" id="save-site-edit-btn" disabled?={ p.Busy } class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50">
+							Save Changes
+						</button>
+					</div>
+				</form>
+			</section>
+
+			<!-- Clone Website (SITE-20) -->
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
+					<h2 class="text-[14px] font-semibold">Clone Website</h2>
+					<p class="text-[11.5px] text-[var(--text-muted)]">Creates a fully isolated copy with its own UID, database, and domain. External mount repos are referenced, never duplicated.</p>
+				</div>
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/clone" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="p-4 space-y-3 text-[13px]"
+				>
+					<div class="space-y-1">
+						<label for="clone-site-name" class="block text-[12px] font-medium text-[var(--text-secondary)]">New Website Name</label>
+						<input id="clone-site-name" name="new_name" type="text" placeholder={ p.Site.Name + " Staging" } required class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[13px]"/>
+					</div>
+					<div class="grid grid-cols-2 gap-2.5">
+						<div class="space-y-1">
+							<label for="clone-site-slug" class="block text-[12px] font-medium text-[var(--text-secondary)]">New Slug (optional)</label>
+							<input id="clone-site-slug" name="new_slug" type="text" placeholder={ p.Site.Slug + "-copy" } class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="space-y-1">
+							<label for="clone-site-suffix" class="block text-[12px] font-medium text-[var(--text-secondary)]">Domain Suffix</label>
+							<select id="clone-site-suffix" name="domain_suffix" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]">
+								<option value=".localhost">.localhost</option>
+								<option value=".test">.test</option>
+							</select>
+						</div>
+					</div>
+					<div class="pt-1 flex justify-end">
+						<button type="submit" id="clone-site-submit-btn" disabled?={ p.Busy } class="h-8 px-3.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50">
+							Clone Website
+						</button>
+					</div>
+				</form>
+			</section>
+		</div>
+
 		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-2 text-[13px]">
 			<h2 class="text-[15px] font-semibold">Site Metadata</h2>
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

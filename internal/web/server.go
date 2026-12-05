@@ -36,6 +36,7 @@ type Server struct {
 	Database     DatabaseService
 	WPTools      WPToolsService
 	Backups      BackupsService
+	SiteManage   SiteManageService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -126,6 +127,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/wp-tools/theme/default", s.handleSiteWPThemeRecovery(false))
 	mux.HandleFunc("POST /sites/{slug}/wp-tools/theme/restore", s.handleSiteWPThemeRecovery(true))
 	mux.HandleFunc("POST /sites/{slug}/wp-tools/reset-admin-password", s.handleSiteWPResetAdminPassword)
+	mux.HandleFunc("POST /sites/{slug}/clone", s.handleSiteCloneSubmit)
+	mux.HandleFunc("POST /sites/{slug}/edit", s.handleSiteEditSubmit)
 	mux.HandleFunc("POST /stack/mariadb-publish", s.handleMariaDBPublishToggle)
 	mux.HandleFunc("POST /stack/adminer/stop", s.handleStopAdminer)
 

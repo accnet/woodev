@@ -21,6 +21,7 @@ type VhostSpec struct {
 	HTTPSPort    int
 	HTTPSEnabled bool
 	Enabled      bool
+	GenericPHP   bool   // SITE-22: blank PHP vhost without WordPress-specific rewrites
 	MaxBodySize  string // default "64M"
 	ReadTimeout  int    // seconds, default 120
 }
@@ -97,20 +98,32 @@ func writeActiveServer(b *strings.Builder, spec VhostSpec, tls bool) {
 	fmt.Fprintf(b, "    access_log %s/logs/nginx-access.log;\n", siteRoot)
 	fmt.Fprintf(b, "    error_log %s/logs/nginx-error.log warn;\n\n", siteRoot)
 
-	b.WriteString("    # Block hidden files (.git, .env, .htaccess) and wp-config.php\n")
-	b.WriteString("    location ~* /\\. {\n")
-	b.WriteString("        deny all;\n")
-	b.WriteString("        access_log off;\n")
-	b.WriteString("        log_not_found off;\n")
-	b.WriteString("    }\n")
-	b.WriteString("    location = /wp-config.php {\n")
-	b.WriteString("        deny all;\n")
-	b.WriteString("    }\n\n")
-
-	b.WriteString("    # WordPress permalinks & WooCommerce REST routes\n")
-	b.WriteString("    location / {\n")
-	b.WriteString("        try_files $uri $uri/ /index.php?$args;\n")
-	b.WriteString("    }\n\n")
+	if !spec.GenericPHP {
+		b.WriteString("    # Block hidden files (.git, .env, .htaccess) and wp-config.php\n")
+		b.WriteString("    location ~* /\\. {\n")
+		b.WriteString("        deny all;\n")
+		b.WriteString("        access_log off;\n")
+		b.WriteString("        log_not_found off;\n")
+		b.WriteString("    }\n")
+		b.WriteString("    location = /wp-config.php {\n")
+		b.WriteString("        deny all;\n")
+		b.WriteString("    }\n\n")
+		b.WriteString("    # WordPress permalinks & WooCommerce REST routes\n")
+		b.WriteString("    location / {\n")
+		b.WriteString("        try_files $uri $uri/ /index.php?$args;\n")
+		b.WriteString("    }\n\n")
+	} else {
+		b.WriteString("    # Block hidden files (.git, .env, .htaccess)\n")
+		b.WriteString("    location ~* /\\. {\n")
+		b.WriteString("        deny all;\n")
+		b.WriteString("        access_log off;\n")
+		b.WriteString("        log_not_found off;\n")
+		b.WriteString("    }\n\n")
+		b.WriteString("    # Generic PHP document root (no WordPress rewrite)\n")
+		b.WriteString("    location / {\n")
+		b.WriteString("        try_files $uri $uri/ =404;\n")
+		b.WriteString("    }\n\n")
+	}
 
 	b.WriteString("    # Internal PHP-FPM ping probe\n")
 	b.WriteString("    location = /__woodev_ping {\n")

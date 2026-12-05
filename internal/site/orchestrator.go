@@ -351,6 +351,10 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 				if err != nil {
 					return err
 				}
+				if !s.HasDatabase() {
+					sc.Logf("Blank PHP site configured without database; skipping MariaDB provisioning.")
+					return nil
+				}
 				dbPass, err := o.cfg.Repo.GetSecret(ctx, s.ID, SecretDBPassword)
 				if err != nil {
 					return err
@@ -366,7 +370,7 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 					return nil
 				}
 				s, err := o.cfg.Repo.GetBySlug(ctx, slug)
-				if err != nil {
+				if err != nil || !s.HasDatabase() {
 					return nil
 				}
 				sc.Logf("Dropping MariaDB database %s and user %s", s.DBName, s.DBUser)
@@ -430,6 +434,7 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 						HTTPSPort:    params.HTTPSPort,
 						HTTPSEnabled: s.HTTPSEnabled,
 						Enabled:      true,
+						GenericPHP:   s.Kind == KindBlank,
 					}); err != nil {
 						return err
 					}
@@ -476,6 +481,10 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 				s, err := o.cfg.Repo.GetBySlug(ctx, slug)
 				if err != nil {
 					return err
+				}
+				if !s.HasDatabase() {
+					sc.Logf("Blank PHP site configured without database; skipping MariaDB provisioning.")
+					return nil
 				}
 				dbPass, err := o.cfg.Repo.GetSecret(ctx, s.ID, SecretDBPassword)
 				if err != nil {
@@ -653,6 +662,45 @@ func (o *Orchestrator) FixPermissions(ctx context.Context, slug string) error {
 		slog.String("site", slug),
 		slog.Int("uid", s.UID),
 	)
+	return nil
+}
+
+// RefreshVhostAndAliases re-renders and reloads Nginx vhost & Docker network aliases for an existing site (SITE-21/TLS-02).
+func (o *Orchestrator) RefreshVhostAndAliases(ctx context.Context, s *Site, excludeOldDomain string) error {
+	if s == nil {
+		return nil
+	}
+	httpPort, httpsPort := 8080, 8443
+	if o.cfg.ConfigProvider != nil {
+		defs := o.cfg.ConfigProvider(ctx)
+		if defs.HTTPPort > 0 {
+			httpPort = defs.HTTPPort
+		}
+		if defs.HTTPSPort > 0 {
+			httpsPort = defs.HTTPSPort
+		}
+	}
+	if o.cfg.Web != nil {
+		if err := o.cfg.Web.ApplyVhost(ctx, webserver.VhostSpec{
+			Slug:         s.Slug,
+			Name:         s.Name,
+			Domain:       s.Domain,
+			RuntimeID:    s.RuntimeID,
+			HTTPPort:     httpPort,
+			HTTPSPort:    httpsPort,
+			HTTPSEnabled: s.HTTPSEnabled,
+			Enabled:      s.Enabled && s.Lifecycle != LifecycleDisabled,
+			GenericPHP:   s.Kind == KindBlank,
+		}); err != nil {
+			return err
+		}
+	}
+	if o.cfg.DNS != nil {
+		domains := o.collectActiveDomains(ctx, s.Domain, excludeOldDomain)
+		if err := o.cfg.DNS.SyncNginxAliases(ctx, domains); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

@@ -209,6 +209,7 @@ func (s *Server) handleSiteCreateSubmit(w http.ResponseWriter, r *http.Request) 
 		AdminUser:    strings.TrimSpace(r.FormValue("admin_user")),
 		AdminEmail:   strings.TrimSpace(r.FormValue("admin_email")),
 		WPDebug:      r.FormValue("wp_debug") == "on" || r.FormValue("wp_debug") == "true" || r.FormValue("wp_debug") == "1",
+		SkipDB:       r.FormValue("skip_db") == "on" || r.FormValue("skip_db") == "true" || r.FormValue("skip_db") == "1",
 	}
 
 	jobID, slug, err := s.Sites.Create(ctx, req, "web")

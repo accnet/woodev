@@ -2,6 +2,7 @@ package site
 
 import (
 	"context"
+	"strings"
 
 	"github.com/accnet/woodev/internal/jobs"
 )
@@ -61,6 +62,11 @@ type Site struct {
 	UpdatedAt     string      `json:"updated_at"`
 }
 
+// HasDatabase returns true if the site has a managed MariaDB database allocated (false for blank --no-db sites, SITE-22).
+func (s Site) HasDatabase() bool {
+	return s.DBName != "" && !strings.HasPrefix(s.DBName, "none:")
+}
+
 // CreateRequest holds validated user input for creating a new website.
 type CreateRequest struct {
 	Name         string `json:"name"`
@@ -72,6 +78,22 @@ type CreateRequest struct {
 	AdminUser    string `json:"admin_user,omitempty"`    // default "admin"
 	AdminEmail   string `json:"admin_email,omitempty"`   // default "admin@<domain>"
 	WPDebug      bool   `json:"wp_debug"`
+	SkipDB       bool   `json:"skip_db,omitempty"` // SITE-22: optional DB skip for KindBlank
+}
+
+// CloneRequest holds inputs for cloning an existing website (SITE-20).
+type CloneRequest struct {
+	SourceSlug   string `json:"source_slug"`
+	NewName      string `json:"new_name"`
+	NewSlug      string `json:"new_slug,omitempty"`
+	DomainSuffix string `json:"domain_suffix,omitempty"`
+}
+
+// EditRequest holds inputs for editing a website's display name, domain, or WP_ENVIRONMENT_TYPE (SITE-21).
+type EditRequest struct {
+	Name      string `json:"name,omitempty"`
+	Domain    string `json:"domain,omitempty"`
+	WPEnvType string `json:"wp_env_type,omitempty"`
 }
 
 // ListFilter filters and sorts sites in Websites list and `/api/v1/sites`.

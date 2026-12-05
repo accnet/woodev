@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/accnet/woodev/internal/core"
@@ -93,7 +94,7 @@ func (o *Orchestrator) buildDeleteSpec(params deleteJobParams, actor string) (jo
 		},
 	}
 
-	if params.ExportDB && o.cfg.DB != nil && params.DBName != "" {
+	if params.ExportDB && o.cfg.DB != nil && params.DBName != "" && !strings.HasPrefix(params.DBName, "none:") {
 		steps = append(steps, jobs.Step{
 			Name:      StepOptionalExportDB,
 			Weight:    15,
@@ -172,7 +173,7 @@ func (o *Orchestrator) buildDeleteSpec(params deleteJobParams, actor string) (jo
 				if err := checkFault(StepDropDatabaseAndUser); err != nil {
 					return err
 				}
-				if o.cfg.DB == nil || params.DBName == "" || params.DBUser == "" {
+				if o.cfg.DB == nil || params.DBName == "" || params.DBUser == "" || strings.HasPrefix(params.DBName, "none:") {
 					return nil
 				}
 				if err := o.cfg.DB.DropSiteDB(ctx, params.DBName, params.DBUser); err != nil {
