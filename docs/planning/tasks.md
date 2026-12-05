@@ -437,12 +437,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P5 — Runtimes (F04 full)
 
 ### RT-10 · Multi-runtime install/remove — M
-- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Danh sách PHP version hỗ trợ (từ SPK-08), job install (build + thêm service compose + up), remove (chỉ khi không còn site, hoặc yêu cầu chuyển site trước).
+- **Deps:** REL-02 · **Status:** Done · **Objective:** Danh sách PHP version hỗ trợ (từ SPK-08), job install (build + thêm service compose + up), remove (chỉ khi không còn site, hoặc yêu cầu chuyển site trước).
 - **AC:** Impact analysis khi thay đổi runtime dùng chung; remove không xóa image khác.
 - **Tests:** integration install 2 runtime.
 
 ### RT-11 · Đổi PHP version của site — M
-- **Deps:** RT-10 · **Objective:** Job: apply pool ở runtime mới → đổi upstream vhost → probe → remove pool cũ; rollback nếu probe fail; dữ liệu không đổi.
+- **Deps:** RT-10 · **Status:** In progress (gemini) · **Objective:** Job: apply pool ở runtime mới → đổi upstream vhost → probe → remove pool cũ; rollback nếu probe fail; dữ liệu không đổi.
 - **Tests:** integration đổi 8.x → 8.y → lại; site khác không ảnh hưởng.
 
 ### RT-12 · Runtime & pool settings — M
