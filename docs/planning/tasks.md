@@ -542,23 +542,23 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** MNT-02 · **Status:** Done · **Objective:** Tab Mounts của site + trang quản lý repo dùng chung.
 
 ### TLS-01 · Local CA & cert issuance — M
-- **Feature:** F05 · **Deps:** SPK-06, REL-02 · **Status:** In progress (gemini) · **Objective:** CA, cert per-site, renew trước hạn, lưu `state/ca` 0600.
+- **Feature:** F05 · **Deps:** SPK-06, REL-02 · **Status:** Done · **Objective:** CA, cert per-site, renew trước hạn, lưu `state/ca` 0600.
 
 ### TLS-02 · HTTPS vhost & URL migration — M
-- **Deps:** TLS-01 · **Status:** In progress (gemini) · **Objective:** Listener 443/HTTPS port, vhost TLS, toggle HTTPS per site (search-replace `http→https`, `FORCE_SSL_ADMIN`), redirect tùy chọn.
+- **Deps:** TLS-01 · **Status:** Done · **Objective:** Listener 443/HTTPS port, vhost TLS, toggle HTTPS per site (search-replace `http→https`, `FORCE_SSL_ADMIN`), redirect tùy chọn.
 
 ### TLS-03 · Trust helpers — S
-- **Deps:** TLS-01 · **Status:** In progress (gemini) · **Objective:** UI hiển thị trạng thái trust; sinh lệnh cài CA cho Linux distro/Windows (WSL), hướng dẫn Firefox.
+- **Deps:** TLS-01 · **Status:** Done · **Objective:** UI hiển thị trạng thái trust; sinh lệnh cài CA cho Linux distro/Windows (WSL), hướng dẫn Firefox.
 
 ### XDB-01 · Xdebug toggle per site — M
-- **Feature:** F04/F08 · **Deps:** SPK-03, RT-11 · **Objective:** Theo ADR-011: bật/tắt debug per site, `client_host` đúng cho WSL (Windows IDE vs IDE trong WSL), hiển thị path mapping và snippet `launch.json`.
+- **Feature:** F04/F08 · **Deps:** SPK-03, RT-11 · **Status:** In progress (gemini) · **Objective:** Theo ADR-011: bật/tắt debug per site, `client_host` đúng cho WSL (Windows IDE vs IDE trong WSL), hiển thị path mapping và snippet `launch.json`.
 - **Tests:** integration kết nối DBGp tới listener test.
 
 ### NET-01 · LAN access / bind address — S
-- **Deps:** REL-02 · **Objective:** Opt-in publish `0.0.0.0` với cảnh báo; panel vẫn chỉ localhost.
+- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Opt-in publish `0.0.0.0` với cảnh báo; panel vẫn chỉ localhost.
 
 ### SET-02 · Settings còn lại — S
-- **Deps:** SET-01 · **Objective:** Default IDE, default site config, diagnostics bundle (zip log + env info, loại secrets).
+- **Deps:** SET-01 · **Status:** In progress (gemini) · **Objective:** Default IDE, default site config, diagnostics bundle (zip log + env info, loại secrets).
 
 ---
 
