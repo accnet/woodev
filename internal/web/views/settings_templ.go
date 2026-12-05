@@ -196,7 +196,7 @@ func SettingsContent(p SettingsPageProps) templ.Component {
 		templ_7745c5c3_Err = components.Field(components.FieldProps{
 			ID:    "set-backups",
 			Label: "Backups Path",
-			Hint:  "Read-only in MVP (configurable in v1.0).",
+			Hint:  "Managed inside workspace backups/ directory.",
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

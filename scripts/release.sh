@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Build reproducible single-binary WooDev releases for linux/amd64 and linux/arm64.
-VERSION="${VERSION:-v0.1.0}"
+VERSION="${WOODEV_VERSION:-${VERSION:-v1.0.0}}"
 COMMIT="${COMMIT:-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}"
 BUILD_DATE="${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 DIST_DIR="${DIST_DIR:-$(pwd)/dist}"

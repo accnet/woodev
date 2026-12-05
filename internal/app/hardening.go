@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/accnet/woodev/internal/database"
@@ -246,23 +247,34 @@ func (d *Daemon) SampleServiceStats(ctx context.Context) map[string]stack.Servic
 		return nil
 	}
 	out := make(map[string]stack.ServiceStats, len(snap.Services))
+	var (
+		wg    sync.WaitGroup
+		outMu sync.Mutex
+	)
 	for _, svc := range snap.Services {
 		if svc.Observed != "running" || svc.ContainerID == "" {
 			continue
 		}
-		sCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		st, err := d.docker.ContainerStats(sCtx, svc.ContainerID)
-		cancel()
-		if err != nil {
-			continue
-		}
-		out[svc.Name] = stack.ServiceStats{
-			CPUPercent: st.CPUPercent,
-			MemBytes:   st.MemUsage,
-			MemLimit:   st.MemLimit,
-			Display:    fmt.Sprintf("%.1f%% · %s", st.CPUPercent, database.FormatBytes(int64(st.MemUsage))),
-		}
+		wg.Add(1)
+		go func(svc stack.ServiceStatus) {
+			defer wg.Done()
+			sCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+			st, err := d.docker.ContainerStats(sCtx, svc.ContainerID)
+			cancel()
+			if err != nil {
+				return
+			}
+			outMu.Lock()
+			out[svc.Name] = stack.ServiceStats{
+				CPUPercent: st.CPUPercent,
+				MemBytes:   st.MemUsage,
+				MemLimit:   st.MemLimit,
+				Display:    fmt.Sprintf("%.1f%% · %s", st.CPUPercent, database.FormatBytes(int64(st.MemUsage))),
+			}
+			outMu.Unlock()
+		}(svc)
 	}
+	wg.Wait()
 
 	d.statsMu.Lock()
 	d.statsCache = out

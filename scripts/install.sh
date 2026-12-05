@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # User-space WooDev installer (zero sudo required; installs to ~/.local/bin/woodev).
-VERSION="${WOODEV_VERSION:-v0.1.0}"
+VERSION="${WOODEV_VERSION:-v1.0.0}"
 INSTALL_DIR="${WOODEV_INSTALL_DIR:-${HOME}/.local/bin}"
 DIST_DIR="${WOODEV_DIST_DIR:-}"
 RELEASE_BASE_URL="${WOODEV_RELEASE_URL:-https://github.com/accnet/woodev/releases/download/${VERSION}}"
