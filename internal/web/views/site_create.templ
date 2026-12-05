@@ -1,0 +1,495 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/accnet/woodev/internal/site"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type SiteCreatePageProps struct {
+	Shell         components.ShellProps
+	Values        site.CreateRequest
+	DefaultSuffix string
+	HTTPPort      int
+	Runtimes      []string
+	StackReady    bool
+	StackReason   string
+	FieldErrors   map[string]string
+	FormError     string
+	DomainPreview string
+}
+
+type SiteCreatedSummary struct {
+	Slug       string
+	Name       string
+	SiteURL    string
+	AdminURL   string
+	Kind       site.Kind
+	AdminUser  string
+	AdminPass  string
+	RuntimeID  string
+	DBName     string
+}
+
+type SiteCreateProgressProps struct {
+	JobID      string
+	Slug       string
+	Job        components.JobProgressProps
+	Summary    *SiteCreatedSummary
+	FailedStep string
+	RolledBack bool
+	ErrorMsg   string
+}
+
+templ SiteCreatePage(p SiteCreatePageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@SiteCreateContent(p)
+	}
+}
+
+templ SiteCreateContent(p SiteCreatePageProps) {
+	<div id="create-site-container" class="max-w-3xl mx-auto space-y-5">
+		<div class="flex items-center justify-between gap-4">
+			<div>
+				<div class="flex items-center gap-2 text-[12px] text-[var(--text-muted)] mb-1">
+					<a href="/sites" class="hover:text-[var(--text-primary)]">Websites</a>
+					<span>/</span>
+					<span>New Website</span>
+				</div>
+				<h1 class="text-[20px] font-semibold tracking-tight">Create Website</h1>
+				<p class="text-[13px] text-[var(--text-secondary)]">
+					Provision an isolated local WordPress, WooCommerce, or blank PHP site on the shared LEMP stack.
+				</p>
+			</div>
+			<a href="/sites" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
+				<span>Back to Websites</span>
+			</a>
+		</div>
+
+		if !p.StackReady {
+			@components.ErrorBanner(
+				"Shared stack is not running",
+				p.StackReason,
+				"Start the shared stack on the Services page before creating a website.",
+				startStackAction(),
+			)
+		}
+
+		if len(p.Runtimes) == 0 {
+			@components.EmptyState(
+				"server",
+				"No PHP runtime installed",
+				"Complete onboarding or install a PHP runtime before creating a website.",
+				onboardingCTA(),
+			)
+		} else {
+			@SiteCreateForm(p)
+		}
+	</div>
+}
+
+templ SiteCreateForm(p SiteCreatePageProps) {
+	<form
+		id="create-site-form"
+		hx-post="/sites"
+		hx-target="#create-site-container"
+		hx-swap="outerHTML"
+		class="space-y-5"
+	>
+		if p.FormError != "" {
+			@components.ErrorBanner("Unable to create website", p.FormError, "", nil)
+		}
+
+		<!-- Core details -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)]">
+				<h2 class="text-[14px] font-semibold">Site Basics</h2>
+				<p class="text-[12px] text-[var(--text-muted)]">Choose a name, domain, and starting template.</p>
+			</div>
+			<div class="p-4 space-y-4">
+				@components.Field(components.FieldProps{
+					ID:       "site-name",
+					Label:    "Website Name",
+					Required: true,
+					Error:    p.FieldErrors["name"],
+					Hint:     "Used as the WordPress site title and to suggest your local slug.",
+				}) {
+					<input
+						id="site-name"
+						name="name"
+						type="text"
+						value={ p.Values.Name }
+						placeholder="e.g. Acme Woo Store"
+						required
+						data-slug-source="site-slug"
+						class="w-full h-9 px-3 rounded-md text-[13px] bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)] focus:outline-none focus:border-[var(--accent)]"
+					/>
+				}
+
+				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+					<div class="sm:col-span-2">
+						@components.Field(components.FieldProps{
+							ID:       "site-slug",
+							Label:    "Slug",
+							Required: true,
+							Error:    p.FieldErrors["slug"],
+						}) {
+							<input
+								id="site-slug"
+								name="slug"
+								type="text"
+								value={ p.Values.Slug }
+								placeholder="acme-woo-store"
+								data-slug-target="true"
+								hx-post="/sites/validate"
+								hx-trigger="blur, input changed delay:250ms"
+								hx-include="#create-site-form"
+								hx-target="#domain-feedback"
+								hx-swap="innerHTML"
+								class="w-full h-9 px-3 rounded-md text-[13px] font-mono bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)] focus:outline-none focus:border-[var(--accent)]"
+							/>
+						}
+					</div>
+					<div>
+						@components.Field(components.FieldProps{
+							ID:    "site-suffix",
+							Label: "Domain Suffix",
+							Error: p.FieldErrors["domain"],
+						}) {
+							<select
+								id="site-suffix"
+								name="domain_suffix"
+								hx-post="/sites/validate"
+								hx-trigger="change"
+								hx-include="#create-site-form"
+								hx-target="#domain-feedback"
+								hx-swap="innerHTML"
+								class="w-full h-9 px-2.5 rounded-md text-[13px] font-mono bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)] focus:outline-none focus:border-[var(--accent)]"
+							>
+								<option value=".localhost" selected?={ activeSuffix(p.Values.DomainSuffix, p.DefaultSuffix) == ".localhost" }>.localhost (zero-config)</option>
+								<option value=".test" selected?={ activeSuffix(p.Values.DomainSuffix, p.DefaultSuffix) == ".test" }>.test (hosts helper)</option>
+							</select>
+						}
+					</div>
+				</div>
+
+				<div id="domain-feedback" class="min-h-[22px] text-[12px]">
+					if p.DomainPreview != "" {
+						@DomainFeedback(true, p.DomainPreview, "Ready to provision")
+					}
+				</div>
+
+				<!-- Template Kind cards -->
+				<div>
+					<span class="block text-[12.5px] font-medium text-[var(--text-primary)] mb-2">Template</span>
+					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+						@kindCard("wp", "WordPress", "Clean WordPress with WP-CLI & Mailpit.", activeKind(p.Values.Kind) == site.KindWordPress)
+						@kindCard("woo", "WooCommerce", "WordPress + WooCommerce store pre-activated.", activeKind(p.Values.Kind) == site.KindWooCommerce)
+						@kindCard("blank", "Blank PHP", "Empty public/ directory with PHP-FPM & MariaDB.", activeKind(p.Values.Kind) == site.KindBlank)
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Expandable Advanced Settings -->
+		<details class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] group" open?={ hasAdvancedErrors(p.FieldErrors) }>
+			<summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between text-[13.5px] font-semibold text-[var(--text-primary)] list-none">
+				<span>Advanced Options</span>
+				<span class="text-[12px] font-normal text-[var(--text-muted)]">WP version, PHP runtime, Admin credentials, WP_DEBUG</span>
+			</summary>
+			<div class="p-4 border-t border-[var(--border-default)] grid grid-cols-1 sm:grid-cols-2 gap-4">
+				@components.Field(components.FieldProps{
+					ID:    "site-wp-version",
+					Label: "WordPress Version",
+					Error: p.FieldErrors["wp_version"],
+					Hint:  "Use \"latest\" or a specific release (e.g. 6.7.1).",
+				}) {
+					<input
+						id="site-wp-version"
+						name="wp_version"
+						type="text"
+						value={ defaultVal(p.Values.WPVersion, "latest") }
+						class="w-full h-9 px-3 rounded-md text-[13px] font-mono bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)]"
+					/>
+				}
+
+				@components.Field(components.FieldProps{
+					ID:    "site-runtime",
+					Label: "PHP Runtime",
+					Error: p.FieldErrors["runtime_id"],
+				}) {
+					<select
+						id="site-runtime"
+						name="runtime_id"
+						class="w-full h-9 px-2.5 rounded-md text-[13px] font-mono bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)]"
+					>
+						for _, rt := range p.Runtimes {
+							<option value={ rt } selected?={ p.Values.RuntimeID == rt }>{ rt }</option>
+						}
+					</select>
+				}
+
+				@components.Field(components.FieldProps{
+					ID:    "site-admin-user",
+					Label: "Admin Username",
+					Error: p.FieldErrors["admin_user"],
+				}) {
+					<input
+						id="site-admin-user"
+						name="admin_user"
+						type="text"
+						value={ defaultVal(p.Values.AdminUser, "admin") }
+						class="w-full h-9 px-3 rounded-md text-[13px] font-mono bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)]"
+					/>
+				}
+
+				@components.Field(components.FieldProps{
+					ID:    "site-admin-email",
+					Label: "Admin Email",
+					Error: p.FieldErrors["admin_email"],
+					Hint:  "Leave empty to default to admin@<domain>.",
+				}) {
+					<input
+						id="site-admin-email"
+						name="admin_email"
+						type="email"
+						value={ p.Values.AdminEmail }
+						placeholder="admin@my-shop.localhost"
+						class="w-full h-9 px-3 rounded-md text-[13px] bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)]"
+					/>
+				}
+
+				<div class="sm:col-span-2 pt-1">
+					<label class="inline-flex items-center gap-2.5 text-[13px] text-[var(--text-primary)] cursor-pointer">
+						<input
+							id="site-wp-debug"
+							name="wp_debug"
+							type="checkbox"
+							value="true"
+							checked?={ p.Values.WPDebug }
+							class="h-4 w-4 rounded border-[var(--border-default)] accent-[var(--accent)]"
+						/>
+						<span>Enable <code class="font-mono text-[12px]">WP_DEBUG</code> and log errors to <code class="font-mono text-[12px]">sites/&lt;slug&gt;/logs/debug.log</code></span>
+					</label>
+				</div>
+			</div>
+		</details>
+
+		<div class="flex items-center justify-end gap-2.5 pt-1">
+			<a href="/sites" class="inline-flex items-center h-9 px-3.5 rounded-md text-[13px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
+				Cancel
+			</a>
+			<button
+				id="create-site-submit"
+				type="submit"
+				if !p.StackReady {
+					disabled
+				}
+				class="inline-flex items-center gap-2 h-9 px-4 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
+			>
+				@components.Icon("plus", 14)
+				<span>Create Website</span>
+			</button>
+		</div>
+	</form>
+}
+
+templ kindCard(val, title, desc string, checked bool) {
+	<label class="relative flex flex-col gap-1 p-3 rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] cursor-pointer hover:border-[var(--accent)] has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--accent-subtle)]/40 transition-colors">
+		<div class="flex items-center gap-2">
+			<input type="radio" name="kind" value={ val } checked?={ checked } class="accent-[var(--accent)]"/>
+			<span class="text-[13px] font-semibold text-[var(--text-primary)]">{ title }</span>
+		</div>
+		<span class="text-[11.5px] text-[var(--text-secondary)] pl-5">{ desc }</span>
+	</label>
+}
+
+templ DomainFeedback(valid bool, previewURL, message string) {
+	if valid {
+		<div class="flex items-center gap-2 text-[var(--status-ok-fg)]" data-domain-valid="true">
+			@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Available", Dot: true})
+			<span class="font-mono text-[12px] text-[var(--text-primary)]">{ previewURL }</span>
+			if message != "" {
+				<span class="text-[var(--text-muted)]">· { message }</span>
+			}
+		</div>
+	} else {
+		<div class="flex items-center gap-2 text-[var(--status-err-fg)]" data-domain-valid="false" role="alert">
+			@components.StatusBadge(components.BadgeProps{Tone: "err", Label: "Invalid", Dot: true})
+			<span>{ message }</span>
+		</div>
+	}
+}
+
+templ SiteCreateProgressPanel(p SiteCreateProgressProps) {
+	<div
+		id="create-site-container"
+		class="max-w-3xl mx-auto space-y-5"
+		if p.Summary == nil && p.ErrorMsg == "" {
+			hx-get={ fmt.Sprintf("/sites/new/job/%s?slug=%s", p.JobID, p.Slug) }
+			hx-trigger="woodev:jobs-refresh from:body delay:150ms, every 1500ms"
+			hx-swap="outerHTML"
+		}
+	>
+		<div class="flex items-center justify-between gap-4">
+			<div>
+				<h1 class="text-[20px] font-semibold tracking-tight">
+					if p.Summary != nil {
+						Website Ready
+					} else if p.ErrorMsg != "" {
+						Website Creation Failed
+					} else {
+						Creating Website…
+					}
+				</h1>
+				<p class="text-[13px] text-[var(--text-secondary)]">
+					if p.Summary != nil {
+						<span class="font-mono">{ p.Summary.Slug }</span> has been provisioned and verified on your local stack.
+					} else if p.ErrorMsg != "" {
+						Review the error details below. You can safely edit your settings and try again.
+					} else {
+						Provisioning <span class="font-mono">{ p.Slug }</span>. You can navigate away at any time — progress stays live in Activity.
+					}
+				</p>
+			</div>
+		</div>
+
+		if p.Summary != nil {
+			<section id="site-created-summary" class="rounded-md border border-[var(--status-ok-fg)]/35 bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 bg-[var(--status-ok-bg)] border-b border-[var(--status-ok-fg)]/20 flex items-center justify-between gap-3">
+					<div class="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--status-ok-fg)]">
+						@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Ready", Dot: true})
+						<span>{ p.Summary.Name } is live</span>
+					</div>
+					<span class="font-mono text-[12px] text-[var(--text-secondary)]">{ p.Summary.RuntimeID } · { p.Summary.DBName }</span>
+				</div>
+				<div class="p-4 space-y-3 text-[13px]">
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+						<div class="p-3 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)]">
+							<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Site URL</div>
+							<a href={ templ.SafeURL(p.Summary.SiteURL) } target="_blank" rel="noopener noreferrer" class="font-mono text-[13px] text-[var(--accent)] hover:underline break-all">
+								{ p.Summary.SiteURL }
+							</a>
+						</div>
+						if p.Summary.Kind != site.KindBlank {
+							<div class="p-3 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)]">
+								<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">WP Admin URL</div>
+								<a href={ templ.SafeURL(p.Summary.AdminURL) } target="_blank" rel="noopener noreferrer" class="font-mono text-[13px] text-[var(--accent)] hover:underline break-all">
+									{ p.Summary.AdminURL }
+								</a>
+							</div>
+						}
+					</div>
+
+					if p.Summary.Kind != site.KindBlank && p.Summary.AdminPass != "" {
+						<div class="p-3 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 space-y-1.5">
+							<div class="flex items-center justify-between">
+								<span class="text-[11.5px] font-semibold text-[var(--text-primary)]">WordPress Admin Credentials (one-time view)</span>
+								<span class="text-[11px] text-[var(--text-muted)]">Also retrievable later from Site Overview</span>
+							</div>
+							<div class="flex flex-wrap items-center gap-4 text-[12.5px]">
+								<div>
+									<span class="text-[var(--text-muted)]">Username: </span>
+									<code class="font-mono text-[var(--text-primary)]">{ p.Summary.AdminUser }</code>
+								</div>
+								<div class="flex items-center gap-2">
+									<span class="text-[var(--text-muted)]">Password: </span>
+									<code id="created-admin-pass" data-secret-val={ p.Summary.AdminPass } data-revealed="false" class="font-mono text-[var(--text-primary)]">••••••••••••</code>
+									<button type="button" data-reveal-target="created-admin-pass" aria-label="Reveal secret" class="px-2 py-0.5 rounded text-[11.5px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]">
+										Reveal
+									</button>
+									<button type="button" data-copy-text={ p.Summary.AdminPass } class="px-2 py-0.5 rounded text-[11.5px] border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]">
+										Copy
+									</button>
+								</div>
+							</div>
+						</div>
+					}
+
+					<div class="flex flex-wrap items-center gap-2 pt-2">
+						<a href={ templ.SafeURL("/sites/" + p.Summary.Slug) } class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+							<span>Go to Site Details</span>
+						</a>
+						<a href={ templ.SafeURL(p.Summary.SiteURL) } target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
+							@components.Icon("external-link", 13)
+							<span>Open Site</span>
+						</a>
+						<a href="/sites/new" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+							<span>Create Another</span>
+						</a>
+					</div>
+				</div>
+			</section>
+		}
+
+		if p.ErrorMsg != "" {
+			@components.ErrorBanner(
+				failureTitle(p.RolledBack),
+				p.ErrorMsg,
+				rollbackHint(p.RolledBack, p.FailedStep),
+				editFormAction(),
+			)
+		}
+
+		@components.JobProgress(p.Job)
+	</div>
+}
+
+templ startStackAction() {
+	<a href="/services" class="inline-flex items-center gap-1.5 h-7 px-3 rounded text-[12px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+		<span>Open Services</span>
+	</a>
+}
+
+templ editFormAction() {
+	<a href="/sites/new" class="inline-flex items-center gap-1.5 h-7 px-3 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">
+		<span>Edit Form &amp; Try Again</span>
+	</a>
+}
+
+func activeSuffix(cur, def string) string {
+	if cur != "" {
+		return cur
+	}
+	if def != "" {
+		return def
+	}
+	return ".localhost"
+}
+
+func activeKind(k site.Kind) site.Kind {
+	if k == "" {
+		return site.KindWordPress
+	}
+	return k
+}
+
+func defaultVal(v, fallback string) string {
+	if v == "" {
+		return fallback
+	}
+	return v
+}
+
+func hasAdvancedErrors(errs map[string]string) bool {
+	return errs["wp_version"] != "" || errs["runtime_id"] != "" || errs["admin_user"] != "" || errs["admin_email"] != ""
+}
+
+func failureTitle(rolledBack bool) string {
+	if rolledBack {
+		return "Site creation failed and rolled back cleanly"
+	}
+	return "Site creation failed"
+}
+
+func rollbackHint(rolledBack bool, step string) string {
+	base := ""
+	if step != "" {
+		base = fmt.Sprintf("Failed step: %s. ", step)
+	}
+	if rolledBack {
+		return base + "All partially created files, database, FPM pool, and Nginx vhost were automatically removed."
+	}
+	return base + "Inspect job details in Activity before retrying."
+}

@@ -28,9 +28,9 @@
     }
   });
 
-  // 2. HTMX 422 validation fragment swapping
+  // 2. HTMX 422/409 validation & conflict fragment swapping
   document.addEventListener("htmx:beforeSwap", function (evt) {
-    if (evt.detail.xhr && evt.detail.xhr.status === 422) {
+    if (evt.detail.xhr && (evt.detail.xhr.status === 422 || evt.detail.xhr.status === 409)) {
       evt.detail.shouldSwap = true;
       evt.detail.isError = false;
     }
@@ -78,10 +78,24 @@
     window.woodevToast(e.detail);
   });
 
-  // 4. Modal helpers & ConfirmDestructive token guard
+  // 4. Modal helpers, ConfirmDestructive token guard & Site Name -> Slug auto-suggest
   document.addEventListener("input", function (e) {
     var inp = e.target;
-    if (!inp || !inp.dataset || !inp.dataset.confirmExpected) return;
+    if (!inp || !inp.dataset) return;
+    if (inp.dataset.slugSource) {
+      var slugInp = document.getElementById(inp.dataset.slugSource);
+      if (slugInp && slugInp.dataset.manualEdit !== "true") {
+        var slug = inp.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 41);
+        slugInp.value = slug;
+        slugInp.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      return;
+    }
+    if (inp.dataset.slugTarget && e.isTrusted) {
+      inp.dataset.manualEdit = inp.value.trim() !== "" ? "true" : "false";
+      return;
+    }
+    if (!inp.dataset.confirmExpected) return;
     var btnId = inp.dataset.confirmBtn;
     var btn = btnId ? document.getElementById(btnId) : null;
     if (!btn) return;
@@ -119,10 +133,12 @@
         target.textContent = "••••••••••••";
         target.setAttribute("data-revealed", "false");
         revBtn.setAttribute("aria-label", "Reveal secret");
+        if (revBtn.textContent.trim() === "Hide") revBtn.textContent = "Reveal";
       } else {
         target.textContent = target.getAttribute("data-secret-val") || "";
         target.setAttribute("data-revealed", "true");
         revBtn.setAttribute("aria-label", "Hide secret");
+        if (revBtn.textContent.trim() === "Reveal") revBtn.textContent = "Hide";
       }
       return;
     }
