@@ -405,11 +405,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit tail với rotate; integration Docker logs follow.
 
 ### LOG-02 · Log viewer UI — M
-- **Deps:** LOG-01, FND-11 · **Status:** In progress (gemini) · **Objective:** Component LogViewer dùng chung (site Logs tab, Services, bottom drawer): chọn nguồn, follow/pause, search, filter, highlight error, tải xuống.
+- **Deps:** LOG-01, FND-11 · **Status:** Done · **Objective:** Component LogViewer dùng chung (site Logs tab, Services, bottom drawer): chọn nguồn, follow/pause, search, filter, highlight error, tải xuống.
 - **Tests:** Playwright: lỗi PHP cố ý xuất hiện realtime.
 
 ### LOG-03 · Activity & job detail — S
-- **Deps:** FND-11 · **Objective:** Activity list (drawer + trang), job detail (steps, output, lỗi, thời gian), action Retry / Resume / Rollback khi hợp lệ.
+- **Deps:** FND-11 · **Status:** In progress (gemini) · **Objective:** Activity list (drawer + trang), job detail (steps, output, lỗi, thời gian), action Retry / Resume / Rollback khi hợp lệ.
 - **Tests:** Playwright retry job fail.
 
 ### TERM-01 · Terminal backend — M
