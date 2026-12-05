@@ -170,14 +170,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit cho mapping lỗi.
 
 ### FND-03 · fsutil & execx — M
-- **Deps:** FND-02 · **Status:** In progress (gemini) · **Objective:** Primitive an toàn cho filesystem và process.
+- **Deps:** FND-02 · **Status:** Done · **Objective:** Primitive an toàn cho filesystem và process.
 - **Implementation:** `SafeJoin(root, rel)` (chặn `..`, absolute, symlink thoát root qua `EvalSymlinks`); `AtomicWrite` (temp + fsync + rename + fsync dir); `SafeRemoveAll(root, target)` (target phải nằm trong root sau resolve, không follow symlink, không vượt mount point — kiểm tra `st_dev`); ACL helpers (get/set default ACL qua `setfacl`/`getfacl` args tách biệt hoặc xattr trực tiếp); `execx.Run(ctx, name, args...)` với timeout, capture, không shell.
 - **AC:** Không API nào nhận chuỗi lệnh shell.
 - **Tests:** table tests path traversal, symlink ra ngoài, bind mount trong cây (dùng tmpfs nếu có quyền, nếu không mô phỏng `st_dev`), atomic write khi crash (kill giữa chừng không để file rỗng).
 - **Failure handling:** mọi lỗi kèm path tuyệt đối đã resolve.
 
 ### FND-04 · Store: SQLite + migrations — M
-- **Deps:** FND-02 · **Objective:** `internal/store` với modernc sqlite, WAL, 1 writer, migration runner embed, backup trước migrate.
+- **Deps:** FND-02 · **Status:** In progress (gemini) · **Objective:** `internal/store` với modernc sqlite, WAL, 1 writer, migration runner embed, backup trước migrate.
 - **Scope:** Schema v1: `settings`, `runtimes`, `sites`, `site_secrets`, `allocations` (uid, redis_db, ports), `jobs`, `job_steps`, `activity`. File DB mode 0600.
 - **AC:** Khởi động lần 2 không chạy lại migration; DB hỏng → báo lỗi rõ + gợi ý restore từ backup tự động.
 - **Tests:** migration test từ DB rỗng; test concurrent read khi write; test backup file tạo ra.

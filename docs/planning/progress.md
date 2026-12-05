@@ -72,3 +72,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | DOC-04 | Done (gemini): contracts/api.md, htmx.md, lifecycle.md, testing/test-strategy.md, acceptance-tests.md (đủ 17/17 AT-01..AT-17); 36 docs files 0 broken links — **Phase P0 Done** | docs/evidence/DOC-04.md |
 | 2026-12-05 | FND-01 | Done (gemini): go.mod, 25 internal packages, vendored htmx/xterm/lucide sprite (48 icons), Tailwind v4 CSS, depguard + import-graph test, reproducible build assets=8234d19eb827 | docs/evidence/FND-01.md |
 | 2026-12-05 | FND-02 | Done (gemini): internal/core (Paths precedence, dual slog + secret redaction, typed errors HTTP/CLI mapping) + fix .gitignore cmd/woodev | docs/evidence/FND-02.md |
+| 2026-12-05 | FND-03 | Done (gemini): internal/fsutil (SafeJoin, AtomicWrite + crash test, SafeRemoveAll + mount boundary, POSIX ACL) & internal/execx (no-shell, timeout) | docs/evidence/FND-03.md |
