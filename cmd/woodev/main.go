@@ -456,8 +456,9 @@ func main() {
 	composerCmd := newComposerCommand(resolveSocket, &panelPortFlag)
 	logsCmd := newLogsCommand(resolveSocket, &panelPortFlag)
 	phpCmd := newPHPCommand(resolveSocket, &panelPortFlag)
+	backupCmd := newBackupCommand(resolveSocket, &panelPortFlag)
 
-	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd, hostsCmd, siteCmd, wpCmd, composerCmd, logsCmd, phpCmd)
+	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd, hostsCmd, siteCmd, wpCmd, composerCmd, logsCmd, phpCmd, backupCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(core.CLIExitCode(err))

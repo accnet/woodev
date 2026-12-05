@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/accnet/woodev/internal/backup"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
@@ -60,6 +61,12 @@ type Backend interface {
 	UpdateRuntimeSettings(ctx context.Context, runtimeID string, settings runtime.RuntimeSettings, actor string) (jobs.JobID, error)
 	GetSitePHPSettings(ctx context.Context, slug string) (runtime.PoolSettings, error)
 	UpdateSitePHPSettings(ctx context.Context, slug string, settings runtime.PoolSettings, actor string) (jobs.JobID, error)
+	ListBackups(ctx context.Context, siteSlug string) ([]backup.Record, error)
+	BackupStorageStats(ctx context.Context) (backup.StorageStats, error)
+	CreateSiteBackup(ctx context.Context, slug string, kind backup.Kind, actor string) (jobs.JobID, error)
+	VerifyBackup(ctx context.Context, id string) (*backup.VerifyResult, error)
+	RestoreBackup(ctx context.Context, req backup.RestoreRequest, actor string) (jobs.JobID, error)
+	DeleteBackup(ctx context.Context, id string) error
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -115,6 +122,11 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("PATCH /api/v1/runtimes/{id}/settings", s.handleUpdateRuntimeSettings)
 	mux.HandleFunc("DELETE /api/v1/runtimes/{id}", s.handleRemoveRuntime)
 	mux.HandleFunc("POST /api/v1/runtimes/{id}/default", s.handleSetDefaultRuntime)
+	mux.HandleFunc("GET /api/v1/backups", s.handleListBackups)
+	mux.HandleFunc("POST /api/v1/backups", s.handleCreateBackup)
+	mux.HandleFunc("POST /api/v1/backups/{id}/verify", s.handleVerifyBackup)
+	mux.HandleFunc("POST /api/v1/backups/{id}/restore", s.handleRestoreBackup)
+	mux.HandleFunc("DELETE /api/v1/backups/{id}", s.handleDeleteBackup)
 
 	s.HTTP = &http.Server{
 		Handler:           s.withHeaders(mux),
@@ -587,6 +599,66 @@ func (s *Server) handleUpdateSitePHPSettings(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
+	siteSlug := strings.TrimSpace(r.URL.Query().Get("site"))
+	list, err := s.Backend.ListBackups(r.Context(), siteSlug)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	stats, _ := s.Backend.BackupStorageStats(r.Context())
+	writeJSON(w, http.StatusOK, BackupsResponse{Backups: list, Stats: stats})
+}
+
+func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
+	var req CreateBackupRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	if req.Kind == "" {
+		req.Kind = backup.KindFull
+	}
+	id, err := s.Backend.CreateSiteBackup(r.Context(), req.Slug, req.Kind, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleVerifyBackup(w http.ResponseWriter, r *http.Request) {
+	vr, err := s.Backend.VerifyBackup(r.Context(), r.PathValue("id"))
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, vr)
+}
+
+func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
+	var req backup.RestoreRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	req.BackupID = r.PathValue("id")
+	id, err := s.Backend.RestoreBackup(r.Context(), req, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
+	if err := s.Backend.DeleteBackup(r.Context(), r.PathValue("id")); err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

@@ -119,6 +119,17 @@ type StorageStats struct {
 	CountBySite    map[string]int   `json:"count_by_site"`
 }
 
+// RestoreRequest configures restoring a backup archive into an existing site or a brand-new site (BKP-03/BKP-05).
+type RestoreRequest struct {
+	BackupID      string `json:"backup_id"`
+	TargetSlug    string `json:"target_slug,omitempty"`
+	ConfirmSlug   string `json:"confirm_slug,omitempty"`
+	CreateNewSite bool   `json:"create_new_site,omitempty"`
+	NewSiteName   string `json:"new_site_name,omitempty"`
+	NewSiteSlug   string `json:"new_site_slug,omitempty"`
+	DomainSuffix  string `json:"domain_suffix,omitempty"`
+}
+
 // GenerateBackupID returns a collision-resistant backup ID (`bkp_<hex>`).
 func GenerateBackupID() string {
 	var b [8]byte

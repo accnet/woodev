@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/accnet/woodev/internal/backup"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/runtime"
@@ -143,4 +144,16 @@ type RevealSecretRequest struct {
 type RevealSecretResponse struct {
 	Kind  site.SecretKind `json:"kind"`
 	Value string          `json:"value"`
+}
+
+// BackupsResponse matches GET /api/v1/backups (BKP-05).
+type BackupsResponse struct {
+	Backups []backup.Record     `json:"backups"`
+	Stats   backup.StorageStats `json:"stats"`
+}
+
+// CreateBackupRequest matches POST /api/v1/backups (BKP-05).
+type CreateBackupRequest struct {
+	Slug string      `json:"slug"`
+	Kind backup.Kind `json:"kind"`
 }

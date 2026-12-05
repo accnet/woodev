@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/accnet/woodev/internal/backup"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
@@ -395,6 +396,46 @@ func (c *Client) UpdateSitePHPSettings(ctx context.Context, slug string, setting
 	var out JobAcceptedResponse
 	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/sites/"+url.PathEscape(slug)+"/php-settings", settings, &out)
 	return out.JobID, err
+}
+
+// ListBackups queries GET /api/v1/backups (optionally filtered by siteSlug).
+func (c *Client) ListBackups(ctx context.Context, siteSlug string) (BackupsResponse, error) {
+	p := "/api/v1/backups"
+	if siteSlug != "" {
+		p += "?site=" + url.QueryEscape(siteSlug)
+	}
+	var out BackupsResponse
+	err := c.doJSON(ctx, http.MethodGet, p, nil, &out)
+	return out, err
+}
+
+// CreateBackup submits POST /api/v1/backups.
+func (c *Client) CreateBackup(ctx context.Context, slug string, kind backup.Kind) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/backups", CreateBackupRequest{Slug: slug, Kind: kind}, &out)
+	return out.JobID, err
+}
+
+// VerifyBackup calls POST /api/v1/backups/{id}/verify.
+func (c *Client) VerifyBackup(ctx context.Context, id string) (*backup.VerifyResult, error) {
+	var out backup.VerifyResult
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/backups/"+url.PathEscape(id)+"/verify", nil, &out)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RestoreBackup calls POST /api/v1/backups/{id}/restore.
+func (c *Client) RestoreBackup(ctx context.Context, req backup.RestoreRequest) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/backups/"+url.PathEscape(req.BackupID)+"/restore", req, &out)
+	return out.JobID, err
+}
+
+// DeleteBackup calls DELETE /api/v1/backups/{id}.
+func (c *Client) DeleteBackup(ctx context.Context, id string) error {
+	return c.doJSON(ctx, http.MethodDelete, "/api/v1/backups/"+url.PathEscape(id), nil, nil)
 }
 
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).

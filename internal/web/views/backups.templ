@@ -1,0 +1,313 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/accnet/woodev/internal/backup"
+	"github.com/accnet/woodev/internal/database"
+	"github.com/accnet/woodev/internal/site"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type BackupsPageProps struct {
+	Shell      components.ShellProps
+	Backups    []backup.Record
+	Stats      backup.StorageStats
+	Sites      []site.Site
+	FilterSite string
+}
+
+templ BackupsPage(p BackupsPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@BackupsContent(p)
+	}
+}
+
+templ BackupsContent(p BackupsPageProps) {
+	<div id="backups-page" class="max-w-6xl mx-auto space-y-5">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<h1 class="text-[20px] font-semibold tracking-tight">Backups</h1>
+				<p class="text-[13px] text-[var(--text-secondary)]">Verified <code class="font-mono">.woodev.tar.gz</code> site archives with SHA-256 checksums, pre-restore safety backups, and automatic retention.</p>
+			</div>
+			<div class="flex items-center gap-3 text-[12.5px]">
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5">
+					<span class="text-[var(--text-muted)]">Archives: </span>
+					<span class="font-mono font-semibold text-[var(--text-primary)]">{ fmt.Sprintf("%d", p.Stats.TotalCount) }</span>
+				</div>
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5">
+					<span class="text-[var(--text-muted)]">Storage: </span>
+					<span class="font-mono font-semibold text-[var(--text-primary)]">{ database.FormatBytes(p.Stats.TotalBytes) }</span>
+				</div>
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5">
+					<span class="text-[var(--text-muted)]">Retention: </span>
+					<span class="font-mono font-semibold text-[var(--text-primary)]">Keep { fmt.Sprintf("%d", maxRetention(p.Stats.RetentionCount)) }/site</span>
+				</div>
+			</div>
+		</div>
+
+		<!-- Create Backup Form -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+			<form
+				hx-post="/backups/create"
+				hx-target="#backups-active-job"
+				hx-swap="innerHTML"
+				class="flex flex-wrap items-end gap-3"
+			>
+				<div class="flex-1 min-w-[200px] space-y-1">
+					<label for="backup-create-site" class="block text-[12px] font-medium text-[var(--text-secondary)]">Website</label>
+					<select
+						id="backup-create-site"
+						name="slug"
+						required
+						disabled?={ len(p.Sites) == 0 }
+						class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[13px]"
+					>
+						if len(p.Sites) == 0 {
+							<option value="">No websites created yet</option>
+						} else {
+							for _, st := range p.Sites {
+								<option value={ st.Slug } selected?={ st.Slug == p.FilterSite }>{ st.Name } ({ st.Slug })</option>
+							}
+						}
+					</select>
+				</div>
+				<div class="w-44 space-y-1">
+					<label for="backup-create-kind" class="block text-[12px] font-medium text-[var(--text-secondary)]">Backup Kind</label>
+					<select
+						id="backup-create-kind"
+						name="kind"
+						class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[13px]"
+					>
+						<option value="full">Full (DB + Files)</option>
+						<option value="db">Database Only</option>
+						<option value="files">Files Only</option>
+					</select>
+				</div>
+				<button
+					type="submit"
+					id="create-backup-submit-btn"
+					disabled?={ len(p.Sites) == 0 }
+					class="h-8 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 whitespace-nowrap"
+				>
+					Create Backup
+				</button>
+			</form>
+		</section>
+
+		<div id="backups-active-job"></div>
+
+		<!-- Filter & Table -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-3">
+				<h2 class="text-[14px] font-semibold">Saved Archives</h2>
+				<div class="flex items-center gap-2">
+					<label for="backup-filter-site" class="text-[12px] text-[var(--text-secondary)]">Filter by site:</label>
+					<select
+						id="backup-filter-site"
+						name="site"
+						hx-get="/backups"
+						hx-target="#backups-table-region"
+						hx-swap="innerHTML"
+						class="h-7 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] text-[12.5px]"
+					>
+						<option value="" selected?={ p.FilterSite == "" }>All websites</option>
+						for _, st := range p.Sites {
+							<option value={ st.Slug } selected?={ st.Slug == p.FilterSite }>{ st.Slug }</option>
+						}
+					</select>
+				</div>
+			</div>
+			<div id="backups-table-region">
+				@BackupsTableRegion(p.Backups, p.FilterSite)
+			</div>
+		</section>
+	</div>
+}
+
+templ BackupsTableRegion(backups []backup.Record, filterSite string) {
+	if len(backups) == 0 {
+		<div class="p-8 text-center space-y-1.5">
+			<div class="text-[14px] font-medium text-[var(--text-primary)]">No backups found</div>
+			<p class="text-[12.5px] text-[var(--text-muted)]">
+				if filterSite != "" {
+					No backup archives recorded for <code class="font-mono">{ filterSite }</code> yet.
+				} else {
+					Create your first full, database, or files backup above or run <code class="font-mono">woodev backup create &lt;slug&gt;</code>.
+				}
+			</p>
+		</div>
+	} else {
+		<div class="overflow-x-auto">
+			<table class="w-full text-left border-collapse text-[12.5px]">
+				<thead>
+					<tr class="border-b border-[var(--border-default)] text-[11px] uppercase tracking-wider text-[var(--text-muted)] bg-[var(--bg-canvas)]">
+						<th class="px-4 py-2.5 font-medium">Archive</th>
+						<th class="px-3 py-2.5 font-medium">Site</th>
+						<th class="px-3 py-2.5 font-medium">Kind</th>
+						<th class="px-3 py-2.5 font-medium">Size</th>
+						<th class="px-3 py-2.5 font-medium">Status</th>
+						<th class="px-3 py-2.5 font-medium">Created</th>
+						<th class="px-4 py-2.5 font-medium text-right">Actions</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-[var(--border-default)]">
+					for _, b := range backups {
+						<tr data-backup-row={ b.ID } class="hover:bg-[var(--bg-subtle)]/50">
+							<td class="px-4 py-2.5">
+								<div class="font-mono text-[12px] text-[var(--text-primary)]">{ b.FileName }</div>
+								<div class="font-mono text-[11px] text-[var(--text-muted)]">{ b.ID }</div>
+							</td>
+							<td class="px-3 py-2.5 font-mono text-[var(--text-primary)] whitespace-nowrap">{ b.SiteSlug }</td>
+							<td class="px-3 py-2.5 whitespace-nowrap">
+								<span class="px-2 py-0.5 rounded text-[11px] font-medium uppercase bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+									{ string(b.Kind) }
+								</span>
+							</td>
+							<td class="px-3 py-2.5 font-mono text-[var(--text-secondary)] whitespace-nowrap">{ database.FormatBytes(b.SizeBytes) }</td>
+							<td class="px-3 py-2.5 whitespace-nowrap">
+								if b.FileMissing {
+									@components.StatusBadge(components.BadgeProps{Tone: "err", Label: "File Missing"})
+								} else if b.Verified {
+									@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Verified", Dot: true})
+								} else {
+									@components.StatusBadge(components.BadgeProps{Tone: "warn", Label: "Unverified"})
+								}
+							</td>
+							<td class="px-3 py-2.5 font-mono text-[11.5px] text-[var(--text-muted)] whitespace-nowrap">{ b.CreatedAt }</td>
+							<td class="px-4 py-2.5 text-right">
+								<div class="inline-flex items-center gap-1.5">
+									<button
+										type="button"
+										data-backup-verify={ b.ID }
+										disabled?={ b.FileMissing }
+										hx-post={ "/backups/" + b.ID + "/verify" }
+										hx-target="#backups-active-job"
+										hx-swap="innerHTML"
+										class="h-7 px-2.5 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40"
+									>
+										Verify
+									</button>
+									<button
+										type="button"
+										data-backup-restore={ b.ID }
+										disabled?={ b.FileMissing }
+										hx-get={ "/backups/" + b.ID + "/restore-dialog" }
+										hx-target="#modal-root"
+										hx-swap="innerHTML"
+										class="h-7 px-2.5 rounded text-[11.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
+									>
+										Restore
+									</button>
+									<button
+										type="button"
+										data-backup-delete={ b.ID }
+										hx-get={ "/backups/" + b.ID + "/delete-dialog" }
+										hx-target="#modal-root"
+										hx-swap="innerHTML"
+										class="h-7 px-2.5 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
+									>
+										Delete
+									</button>
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+templ BackupRestoreModal(rec backup.Record, sites []site.Site) {
+	<div id="backup-restore-modal" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+		<div role="dialog" aria-modal="true" aria-labelledby="restore-modal-title" class="w-full max-w-lg rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+			<div class="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-between">
+				<h3 id="restore-modal-title" class="text-[15px] font-semibold">Restore Backup</h3>
+				<button type="button" data-close-modal="true" class="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-[18px] leading-none">&times;</button>
+			</div>
+			<form
+				hx-post={ "/backups/" + rec.ID + "/restore" }
+				hx-target="#restore-modal-error"
+				hx-swap="innerHTML"
+				class="p-5 space-y-4 text-[13px]"
+			>
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3 text-[12px] space-y-1">
+					<div><span class="text-[var(--text-muted)]">Archive: </span><code class="font-mono text-[var(--text-primary)]">{ rec.FileName }</code></div>
+					<div><span class="text-[var(--text-muted)]">Original site: </span><code class="font-mono">{ rec.SiteSlug }</code> ({ rec.Manifest.Site.Domain }) · Kind: <span class="uppercase font-medium">{ string(rec.Kind) }</span></div>
+				</div>
+
+				<div id="restore-modal-error"></div>
+
+				<div class="space-y-2.5">
+					<label class="flex items-start gap-2.5 p-2.5 rounded border border-[var(--border-default)] cursor-pointer">
+						<input type="radio" name="restore_mode" value="existing" checked class="mt-0.5 accent-[var(--accent)]"/>
+						<div class="space-y-1.5 flex-1">
+							<div class="font-medium text-[var(--text-primary)]">Restore into existing website</div>
+							<p class="text-[11.5px] text-[var(--text-muted)]">Creates a mandatory pre-restore safety backup first. Type the target slug below to confirm overwrite.</p>
+							<div class="grid grid-cols-2 gap-2 pt-1">
+								<select name="target_slug" class="h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12px]">
+									for _, st := range sites {
+										<option value={ st.Slug } selected?={ st.Slug == rec.SiteSlug }>{ st.Slug }</option>
+									}
+								</select>
+								<input type="text" name="confirm_slug" placeholder={ "Type " + rec.SiteSlug } class="h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12px]"/>
+							</div>
+						</div>
+					</label>
+
+					<label class="flex items-start gap-2.5 p-2.5 rounded border border-[var(--border-default)] cursor-pointer">
+						<input type="radio" name="restore_mode" value="new" class="mt-0.5 accent-[var(--accent)]"/>
+						<div class="space-y-1.5 flex-1">
+							<div class="font-medium text-[var(--text-primary)]">Restore as a brand-new website</div>
+							<p class="text-[11.5px] text-[var(--text-muted)]">Provisions a new isolated site and runs WP-CLI search-replace automatically.</p>
+							<div class="grid grid-cols-2 gap-2 pt-1">
+								<input type="text" name="new_site_name" placeholder="Restored Store" class="h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12px]"/>
+								<input type="text" name="new_site_slug" placeholder="restored-store" class="h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12px]"/>
+							</div>
+						</div>
+					</label>
+				</div>
+
+				<div class="pt-2 border-t border-[var(--border-default)] flex justify-end gap-2">
+					<button type="button" data-close-modal="true" class="h-8 px-3 rounded-md text-[12.5px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Cancel</button>
+					<button type="submit" id="confirm-restore-submit-btn" class="h-8 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">Start Restore</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+templ BackupDeleteModal(rec backup.Record) {
+	<div id="backup-delete-modal" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+		<div role="dialog" aria-modal="true" class="w-full max-w-md rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+			<div class="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--status-err-bg)]/50">
+				<h3 class="text-[15px] font-semibold text-[var(--status-err-fg)]">Delete Backup Archive</h3>
+			</div>
+			<div class="p-5 space-y-3 text-[13px]">
+				<p class="text-[var(--text-secondary)]">
+					Permanently remove verified WooDev archive <code class="font-mono text-[var(--text-primary)]">{ rec.FileName }</code> ({ database.FormatBytes(rec.SizeBytes) })?
+				</p>
+				<p class="text-[11.5px] text-[var(--text-muted)]">WooDev verifies <code class="font-mono">manifest.json</code> inside the archive before deleting; non-WooDev files are never touched.</p>
+				<div class="pt-2 flex justify-end gap-2">
+					<button type="button" data-close-modal="true" class="h-8 px-3 rounded-md text-[12.5px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Cancel</button>
+					<button
+						type="button"
+						id="confirm-delete-backup-btn"
+						hx-post={ "/backups/" + rec.ID + "/delete" }
+						class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--status-err-fg)] text-white hover:opacity-90"
+					>
+						Delete Archive
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+func maxRetention(n int) int {
+	if n <= 0 {
+		return 5
+	}
+	return n
+}

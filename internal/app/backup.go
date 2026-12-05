@@ -17,16 +17,8 @@ import (
 	"github.com/accnet/woodev/internal/site"
 )
 
-// RestoreBackupRequest configures restoring a backup archive into an existing site or a brand-new site (BKP-03).
-type RestoreBackupRequest struct {
-	BackupID      string `json:"backup_id"`
-	TargetSlug    string `json:"target_slug,omitempty"`
-	ConfirmSlug   string `json:"confirm_slug,omitempty"`
-	CreateNewSite bool   `json:"create_new_site,omitempty"`
-	NewSiteName   string `json:"new_site_name,omitempty"`
-	NewSiteSlug   string `json:"new_site_slug,omitempty"`
-	DomainSuffix  string `json:"domain_suffix,omitempty"`
-}
+// RestoreBackupRequest aliases backup.RestoreRequest for callers in package app.
+type RestoreBackupRequest = backup.RestoreRequest
 
 // ListBackups returns recorded backups newest-first, optionally filtered by siteSlug (BKP-02/BKP-04).
 func (d *Daemon) ListBackups(ctx context.Context, siteSlug string) ([]backup.Record, error) {

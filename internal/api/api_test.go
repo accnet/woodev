@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/accnet/woodev/internal/backup"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
@@ -131,6 +132,22 @@ func (b *stubBackend) GetSitePHPSettings(context.Context, string) (runtime.PoolS
 func (b *stubBackend) UpdateSitePHPSettings(context.Context, string, runtime.PoolSettings, string) (jobs.JobID, error) {
 	return "job_upd_site_php", nil
 }
+func (b *stubBackend) ListBackups(context.Context, string) ([]backup.Record, error) {
+	return nil, nil
+}
+func (b *stubBackend) BackupStorageStats(context.Context) (backup.StorageStats, error) {
+	return backup.StorageStats{}, nil
+}
+func (b *stubBackend) CreateSiteBackup(context.Context, string, backup.Kind, string) (jobs.JobID, error) {
+	return "job_bkp_create", nil
+}
+func (b *stubBackend) VerifyBackup(context.Context, string) (*backup.VerifyResult, error) {
+	return &backup.VerifyResult{Valid: true}, nil
+}
+func (b *stubBackend) RestoreBackup(context.Context, backup.RestoreRequest, string) (jobs.JobID, error) {
+	return "job_bkp_restore", nil
+}
+func (b *stubBackend) DeleteBackup(context.Context, string) error { return nil }
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "woodev.sock")

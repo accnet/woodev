@@ -35,6 +35,7 @@ type Server struct {
 	Runtimes     RuntimesService
 	Database     DatabaseService
 	WPTools      WPToolsService
+	Backups      BackupsService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -136,6 +137,15 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /runtimes/{id}/remove", s.handleRuntimeRemove)
 	mux.HandleFunc("GET /runtimes/{id}/settings", s.handleRuntimeSettingsPanel)
 	mux.HandleFunc("POST /runtimes/{id}/settings", s.handleRuntimeSettingsSave)
+
+	// Register Backups UI page & actions (BKP-05).
+	mux.HandleFunc("GET /backups", s.handleBackupsPage)
+	mux.HandleFunc("POST /backups/create", s.handleBackupCreate)
+	mux.HandleFunc("POST /backups/{id}/verify", s.handleBackupVerify)
+	mux.HandleFunc("GET /backups/{id}/restore-dialog", s.handleBackupRestoreDialog)
+	mux.HandleFunc("POST /backups/{id}/restore", s.handleBackupRestoreSubmit)
+	mux.HandleFunc("GET /backups/{id}/delete-dialog", s.handleBackupDeleteDialog)
+	mux.HandleFunc("POST /backups/{id}/delete", s.handleBackupDeleteSubmit)
 
 	// Register Log Registry, SSE Stream & Download endpoints (LOG-01 / LOG-02).
 	mux.HandleFunc("GET /logs/drawer", s.handleLogsDrawer)
