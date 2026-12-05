@@ -41,8 +41,12 @@
     var region = document.getElementById("toast-region");
     if (!region || !opts) return;
     var tone = opts.tone || "info";
+    var toneBorder = "border-l-4 border-l-[var(--status-info-fg)]";
+    if (tone === "ok") toneBorder = "border-l-4 border-l-[var(--status-ok-fg)]";
+    else if (tone === "warn") toneBorder = "border-l-4 border-l-[var(--status-warn-fg)]";
+    else if (tone === "err") toneBorder = "border-l-4 border-l-[var(--status-err-fg)]";
     var el = document.createElement("div");
-    el.className = "woodev-toast woodev-toast-" + tone;
+    el.className = "rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-lg px-3.5 py-2.5 " + toneBorder;
     el.setAttribute("role", tone === "err" ? "alert" : "status");
     var title = document.createElement("div");
     title.className = "font-medium text-[13px]";

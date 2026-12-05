@@ -1,0 +1,301 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/accnet/woodev/internal/settings"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type SettingsPageProps struct {
+	Shell           components.ShellProps
+	Config          settings.Config
+	HasSites        bool
+	SitesCount      int
+	DiagnosticsText string
+	FieldErrors     map[string]string
+	FormError       string
+	SavedBanner     string
+	ConfirmModal    *SettingsRestartConfirm
+}
+
+type SettingsRestartConfirm struct {
+	Summary     string
+	HTTPPort    int
+	HTTPSPort   int
+	MailpitPort int
+	Suffix      string
+	RuntimeID   string
+	AutoStart   bool
+	Appearance  string
+}
+
+templ SettingsPage(p SettingsPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@SettingsContent(p)
+	}
+}
+
+templ SettingsContent(p SettingsPageProps) {
+	<div id="settings-container" class="max-w-4xl mx-auto space-y-6">
+		<div>
+			<h1 class="text-[20px] font-semibold tracking-tight">Settings</h1>
+			<p class="text-[13px] text-[var(--text-secondary)]">
+				Configure workspace defaults, ports, appearance, and inspect host diagnostics.
+			</p>
+		</div>
+
+		if p.SavedBanner != "" {
+			<div role="status" class="rounded-md border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] px-4 py-2.5 text-[13px] text-[var(--status-ok-fg)]">
+				{ p.SavedBanner }
+			</div>
+		}
+
+		if p.FormError != "" {
+			@components.ErrorBanner("Unable to save settings", p.FormError, "", nil)
+		}
+
+		<form
+			id="settings-form"
+			hx-post="/settings"
+			hx-target="#settings-container"
+			hx-swap="outerHTML"
+			class="space-y-5"
+		>
+			<!-- Workspace Paths (Read-Only) -->
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)]">
+					<h2 class="text-[14px] font-semibold">Workspace & Storage</h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Paths are fixed after initialization to keep container mounts stable.</p>
+				</div>
+				<div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+					@components.Field(components.FieldProps{
+						ID:    "set-workspace",
+						Label: "Workspace Path",
+						Hint:  "Read-only after workspace init.",
+					}) {
+						@components.Input(components.InputProps{
+							ID:       "set-workspace",
+							Name:     "workspace_path",
+							Value:    p.Config.WorkspacePath,
+							Mono:     true,
+							ReadOnly: true,
+						})
+					}
+					@components.Field(components.FieldProps{
+						ID:    "set-backups",
+						Label: "Backups Path",
+						Hint:  "Read-only in MVP (configurable in v1.0).",
+					}) {
+						@components.Input(components.InputProps{
+							ID:       "set-backups",
+							Name:     "backups_path",
+							Value:    p.Config.BackupsPath,
+							Mono:     true,
+							ReadOnly: true,
+						})
+					}
+				</div>
+			</section>
+
+			<!-- Ports -->
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-2">
+					<div>
+						<h2 class="text-[14px] font-semibold">Shared Stack Ports</h2>
+						if p.HasSites {
+							<p class="text-[12px] text-[var(--status-warn-fg)]">
+								Locked while { fmt.Sprintf("%d", p.SitesCount) } website(s) exist (changing ports requires WordPress URL migration — planned for v1.0).
+							</p>
+						} else {
+							<p class="text-[12px] text-[var(--text-muted)]">Changing ports restarts the shared stack after confirmation.</p>
+						}
+					</div>
+					if p.HasSites {
+						@components.StatusBadge(components.BadgeProps{Tone: "muted", Label: "Read-only", Dot: false})
+					}
+				</div>
+				<div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+					@components.Field(components.FieldProps{
+						ID:    "set-http-port",
+						Label: "HTTP Port",
+						Error: p.FieldErrors["http_port"],
+					}) {
+						@components.Input(components.InputProps{
+							ID:       "set-http-port",
+							Name:     "http_port",
+							Type:     "number",
+							Value:    fmt.Sprintf("%d", p.Config.HTTPPort),
+							Mono:     true,
+							ReadOnly: p.HasSites,
+							Invalid:  p.FieldErrors["http_port"] != "",
+						})
+					}
+					@components.Field(components.FieldProps{
+						ID:    "set-https-port",
+						Label: "HTTPS Port",
+						Error: p.FieldErrors["https_port"],
+					}) {
+						@components.Input(components.InputProps{
+							ID:       "set-https-port",
+							Name:     "https_port",
+							Type:     "number",
+							Value:    fmt.Sprintf("%d", p.Config.HTTPSPort),
+							Mono:     true,
+							ReadOnly: p.HasSites,
+							Invalid:  p.FieldErrors["https_port"] != "",
+						})
+					}
+					@components.Field(components.FieldProps{
+						ID:    "set-mailpit-port",
+						Label: "Mailpit UI Port",
+						Error: p.FieldErrors["mailpit_port"],
+					}) {
+						@components.Input(components.InputProps{
+							ID:       "set-mailpit-port",
+							Name:     "mailpit_port",
+							Type:     "number",
+							Value:    fmt.Sprintf("%d", p.Config.MailpitPort),
+							Mono:     true,
+							ReadOnly: p.HasSites,
+							Invalid:  p.FieldErrors["mailpit_port"] != "",
+						})
+					}
+				</div>
+			</section>
+
+			<!-- Defaults & Appearance -->
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)]">
+					<h2 class="text-[14px] font-semibold">Defaults & Appearance</h2>
+				</div>
+				<div class="p-4 space-y-4">
+					<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+						@components.Field(components.FieldProps{
+							ID:    "set-domain-suffix",
+							Label: "Default Domain Suffix",
+							Error: p.FieldErrors["domain_suffix"],
+						}) {
+							@components.Select(components.SelectProps{
+								ID:       "set-domain-suffix",
+								Name:     "domain_suffix",
+								Selected: p.Config.DomainSuffix,
+								Options: []components.SelectOption{
+									{Value: ".localhost", Label: ".localhost (Zero-config)"},
+									{Value: ".test", Label: ".test (Hosts helper)"},
+								},
+							})
+						}
+						@components.Field(components.FieldProps{
+							ID:    "set-default-php",
+							Label: "Default PHP Runtime",
+							Error: p.FieldErrors["default_runtime_id"],
+						}) {
+							@components.Select(components.SelectProps{
+								ID:       "set-default-php",
+								Name:     "default_runtime_id",
+								Selected: p.Config.DefaultRuntimeID,
+								Options: []components.SelectOption{
+									{Value: "php-8.3", Label: "PHP 8.3"},
+								},
+							})
+						}
+						@components.Field(components.FieldProps{
+							ID:    "set-appearance",
+							Label: "Appearance",
+							Error: p.FieldErrors["appearance"],
+						}) {
+							@components.Select(components.SelectProps{
+								ID:       "set-appearance",
+								Name:     "appearance",
+								Selected: p.Config.Appearance,
+								Options: []components.SelectOption{
+									{Value: "system", Label: "System"},
+									{Value: "light", Label: "Light"},
+									{Value: "dark", Label: "Dark"},
+								},
+							})
+						}
+					</div>
+					@components.Toggle(components.ToggleProps{
+						ID:          "set-auto-start",
+						Name:        "auto_start",
+						Label:       "Auto-start shared stack on daemon boot",
+						Description: "Reconciles and starts the LEMP stack automatically when WooDev starts.",
+						Checked:     p.Config.AutoStart,
+					})
+				</div>
+				<div class="px-4 py-3 bg-[var(--bg-subtle)] border-t border-[var(--border-default)] flex justify-end">
+					<button
+						id="settings-save-btn"
+						type="submit"
+						hx-disabled-elt="this"
+						class="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+					>
+						<span>Save Changes</span>
+					</button>
+				</div>
+			</section>
+		</form>
+
+		<!-- Diagnostics -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-2">
+				<div>
+					<h2 class="text-[14px] font-semibold">Environment Diagnostics</h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Copy sanitized system metadata for troubleshooting or bug reports.</p>
+				</div>
+				<button
+					type="button"
+					data-copy-text={ p.DiagnosticsText }
+					class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
+				>
+					@components.Icon("copy", 13)
+					<span>Copy Diagnostics</span>
+				</button>
+			</div>
+			<pre id="settings-diagnostics" class="p-4 text-[12px] font-mono text-[var(--text-secondary)] bg-[var(--bg-subtle)]/50 overflow-x-auto whitespace-pre-wrap">{ p.DiagnosticsText }</pre>
+		</section>
+
+		if p.ConfirmModal != nil {
+			@settingsRestartModal(*p.ConfirmModal)
+		}
+	</div>
+}
+
+templ settingsRestartModal(m SettingsRestartConfirm) {
+	<div id="settings-impact-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="settings-impact-title">
+		<div class="w-full max-w-lg rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between">
+				<h2 id="settings-impact-title" class="text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
+					<span class="text-[var(--status-warn-fg)]">@components.Icon("alert-triangle", 16)</span>
+					<span>Shared Stack Restart Required</span>
+				</h2>
+				<button type="button" onclick="document.getElementById('settings-impact-modal').remove()" aria-label="Close dialog" class="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+					@components.Icon("x", 16)
+				</button>
+			</div>
+			<form hx-post="/settings" hx-target="#settings-container" hx-swap="outerHTML" class="p-4 space-y-4">
+				<p class="text-[13px] text-[var(--text-secondary)]">{ m.Summary }</p>
+				<input type="hidden" name="confirm_restart" value="1"/>
+				<input type="hidden" name="http_port" value={ fmt.Sprintf("%d", m.HTTPPort) }/>
+				<input type="hidden" name="https_port" value={ fmt.Sprintf("%d", m.HTTPSPort) }/>
+				<input type="hidden" name="mailpit_port" value={ fmt.Sprintf("%d", m.MailpitPort) }/>
+				<input type="hidden" name="domain_suffix" value={ m.Suffix }/>
+				<input type="hidden" name="default_runtime_id" value={ m.RuntimeID }/>
+				if m.AutoStart {
+					<input type="hidden" name="auto_start" value="on"/>
+				}
+				<input type="hidden" name="appearance" value={ m.Appearance }/>
+				<div class="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-default)]">
+					<button type="button" onclick="document.getElementById('settings-impact-modal').remove()" class="inline-flex items-center h-8 px-3 rounded-md text-[13px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">
+						Cancel
+					</button>
+					<button id="settings-confirm-restart-btn" type="submit" class="inline-flex items-center h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+						Save & Apply
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}

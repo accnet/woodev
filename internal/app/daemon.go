@@ -171,6 +171,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	}
 	webSrv.Stack = d
 	webSrv.Onboarding = d
+	webSrv.Settings = d
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -540,6 +541,45 @@ func (d *Daemon) StopService(ctx context.Context, service, actor string) (jobs.J
 func (d *Daemon) RestartService(ctx context.Context, service, actor string) (jobs.JobID, error) {
 	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
 	return d.stackMgr.RestartService(ctx, cfg.ProjectName, service, actor)
+}
+
+// --- web.SettingsService implementation (SET-01) ---
+
+func (d *Daemon) LoadSettings(ctx context.Context) (settings.Config, error) {
+	return d.settings.Load(ctx, d.cfg.Paths.Root)
+}
+
+func (d *Daemon) SitesCount(ctx context.Context) int {
+	var cnt int
+	_ = d.store.Reader().QueryRowContext(ctx, `SELECT COUNT(*) FROM sites`).Scan(&cnt)
+	return cnt
+}
+
+func (d *Daemon) SaveSettings(ctx context.Context, cfg settings.Config, restartStack bool) error {
+	if err := d.settings.Save(ctx, cfg); err != nil {
+		return err
+	}
+	if restartStack && cfg.Initialized {
+		_, _ = d.StartStack(ctx, "web")
+	}
+	return nil
+}
+
+func (d *Daemon) DiagnosticsText(ctx context.Context) string {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	info := platform.Detect(ctx, d.cfg.Paths.Root, d.docker, d.compose, []int{80, 3306, cfg.HTTPPort, cfg.HTTPSPort, cfg.MailpitPort, d.cfg.Port})
+	snap := d.watcher.Snapshot()
+	return fmt.Sprintf(
+		"WooDev:      %s (commit=%s)\nOS / Distro: %s (%s/%s, WSL%d %s)\nSystemd:     %v · SELinux: %s\nDocker:      %s (reachable=%v) · Compose: %s\nWorkspace:   %s (%s, ACL=%v)\nPorts:       HTTP=%d HTTPS=%d Mailpit=%d Panel=%d\nDomain:      %s · Default PHP: %s\nStack:       %s (%d services) · Sites: %d",
+		d.cfg.Version, d.cfg.Commit,
+		info.DistroPretty, info.OS, info.Arch, info.WSLVersion, info.WSLNetworkMode,
+		info.SystemdActive, info.SELinuxMode,
+		info.DockerVersion, info.DockerReachable, info.ComposeVersion,
+		cfg.WorkspacePath, info.WorkspaceFS.FSType, info.WorkspaceFS.ACLSupport,
+		cfg.HTTPPort, cfg.HTTPSPort, cfg.MailpitPort, d.cfg.Port,
+		cfg.DomainSuffix, cfg.DefaultRuntimeID,
+		snap.StackHealth, len(snap.Services), d.SitesCount(ctx),
+	)
 }
 
 // --- web.OnboardingService implementation (ONB-04, ONB-05) ---

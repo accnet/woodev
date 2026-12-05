@@ -25,6 +25,7 @@ type Server struct {
 	Jobs         JobService
 	Stack        StackService
 	Onboarding   OnboardingService
+	Settings     SettingsService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -83,6 +84,10 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /onboarding/init", s.handleOnboardingInit)
 	mux.HandleFunc("GET /onboarding/status-cta", s.handleOnboardingStatusCTA)
 	mux.HandleFunc("GET /sites", s.handleSitesPlaceholder)
+	// Register Settings MVP endpoints (SET-01).
+	mux.HandleFunc("GET /settings", s.handleSettingsPage)
+	mux.HandleFunc("POST /settings", s.handleSettingsSave)
+
 	// Register Shared Stack Services UI endpoints (STK-04).
 	mux.HandleFunc("GET /services", s.handleServicesPage)
 	mux.HandleFunc("GET /services/table", s.handleServicesTable)
