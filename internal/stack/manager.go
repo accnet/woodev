@@ -14,6 +14,7 @@ import (
 	"github.com/accnet/woodev/internal/docker"
 	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/platform"
 )
 
 // JobSubmitter is the subset of *jobs.Engine used by stack.Manager.
@@ -102,6 +103,9 @@ func (m *Manager) StartStack(ctx context.Context, raw Spec, actor string) (jobs.
 							sc.Logf("Pre-start check failed: %v", err)
 							return err
 						}
+					} else if err := m.defaultPreStartPortCheck(ctx, spec); err != nil {
+						sc.Logf("Port conflict check failed: %v", err)
+						return err
 					}
 					hash, err := m.ApplyCompose(ctx, spec)
 					if err != nil {
@@ -456,6 +460,40 @@ func (m *Manager) collectFailureLogs(ctx context.Context, project, serviceFilter
 		}
 	}
 	return strings.TrimSpace(sb.String())
+}
+
+func (m *Manager) defaultPreStartPortCheck(ctx context.Context, spec Spec) error {
+	runningSvc := make(map[string]bool)
+	if m.Docker != nil {
+		if list, err := m.Docker.ListContainers(ctx, spec.ProjectName); err == nil {
+			for _, c := range list {
+				if c.State == "running" {
+					runningSvc[c.Labels[docker.ServiceLabelKey]] = true
+				}
+			}
+		}
+	}
+	req := make(map[string]int)
+	if !runningSvc["nginx"] {
+		req["nginx/http"] = spec.HTTPPort
+		req["nginx/https"] = spec.HTTPSPort
+	}
+	if !runningSvc["mailpit"] {
+		req["mailpit"] = spec.MailpitPort
+	}
+	if spec.AdminerEnabled && !runningSvc["adminer"] {
+		req["adminer"] = spec.AdminerPort
+	}
+	if spec.PublishMariaDBPort > 0 && !runningSvc["mariadb"] {
+		req["mariadb"] = spec.PublishMariaDBPort
+	}
+	if spec.PublishRedisPort > 0 && !runningSvc["redis"] {
+		req["redis"] = spec.PublishRedisPort
+	}
+	if len(req) == 0 {
+		return nil
+	}
+	return platform.CheckPortsBeforeStart(ctx, req, nil)
 }
 
 func (m *Manager) healthTimeout() time.Duration {
