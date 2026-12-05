@@ -362,7 +362,60 @@ func main() {
 	stopCmd := makeLifecycleCmd("stop", "Stop the shared LEMP stack (or a single service) preserving volumes")
 	restartCmd := makeLifecycleCmd("restart", "Restart the shared LEMP stack (or a single service)")
 
-	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd)
+	// woodev autostart [status|install|uninstall]
+	autostartCmd := &cobra.Command{
+		Use:   "autostart [status|install|uninstall]",
+		Short: "Manage user-level systemd autostart (~/.config/systemd/user/woodev.service)",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			action := "status"
+			if len(args) == 1 {
+				action = args[0]
+			}
+			paths, err := core.ResolvePaths(workspaceFlag)
+			if err != nil {
+				return err
+			}
+			unitDir, err := platform.DefaultUserSystemdDir()
+			if err != nil {
+				return err
+			}
+			_, statErr := os.Stat("/run/systemd/system")
+			systemdActive := statErr == nil
+
+			switch action {
+			case "status":
+				info := platform.InspectAutostart(unitDir, systemdActive)
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Systemd active: %v\nInstalled:      %v\nUnit path:      %s\n",
+					info.SystemdActive, info.Installed, info.UnitPath)
+				if info.FallbackHint != "" {
+					_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Note:           %s\n", info.FallbackHint)
+				}
+				return nil
+			case "install":
+				exe, err := os.Executable()
+				if err != nil {
+					return err
+				}
+				info, err := platform.InstallUserSystemdUnit(cmd.Context(), unitDir, exe, paths.Root, panelPortFlag, systemdActive, true)
+				if err != nil {
+					return err
+				}
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Installed and enabled user service: %s\n", info.UnitPath)
+				return nil
+			case "uninstall":
+				if err := platform.UninstallUserSystemdUnit(cmd.Context(), unitDir, systemdActive, true); err != nil {
+					return err
+				}
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "Removed user systemd service woodev.service.")
+				return nil
+			default:
+				return core.ValidationError("action", "unsupported autostart action "+action, "Use status, install, or uninstall.", nil)
+			}
+		},
+	}
+
+	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(core.CLIExitCode(err))

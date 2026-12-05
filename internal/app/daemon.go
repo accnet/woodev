@@ -186,6 +186,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer cancel()
 
 	go d.watcher.Run(runCtx)
+	go func() {
+		d.ReconcileOnStartup(runCtx)
+	}()
 	errCh := make(chan error, 2)
 	go func() {
 		errCh <- d.web.ListenAndServe(runCtx)
