@@ -1,0 +1,15 @@
+package components
+
+import "fmt"
+
+// Icon renders an inline SVG referencing the embedded Lucide sprite symbol.
+templ Icon(name string, size int) {
+	<svg
+		width={ fmt.Sprintf("%d", size) }
+		height={ fmt.Sprintf("%d", size) }
+		aria-hidden="true"
+		class="inline-block shrink-0"
+	>
+		<use href={ fmt.Sprintf("/assets/lucide-sprite.svg#icon-%s", name) }></use>
+	</svg>
+}

@@ -1,0 +1,46 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - bodyclose
+    - errorlint
+  settings:
+    depguard:
+      rules:
+        web-and-api-boundary:
+          files:
+            - "**/internal/web/**"
+            - "**/internal/api/**"
+          deny:
+            - pkg: "github.com/accnet/woodev/internal/docker"
+              desc: "Handlers (web/api) must not import internal/docker directly; call application services instead."
+            - pkg: "github.com/accnet/woodev/internal/store"
+              desc: "Handlers (web/api) must not import internal/store directly; call application services instead."
+        services-no-web:
+          files:
+            - "**/internal/site/**"
+            - "**/internal/stack/**"
+            - "**/internal/runtime/**"
+            - "**/internal/webserver/**"
+            - "**/internal/database/**"
+            - "**/internal/cache/**"
+            - "**/internal/wordpress/**"
+            - "**/internal/mounts/**"
+            - "**/internal/backup/**"
+            - "**/internal/logs/**"
+            - "**/internal/terminal/**"
+            - "**/internal/jobs/**"
+            - "**/internal/store/**"
+            - "**/internal/docker/**"
+          deny:
+            - pkg: "github.com/accnet/woodev/internal/web"
+              desc: "Domain/infra packages must not import internal/web."
+  exclusions:
+    paths:
+      - spikes/
+      - ".*_templ\\.go$"
