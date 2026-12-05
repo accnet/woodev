@@ -114,6 +114,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /sites/{slug}/db/export", s.handleSiteDBExportDownload)
 	mux.HandleFunc("POST /sites/{slug}/db/export", s.handleSiteDBExportToBackup)
 	mux.HandleFunc("POST /sites/{slug}/db/import", s.handleSiteDBImport)
+	mux.HandleFunc("POST /sites/{slug}/db/reset", s.handleSiteDBReset)
+	mux.HandleFunc("POST /stack/mariadb-publish", s.handleMariaDBPublishToggle)
 
 	// Register PHP Runtimes page & settings endpoints (RT-13).
 	mux.HandleFunc("GET /runtimes", s.handleRuntimesPage)

@@ -546,9 +546,11 @@ func (d *Daemon) buildCurrentSpec(ctx context.Context) stack.Spec {
 		WorkspaceDir: d.cfg.Paths.Root,
 		HTTPPort:     cfg.HTTPPort,
 		HTTPSPort:    cfg.HTTPSPort,
-		MailpitPort:  cfg.MailpitPort,
-		AdminerPort:  cfg.AdminerPort,
-		LANAccess:    cfg.LANAccess,
+		MailpitPort:        cfg.MailpitPort,
+		AdminerEnabled:     cfg.AdminerEnabled,
+		AdminerPort:        cfg.AdminerPort,
+		PublishMariaDBPort: cfg.PublishMariaDBPort,
+		LANAccess:          cfg.LANAccess,
 	}
 	rows, err := d.store.Reader().QueryContext(ctx, `SELECT id, php_version, profile, image_tag FROM runtimes WHERE status != 'removing' ORDER BY id ASC`)
 	if err == nil {
@@ -1071,6 +1073,128 @@ func (d *Daemon) StreamSiteDBExport(ctx context.Context, slug string, dst io.Wri
 
 func (d *Daemon) ListSiteDBExports(_ context.Context, slug string) ([]database.ExportFileEntry, error) {
 	return d.dbMgr.ListSiteDBExports(slug)
+}
+
+func (d *Daemon) GetSiteDBInfo(ctx context.Context, slug string) (database.SiteDBInfo, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return database.SiteDBInfo{}, err
+	}
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	stats, _ := d.dbMgr.Stats(ctx, s.DBName)
+	exports, _ := d.dbMgr.ListSiteDBExports(s.Slug)
+	return database.SiteDBInfo{
+		DBName:        s.DBName,
+		DBUser:        s.DBUser,
+		InternalHost:  "mariadb",
+		InternalPort:  3306,
+		HostPublished: cfg.PublishMariaDBPort > 0,
+		HostAddr:      "127.0.0.1",
+		HostPort:      cfg.PublishMariaDBPort,
+		Stats:         stats,
+		Exports:       exports,
+	}, nil
+}
+
+func (d *Daemon) ResetSiteDB(ctx context.Context, slug, confirmSlug, actor string) (jobs.JobID, error) {
+	if strings.TrimSpace(confirmSlug) != strings.TrimSpace(slug) {
+		return "", core.ValidationError("confirm_slug", fmt.Sprintf("type %q exactly to confirm database reset", slug), "", nil)
+	}
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	if actor == "" {
+		actor = "daemon"
+	}
+	dir, err := d.dbMgr.SiteDBBackupsDir(s.Slug)
+	if err != nil {
+		return "", err
+	}
+	safetyPath := filepath.Join(dir, fmt.Sprintf("pre-reset-%s-%s.sql.gz", s.Slug, time.Now().UTC().Format("20060102-150405")))
+
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "db.reset",
+		TargetType: "site",
+		TargetID:   s.Slug,
+		Actor:      actor,
+		Locks: []jobs.LockRequest{
+			{Key: "stack", Mode: jobs.LockRead},
+			{Key: "site:" + s.Slug, Mode: jobs.LockWrite},
+		},
+		Steps: []jobs.Step{
+			{
+				Name:      "backup_and_reset_db",
+				Weight:    100,
+				Resumable: false,
+				Timeout:   5 * time.Minute,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					sc.Logf("Saving safety backup %s and resetting database %s...", filepath.Base(safetyPath), s.DBName)
+					if err := d.dbMgr.ResetSiteDB(ctx, s.DBName, s.DBUser, safetyPath); err != nil {
+						return err
+					}
+					sc.Logf("Database %s reset cleanly (safety backup preserved).", s.DBName)
+					return nil
+				},
+			},
+		},
+	})
+}
+
+func (d *Daemon) SetPublishMariaDBPort(ctx context.Context, port int, actor string) (jobs.JobID, error) {
+	if port < 0 || port > 65535 || (port > 0 && port < 1024) {
+		return "", core.ValidationError("port", "MariaDB host port must be 0 (disabled) or between 1024 and 65535", "Recommended: 13306 (avoids host MariaDB on 3306).", nil)
+	}
+	cfg, err := d.settings.Load(ctx, d.cfg.Paths.Root)
+	if err != nil {
+		return "", err
+	}
+	if port > 0 && port != cfg.PublishMariaDBPort {
+		if err := platform.CheckPortsBeforeStart(ctx, map[string]int{"mariadb": port}, nil); err != nil {
+			return "", err
+		}
+	}
+	if actor == "" {
+		actor = "daemon"
+	}
+	prevPort := cfg.PublishMariaDBPort
+
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "stack.publish_mariadb",
+		TargetType: "service",
+		TargetID:   "mariadb",
+		Actor:      actor,
+		Locks:      []jobs.LockRequest{{Key: "stack", Mode: jobs.LockWrite}},
+		Steps: []jobs.Step{
+			{
+				Name:      "update_setting_and_recreate_mariadb",
+				Weight:    100,
+				Resumable: true,
+				Timeout:   2 * time.Minute,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					cfg.PublishMariaDBPort = port
+					if err := d.settings.Save(ctx, cfg); err != nil {
+						return err
+					}
+					if err := d.SyncComposeAndStartService(ctx, "mariadb"); err != nil {
+						return err
+					}
+					if port > 0 {
+						sc.Logf("Published MariaDB on 127.0.0.1:%d (container recreated cleanly, volume preserved)", port)
+					} else {
+						sc.Logf("Disabled MariaDB host port publishing (internal Docker network only)")
+					}
+					return nil
+				},
+				Undo: func(ctx context.Context, _ *jobs.StepContext) error {
+					cfg.PublishMariaDBPort = prevPort
+					_ = d.settings.Save(ctx, cfg)
+					_ = d.SyncComposeAndStartService(ctx, "mariadb")
+					return nil
+				},
+			},
+		},
+	})
 }
 
 func (d *Daemon) ImportSiteDB(ctx context.Context, slug, srcPath, oldDomain string, cleanupSrc bool, actor string) (jobs.JobID, error) {

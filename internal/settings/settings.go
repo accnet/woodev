@@ -22,8 +22,10 @@ type Config struct {
 	HTTPSPort        int    `json:"https_port"`
 	PanelPort        int    `json:"panel_port"`
 	MailpitPort      int    `json:"mailpit_port"`
-	AdminerPort      int    `json:"adminer_port"`
-	DomainSuffix     string `json:"domain_suffix"`
+	AdminerPort        int    `json:"adminer_port"`
+	AdminerEnabled     bool   `json:"adminer_enabled"`
+	PublishMariaDBPort int    `json:"publish_mariadb_port"`
+	DomainSuffix       string `json:"domain_suffix"`
 	DefaultRuntimeID string `json:"default_runtime_id"`
 	AutoStart        bool   `json:"auto_start"`
 	Appearance       string `json:"appearance"`
@@ -145,6 +147,14 @@ func (s *Service) Load(ctx context.Context, fallbackWorkspace string) (Config, e
 			cfg.AdminerPort = n
 		}
 	}
+	if v, ok := kv["adminer_enabled"]; ok {
+		cfg.AdminerEnabled = v == "true" || v == "1"
+	}
+	if v := kv["publish_mariadb_port"]; v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 65535 {
+			cfg.PublishMariaDBPort = n
+		}
+	}
 	if v := kv["domain_suffix"]; v != "" {
 		cfg.DomainSuffix = v
 	}
@@ -189,8 +199,10 @@ func (s *Service) Save(ctx context.Context, cfg Config) error {
 		"https_port":         strconv.Itoa(cfg.HTTPSPort),
 		"panel_port":         strconv.Itoa(cfg.PanelPort),
 		"mailpit_port":       strconv.Itoa(cfg.MailpitPort),
-		"adminer_port":       strconv.Itoa(cfg.AdminerPort),
-		"domain_suffix":      cfg.DomainSuffix,
+		"adminer_port":         strconv.Itoa(cfg.AdminerPort),
+		"adminer_enabled":      strconv.FormatBool(cfg.AdminerEnabled),
+		"publish_mariadb_port": strconv.Itoa(cfg.PublishMariaDBPort),
+		"domain_suffix":        cfg.DomainSuffix,
 		"default_runtime_id": cfg.DefaultRuntimeID,
 		"auto_start":         strconv.FormatBool(cfg.AutoStart),
 		"appearance":         cfg.Appearance,
