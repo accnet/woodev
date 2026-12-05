@@ -515,31 +515,31 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** BKP-02 · **Status:** Done · **Objective:** Chính sách giữ N bản/site, dung lượng, xóa thủ công có xác nhận; chỉ xóa file trong `backups/` có manifest WooDev.
 
 ### BKP-05 · Backups page & CLI — M
-- **Deps:** BKP-03, BKP-04 · **Status:** In progress (gemini) · **Objective:** Trang Backups (lọc theo site, verify, restore, delete) + `woodev backup create|list|restore|verify`.
+- **Deps:** BKP-03, BKP-04 · **Status:** Done · **Objective:** Trang Backups (lọc theo site, verify, restore, delete) + `woodev backup create|list|restore|verify`.
 
 ### SITE-20 · Clone site — M
-- **Deps:** BKP-02 · **Objective:** Clone = backup nội bộ → restore thành site mới (slug/domain/UID/DB mới) → search-replace → mounts ngoài được tham chiếu lại, không copy.
+- **Deps:** BKP-02 · **Status:** Done · **Objective:** Clone = backup nội bộ → restore thành site mới (slug/domain/UID/DB mới) → search-replace → mounts ngoài được tham chiếu lại, không copy.
 - **Tests:** clone rồi sửa bản clone không ảnh hưởng bản gốc.
 
 ### SITE-21 · Edit site — S
-- **Deps:** SITE-20 · **Objective:** Sửa tên hiển thị, domain (search-replace + vhost + alias + hosts), WP_ENVIRONMENT_TYPE; đổi domain có backup trước.
+- **Deps:** SITE-20 · **Status:** Done · **Objective:** Sửa tên hiển thị, domain (search-replace + vhost + alias + hosts), WP_ENVIRONMENT_TYPE; đổi domain có backup trước.
 
 ### SITE-22 · Blank PHP environment — S
-- **Deps:** REL-02 · **Objective:** Kind `blank`: chỉ docroot + pool + vhost generic (không WP rewrite), DB tùy chọn.
+- **Deps:** REL-02 · **Status:** Done · **Objective:** Kind `blank`: chỉ docroot + pool + vhost generic (không WP rewrite), DB tùy chọn.
 
 ---
 
 ## P8 — Power tools
 
 ### MNT-01 · Mount model & validation [contract] — M
-- **Feature:** F07 · **Deps:** REL-02, SPK-07 · **Objective:** `Mount{ID, HostPath, Kind(plugin|theme|custom), Target, Mode(ro|rw), Sites[]}`; validate: path tồn tại, là thư mục, không trong workspace/sites khác, không chồng lấn mount khác, không phải `/`, `$HOME`, `/mnt/c` gốc…; rw cần xác nhận áp ACL lên repo (hiển thị lệnh gỡ).
+- **Feature:** F07 · **Deps:** REL-02, SPK-07 · **Status:** In progress (gemini) · **Objective:** `Mount{ID, HostPath, Kind(plugin|theme|custom), Target, Mode(ro|rw), Sites[]}`; validate: path tồn tại, là thư mục, không trong workspace/sites khác, không chồng lấn mount khác, không phải `/`, `$HOME`, `/mnt/c` gốc…; rw cần xác nhận áp ACL lên repo (hiển thị lệnh gỡ).
 
 ### MNT-02 · Apply mounts — L
-- **Deps:** MNT-01 · **Objective:** Render compose với mount mới → impact analysis (runtime + nginx recreate, sites bị gián đoạn) → recreate có health check → tạo symlink trong site → rollback nếu fail. Gỡ mount: xóa symlink, không đụng repo.
+- **Deps:** MNT-01 · **Status:** In progress (gemini) · **Objective:** Render compose với mount mới → impact analysis (runtime + nginx recreate, sites bị gián đoạn) → recreate có health check → tạo symlink trong site → rollback nếu fail. Gỡ mount: xóa symlink, không đụng repo.
 - **Tests:** kịch bản "source mount bị mất" (xóa repo trên host → site báo lỗi rõ, không crash stack); mount 1 repo vào 2 site.
 
 ### MNT-03 · Mounts tab UI — S
-- **Deps:** MNT-02 · **Objective:** Tab Mounts của site + trang quản lý repo dùng chung.
+- **Deps:** MNT-02 · **Status:** In progress (gemini) · **Objective:** Tab Mounts của site + trang quản lý repo dùng chung.
 
 ### TLS-01 · Local CA & cert issuance — M
 - **Feature:** F05 · **Deps:** SPK-06, REL-02 · **Objective:** CA, cert per-site, renew trước hạn, lưu `state/ca` 0600.
