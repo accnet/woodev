@@ -391,9 +391,10 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 					return err
 				}
 				if err := o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-					RuntimeID: s.RuntimeID,
-					Slug:      s.Slug,
-					UID:       s.UID,
+					RuntimeID:        s.RuntimeID,
+					Slug:             s.Slug,
+					UID:              s.UID,
+					CustomINIContent: o.readSiteCustomINI(s.Slug),
 				}); err != nil {
 					return err
 				}
@@ -753,4 +754,17 @@ func probeSiteHTTP(ctx context.Context, httpPort int, domain string) error {
 		case <-time.After(150 * time.Millisecond):
 		}
 	}
+}
+
+// readSiteCustomINI reads sites/<slug>/conf/php/custom.ini if present so user overrides are validated & applied on pool render.
+func (o *Orchestrator) readSiteCustomINI(slug string) string {
+	if strings.TrimSpace(o.cfg.Paths.Root) == "" || strings.TrimSpace(slug) == "" {
+		return ""
+	}
+	p := filepath.Join(o.cfg.Paths.SiteDir(slug), "conf", "php", "custom.ini")
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }

@@ -188,9 +188,10 @@ func (o *Orchestrator) buildDisableSpec(params toggleJobParams, actor string) (j
 					}
 					sc.Logf("Restoring PHP-FPM pool %s on %s", slug, s.RuntimeID)
 					return o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-						RuntimeID: s.RuntimeID,
-						Slug:      s.Slug,
-						UID:       s.UID,
+						RuntimeID:        s.RuntimeID,
+						Slug:             s.Slug,
+						UID:              s.UID,
+						CustomINIContent: o.readSiteCustomINI(s.Slug),
 					})
 				},
 			},
@@ -275,9 +276,10 @@ func (o *Orchestrator) buildEnableSpec(params toggleJobParams, actor string) (jo
 						return err
 					}
 					if err := o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-						RuntimeID: s.RuntimeID,
-						Slug:      s.Slug,
-						UID:       s.UID,
+						RuntimeID:        s.RuntimeID,
+						Slug:             s.Slug,
+						UID:              s.UID,
+						CustomINIContent: o.readSiteCustomINI(s.Slug),
 					}); err != nil {
 						return err
 					}
