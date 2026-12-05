@@ -19,6 +19,7 @@ import (
 	"github.com/accnet/woodev/internal/events"
 	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/platform"
 	"github.com/accnet/woodev/internal/store"
 	"github.com/accnet/woodev/internal/web"
 )
@@ -276,6 +277,10 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 		PanelURL:        d.PanelURL(),
 		Workspace:       d.cfg.Paths.Root,
 	}, nil
+}
+
+func (d *Daemon) Doctor(ctx context.Context) platform.PreflightReport {
+	return platform.RunPreflight(ctx, d.cfg.Paths.Root, d.docker, docker.NewComposeRunner())
 }
 
 func (d *Daemon) ListJobs(ctx context.Context, limit int) ([]jobs.Job, error) {

@@ -16,12 +16,14 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/platform"
 )
 
 // Backend defines the application-service interface served by /api/v1 (keeps internal/api decoupled from store/docker).
 type Backend interface {
 	VersionInfo() VersionResponse
 	Status(ctx context.Context) (StatusResponse, error)
+	Doctor(ctx context.Context) platform.PreflightReport
 	ListJobs(ctx context.Context, limit int) ([]jobs.Job, error)
 	GetJob(ctx context.Context, id jobs.JobID) (*jobs.Job, error)
 	CancelJob(id jobs.JobID) error
@@ -51,6 +53,7 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 
 	mux.HandleFunc("GET /api/v1/version", s.handleVersion)
 	mux.HandleFunc("GET /api/v1/status", s.handleStatus)
+	mux.HandleFunc("GET /api/v1/doctor", s.handleDoctor)
 	mux.HandleFunc("GET /api/v1/jobs", s.handleListJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.handleGetJob)
 	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.handleCancelJob)
@@ -141,6 +144,10 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) handleDoctor(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.Backend.Doctor(r.Context()))
 }
 
 func (s *Server) handleListJobs(w http.ResponseWriter, r *http.Request) {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/platform"
 )
 
 // Client calls the WooDev daemon /api/v1 over its local Unix domain socket.
@@ -65,6 +66,15 @@ func (c *Client) Version(ctx context.Context) (*VersionResponse, error) {
 func (c *Client) Status(ctx context.Context) (*StatusResponse, error) {
 	var out StatusResponse
 	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/status", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Doctor queries GET /api/v1/doctor.
+func (c *Client) Doctor(ctx context.Context) (*platform.PreflightReport, error) {
+	var out platform.PreflightReport
+	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/doctor", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

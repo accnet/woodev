@@ -11,17 +11,22 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/platform"
 )
 
 type stubBackend struct {
 	version VersionResponse
 	status  StatusResponse
+	doctor  platform.PreflightReport
 	jobs    []jobs.Job
 }
 
 func (b *stubBackend) VersionInfo() VersionResponse { return b.version }
 func (b *stubBackend) Status(context.Context) (StatusResponse, error) {
 	return b.status, nil
+}
+func (b *stubBackend) Doctor(context.Context) platform.PreflightReport {
+	return b.doctor
 }
 func (b *stubBackend) ListJobs(context.Context, int) ([]jobs.Job, error) {
 	return b.jobs, nil

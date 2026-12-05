@@ -17,6 +17,8 @@ import (
 	"github.com/accnet/woodev/internal/api"
 	"github.com/accnet/woodev/internal/app"
 	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/docker"
+	"github.com/accnet/woodev/internal/platform"
 	webassets "github.com/accnet/woodev/web"
 	"github.com/spf13/cobra"
 )
@@ -193,7 +195,48 @@ func main() {
 	}
 	openCmd.Flags().BoolVar(&openNoBrowser, "no-browser", false, "Print the bootstrap login URL without launching a browser")
 
-	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd)
+	// woodev doctor
+	var doctorJSON bool
+	doctorCmd := &cobra.Command{
+		Use:   "doctor",
+		Short: "Run host environment preflight checks (Docker, Compose, ACL, disk, ports, SELinux, systemd)",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			paths, err := core.ResolvePaths(workspaceFlag)
+			if err != nil {
+				return err
+			}
+			rep := platform.RunPreflight(cmd.Context(), paths.Root, docker.NewClient(""), docker.NewComposeRunner())
+			if doctorJSON {
+				enc := json.NewEncoder(cmd.OutOrStdout())
+				enc.SetIndent("", "  ")
+				return enc.Encode(rep)
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "WooDev Preflight Report (%s %s, WSL%d)\n\n",
+				rep.Platform.DistroPretty, rep.Platform.Arch, rep.Platform.WSLVersion)
+			for _, c := range rep.Checks {
+				badge := "[OK]     "
+				switch c.Severity {
+				case platform.SeverityBlocker:
+					badge = "[BLOCKER]"
+				case platform.SeverityWarn:
+					badge = "[WARN]   "
+				case platform.SeverityInfo:
+					badge = "[INFO]   "
+				}
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%s %-22s %s\n", badge, c.ID, c.Summary)
+				if c.Hint != "" {
+					_, _ = fmt.Fprintf(cmd.OutOrStdout(), "          hint: %s\n", c.Hint)
+				}
+			}
+			if rep.HasBlockers {
+				return core.PreconditionError("preflight found blocking issues", "Resolve all [BLOCKER] items above and re-run `woodev doctor`.", nil)
+			}
+			return nil
+		},
+	}
+	doctorCmd.Flags().BoolVar(&doctorJSON, "json", false, "Output preflight report as JSON")
+
+	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(core.CLIExitCode(err))
