@@ -475,10 +475,10 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** DB-10 · **Status:** Done · **Objective:** Reset (backup trước, xác nhận gõ tên), dung lượng DB, connection info (trong network + từ host nếu publish), toggle publish MariaDB `127.0.0.1:<port>` (impact: recreate mariadb).
 
 ### DB-13 · Adminer on-demand — S
-- **Deps:** DB-12 · **Status:** In progress (gemini) · **Objective:** Service adminer chỉ chạy khi mở, bind 127.0.0.1, tự dừng khi idle; mở với server/db/user điền sẵn (không truyền password qua URL).
+- **Deps:** DB-12 · **Status:** Done · **Objective:** Service adminer chỉ chạy khi mở, bind 127.0.0.1, tự dừng khi idle; mở với server/db/user điền sẵn (không truyền password qua URL).
 
 ### DB-14 · Database tab UI — S
-- **Deps:** DB-11, DB-12 · **Objective:** Tab Database của site gom các action trên.
+- **Deps:** DB-11, DB-12 · **Status:** In progress (gemini) · **Objective:** Tab Database của site gom các action trên.
 
 ### RDS-01 · Redis service & per-site ACL — M
 - **Feature:** F09 · **Deps:** SPK-04, REL-02 · **Objective:** Service redis (image theo SPK-04), `aclfile` sinh ra trong thư mục mount, allocate DB index + user/password per site, apply bằng `ACL LOAD` (không restart).
