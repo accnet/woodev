@@ -422,11 +422,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright gõ `wp option get home`.
 
 ### CLI-01 · CLI site/wp/logs — S
-- **Feature:** F13 · **Deps:** SITE-08, LOG-01, TERM-01 · **Status:** In progress (gemini) · **Objective:** `woodev site list|create|enable|disable|delete`, `woodev wp <slug> -- <args>` (exec dưới UID site, TTY nếu có), `woodev logs <slug|service> [-f]`; output table/JSON.
+- **Feature:** F13 · **Deps:** SITE-08, LOG-01, TERM-01 · **Status:** Done · **Objective:** `woodev site list|create|enable|disable|delete`, `woodev wp <slug> -- <args>` (exec dưới UID site, TTY nếu có), `woodev logs <slug|service> [-f]`; output table/JSON.
 - **Tests:** integration CLI.
 
 ### REL-01 · MVP failure-scenario suite — L
-- **Deps:** E2E-01, LOG-02, TERM-02 · **Objective:** Test tự động cho kịch bản MVP: nhiều site, tạo đồng thời, restart shared service, port bị chiếm, Docker dừng đột ngột, panel tắt giữa provisioning, nginx/FPM config lỗi, permission, xóa site an toàn, recreate container không mất dữ liệu; manual: reboot WSL.
+- **Deps:** E2E-01, LOG-02, TERM-02 · **Status:** In progress (gemini) · **Objective:** Test tự động cho kịch bản MVP: nhiều site, tạo đồng thời, restart shared service, port bị chiếm, Docker dừng đột ngột, panel tắt giữa provisioning, nginx/FPM config lỗi, permission, xóa site an toàn, recreate container không mất dữ liệu; manual: reboot WSL.
 - **AC:** Tất cả pass với log làm bằng chứng; lỗi tìm thấy → task fix riêng.
 
 ### REL-02 · Release v0.1 — S
