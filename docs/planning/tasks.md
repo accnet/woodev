@@ -339,7 +339,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit block editor (không đụng dòng ngoài marker); integration curl từ container PHP tới domain.
 
 ### DB-01 · MariaDB provisioning — S
-- **Feature:** F06 · **Deps:** STK-02 · **Status:** In progress (gemini) · **Objective:** Tạo DB `wp_<slug>`, user `u_<slug>@'%'` trong network (hoặc subnet woodev), password 32 ký tự crypto/rand, grant chỉ DB đó; drop khi Undo/delete; admin credentials trong `state/` 0600.
+- **Feature:** F06 · **Deps:** STK-02 · **Status:** Done · **Objective:** Tạo DB `wp_<slug>`, user `u_<slug>@'%'` trong network (hoặc subnet woodev), password 32 ký tự crypto/rand, grant chỉ DB đó; drop khi Undo/delete; admin credentials trong `state/` 0600.
 - **AC:** Idempotent (tạo lại không lỗi nếu đã tồn tại đúng của WooDev); không drop DB không thuộc registry.
 - **Tests:** integration; user site A không truy cập được DB site B.
 
@@ -359,7 +359,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Toggle từ UI phản ánh đúng trong `wp-config.php`; Woo trang shop load.
 
 ### MAIL-01 · Mailpit — S
-- **Deps:** STK-01, RT-01 · **Objective:** Service mailpit trong stack, `sendmail_path` msmtp → mailpit, link UI Mailpit từ Services và site Overview.
+- **Deps:** STK-01, RT-01 · **Status:** In progress (gemini) · **Objective:** Service mailpit trong stack, `sendmail_path` msmtp → mailpit, link UI Mailpit từ Services và site Overview.
 - **AC:** WP gửi email reset password hiện trong Mailpit.
 
 ### SITE-04 · Create site form — M
