@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P3 — Site lifecycle (MVP)** (SITE-01 Done; đang làm SITE-02).
-- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01.
-- Tiếp theo: SITE-02 → FS-01, RT-01..03, WEB-01..02, DNS-01, DB-01, MAIL-01 → SITE-03, WP-01..02, SITE-04..10, E2E-01.
+- Phase: **P3 — Site lifecycle (MVP)** (SITE-01, SITE-02 Done; đang làm FS-01).
+- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01, SITE-02.
+- Tiếp theo: FS-01 → RT-01..03 → WEB-01..02 → DNS-01 → DB-01 → MAIL-01 → SITE-03 → WP-01..02 → SITE-04..10 → E2E-01.
 
 ## Môi trường dev đã khảo sát
 
@@ -96,3 +96,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | ONB-06 | Done (gemini): `Daemon.ReconcileOnStartup` (compose hash drift sync + AutoStart guard), user-level systemd unit `~/.config/systemd/user/woodev.service` + `woodev autostart`; reboot checklist logged in Needs human | docs/evidence/ONB-06.md |
 | 2026-12-05 | SET-01 | Done (gemini): `/settings` MVP (read-only workspace/backups & site-locked ports, restart impact confirmation modal, diagnostics copy, toast surface fix); Playwright Light/Dark PASS — **Phase P2 Done (11/11)** | docs/evidence/SET-01.md |
 | 2026-12-05 | SITE-01 | Done (gemini): `docs/contracts/site.md`, `site.Site` aggregate, slug/domain/kind validators, transactional SQLite allocator (20 concurrent allocs unique, 5-way race 1 ok / 4 conflict) | docs/evidence/SITE-01.md |
+| 2026-12-05 | SITE-02 | Done (gemini): `site.CanTransition`, `site.ComputeStatusView` (separated `Lifecycle` vs `SiteHealth` vs `DependencyWarning`), canonical `site.Step*` constants, updated `docs/contracts/lifecycle.md` | docs/evidence/SITE-02.md |

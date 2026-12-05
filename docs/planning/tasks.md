@@ -301,11 +301,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit validation; concurrent allocation test.
 
 ### SITE-02 · Site lifecycle contract [contract] — S
-- **Deps:** SITE-01, DOC-04 · **Status:** In progress (gemini) · **Objective:** Định nghĩa state machine `provisioning → ready ⇄ disabled`, `failed`, `deleting`; health hiển thị tách: `site status` vs `shared service status`; danh sách step create/enable/disable/delete với Undo.
+- **Deps:** SITE-01, DOC-04 · **Status:** Done · **Objective:** Định nghĩa state machine `provisioning → ready ⇄ disabled`, `failed`, `deleting`; health hiển thị tách: `site status` vs `shared service status`; danh sách step create/enable/disable/delete với Undo.
 - **AC:** `contracts/lifecycle.md` cập nhật; UI tasks và orchestration tasks dùng chung enum.
 
 ### FS-01 · Site directory & permissions — M
-- **Feature:** F07 · **Deps:** SITE-01, SPK-01 · **Objective:** Tạo `sites/<slug>/{public,logs,tmp,conf/{nginx,php}}`, áp ACL theo ADR-004 (hoặc shared-uid), user override files (`conf/nginx/custom.conf`, `conf/php/custom.ini`) không bao giờ bị ghi đè; `fix-permissions` idempotent.
+- **Feature:** F07 · **Deps:** SITE-01, SPK-01 · **Status:** In progress (gemini) · **Objective:** Tạo `sites/<slug>/{public,logs,tmp,conf/{nginx,php}}`, áp ACL theo ADR-004 (hoặc shared-uid), user override files (`conf/nginx/custom.conf`, `conf/php/custom.ini`) không bao giờ bị ghi đè; `fix-permissions` idempotent.
 - **AC:** Sau WP install, host user sửa được mọi file; site A UID không ghi được site B.
 - **Tests:** integration với FPM container thật (kịch bản SPK-01 thành test tự động).
 - **Failure handling:** thư mục đã tồn tại không thuộc WooDev → từ chối, không ghi đè.
