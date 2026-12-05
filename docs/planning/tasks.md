@@ -350,12 +350,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration matrix kill-at-step; concurrency test.
 
 ### WP-01 · WordPress install — M
-- **Feature:** F08 · **Deps:** SITE-03 · **Status:** In progress (gemini) · **Objective:** Step: core download (cache zip trong `cache/wp/<version>` để offline/nhanh), `wp config create` (DB, salts, `WP_ENVIRONMENT_TYPE=local`, `WP_HOME/SITEURL` có port), `wp core install` (admin user + password sinh ngẫu nhiên hiển thị 1 lần + lưu secret), chạy dưới UID site qua exec; chọn version.
+- **Feature:** F08 · **Deps:** SITE-03 · **Status:** Done · **Objective:** Step: core download (cache zip trong `cache/wp/<version>` để offline/nhanh), `wp config create` (DB, salts, `WP_ENVIRONMENT_TYPE=local`, `WP_HOME/SITEURL` có port), `wp core install` (admin user + password sinh ngẫu nhiên hiển thị 1 lần + lưu secret), chạy dưới UID site qua exec; chọn version.
 - **AC:** Login admin thành công; email gửi qua Mailpit (MAIL-01).
 - **Failure handling:** mất mạng khi tải → dùng cache nếu có, nếu không fail rõ ràng + rollback.
 
 ### WP-02 · WooCommerce & WP constants — S
-- **Deps:** WP-01 · **Objective:** Option cài WooCommerce (`wp plugin install woocommerce --activate`, bỏ qua onboarding wizard), quản lý `WP_DEBUG`, `WP_DEBUG_LOG` (→ `sites/<slug>/logs/debug.log`), `WP_DEBUG_DISPLAY`, `WP_ENVIRONMENT_TYPE` qua `wp config set` (không sửa file bằng regex).
+- **Deps:** WP-01 · **Status:** In progress (gemini) · **Objective:** Option cài WooCommerce (`wp plugin install woocommerce --activate`, bỏ qua onboarding wizard), quản lý `WP_DEBUG`, `WP_DEBUG_LOG` (→ `sites/<slug>/logs/debug.log`), `WP_DEBUG_DISPLAY`, `WP_ENVIRONMENT_TYPE` qua `wp config set` (không sửa file bằng regex).
 - **AC:** Toggle từ UI phản ánh đúng trong `wp-config.php`; Woo trang shop load.
 
 ### MAIL-01 · Mailpit — S
