@@ -450,11 +450,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** golden + integration `php -i` trong pool.
 
 ### RT-13 · Runtimes page & site PHP tab — M
-- **Deps:** RT-11, RT-12 · **Status:** In progress (gemini) · **Objective:** UI Runtimes (bảng runtime, sites dùng, status, actions) + tab PHP của site.
+- **Deps:** RT-11, RT-12 · **Status:** Done · **Objective:** UI Runtimes (bảng runtime, sites dùng, status, actions) + tab PHP của site.
 - **Tests:** Playwright.
 
 ### RT-14 · Pool logging & slowlog — S
-- **Deps:** RT-12 · **Objective:** `slowlog`, `request_slowlog_timeout` tùy chọn, error log per pool → LOG sources.
+- **Deps:** RT-12 · **Status:** In progress (gemini) · **Objective:** `slowlog`, `request_slowlog_timeout` tùy chọn, error log per pool → LOG sources.
 
 ### CLI-02 · `woodev php` — S
 - **Deps:** RT-11 · **Objective:** `woodev php list|install|remove`, `woodev php set <slug> <version>`, `woodev php <slug> -- <args>`.
