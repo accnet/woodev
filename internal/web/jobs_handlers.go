@@ -279,11 +279,13 @@ func jobToProgressProps(j *jobs.Job) components.JobProgressProps {
 	steps := make([]components.JobStepDisplay, 0, len(j.Steps))
 	for _, st := range j.Steps {
 		steps = append(steps, components.JobStepDisplay{
-			Name:       st.Name,
-			Status:     string(st.Status),
-			Duration:   formatStepDuration(st.StartedAt, st.FinishedAt),
-			OutputTail: tailLines(st.Output, 6),
-			ErrorMsg:   st.ErrorMessage,
+			Name:         st.Name,
+			Status:       string(st.Status),
+			Duration:     formatStepDuration(st.StartedAt, st.FinishedAt),
+			StartedAtISO: st.StartedAt,
+			IsRunning:    st.Status == jobs.StepRunning,
+			OutputTail:   tailLines(st.Output, 12),
+			ErrorMsg:     st.ErrorMessage,
 		})
 	}
 	canCancel := j.Status == jobs.StatusQueued || j.Status == jobs.StatusRunning

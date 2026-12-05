@@ -325,6 +325,9 @@ func (m *Manager) Install(ctx context.Context, phpVersion, actor string) (jobs.J
 				Do: func(ctx context.Context, sc *jobs.StepContext) error {
 					art, built, err := EnsureImage(ctx, m.cfg.Docker, phpVersion, func(line string) {
 						sc.Logf("%s", line)
+						if p, label, ok := ParseDockerBuildProgress(line); ok {
+							sc.SetProgress(p, label)
+						}
 					})
 					if err != nil {
 						return err

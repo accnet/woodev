@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -21,7 +22,33 @@ import (
 //go:embed templates/*
 var templatesFS embed.FS
 
-var phpVersionRe = regexp.MustCompile(`^8\.[1-4]$`)
+var (
+	phpVersionRe       = regexp.MustCompile(`^8\.[1-4]$`)
+	dockerBuildStepRe  = regexp.MustCompile(`(?i)(?:^Step\s+(\d+)\/(\d+)\s*:|\[\s*(\d+)\/(\d+)\s*\])`)
+)
+
+// ParseDockerBuildProgress extracts an approximate 0..95% intra-step progress value from
+// classic Docker Engine ("Step 3/12 : ...") or BuildKit ("#4 [3/12] ...") build output lines.
+func ParseDockerBuildProgress(line string) (int, string, bool) {
+	m := dockerBuildStepRe.FindStringSubmatch(strings.TrimSpace(line))
+	if len(m) == 0 {
+		return 0, "", false
+	}
+	curStr, totStr := m[1], m[2]
+	if curStr == "" {
+		curStr, totStr = m[3], m[4]
+	}
+	cur, err1 := strconv.Atoi(curStr)
+	tot, err2 := strconv.Atoi(totStr)
+	if err1 != nil || err2 != nil || tot <= 0 || cur < 0 {
+		return 0, "", false
+	}
+	p := (cur * 95) / tot
+	if p > 95 {
+		p = 95
+	}
+	return p, fmt.Sprintf("Step %d/%d", cur, tot), true
+}
 
 // BuildArtifact holds the deterministic Docker build context tar, content hash, and tagged image reference.
 type BuildArtifact struct {
@@ -182,6 +209,9 @@ func SubmitBuildJob(ctx context.Context, eng docker.Engine, jobEng *jobs.Engine,
 				Do: func(ctx context.Context, sc *jobs.StepContext) error {
 					_, built, err := EnsureImage(ctx, eng, phpVersion, func(line string) {
 						sc.Logf("%s", line)
+						if p, label, ok := ParseDockerBuildProgress(line); ok {
+							sc.SetProgress(p, label)
+						}
 					})
 					if err != nil {
 						return err

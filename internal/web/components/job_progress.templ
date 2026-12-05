@@ -3,11 +3,13 @@ package components
 import "fmt"
 
 type JobStepDisplay struct {
-	Name       string
-	Status     string // pending | running | done | failed | rolled_back | skipped
-	Duration   string
-	OutputTail string
-	ErrorMsg   string
+	Name         string
+	Status       string // pending | running | done | failed | rolled_back | skipped
+	Duration     string
+	StartedAtISO string
+	IsRunning    bool
+	OutputTail   string
+	ErrorMsg     string
 }
 
 type JobProgressProps struct {
@@ -39,7 +41,6 @@ type JobSummaryItem struct {
 
 templ JobProgress(p JobProgressProps) {
 	<div
-		id={ "job-progress-" + p.JobID }
 		data-job-progress-id={ p.JobID }
 		data-job-status={ p.Status }
 		data-job-percent={ fmt.Sprintf("%d", p.Percent) }
@@ -61,16 +62,16 @@ templ JobProgress(p JobProgressProps) {
 			</div>
 			<div class="flex items-center gap-2 shrink-0">
 				if p.CanCancel && p.CancelURL != "" {
-					@Button(ButtonProps{Label: "Cancel", Variant: "secondary", Size: "sm", HxPost: p.CancelURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+					@Button(ButtonProps{Label: "Cancel", Variant: "secondary", Size: "sm", HxPost: p.CancelURL, HxTarget: "closest [data-job-progress-id]", HxSwap: "outerHTML"})
 				}
 				if p.CanResume && p.ResumeURL != "" {
-					@Button(ButtonProps{Label: "Resume", Variant: "secondary", Size: "sm", Icon: "play", HxPost: p.ResumeURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+					@Button(ButtonProps{Label: "Resume", Variant: "secondary", Size: "sm", Icon: "play", HxPost: p.ResumeURL, HxTarget: "closest [data-job-progress-id]", HxSwap: "outerHTML"})
 				}
 				if p.CanRollback && p.RollbackURL != "" {
-					@Button(ButtonProps{Label: "Rollback", Variant: "secondary", Size: "sm", HxPost: p.RollbackURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+					@Button(ButtonProps{Label: "Rollback", Variant: "secondary", Size: "sm", HxPost: p.RollbackURL, HxTarget: "closest [data-job-progress-id]", HxSwap: "outerHTML"})
 				}
 				if p.CanRetry && p.RetryURL != "" {
-					@Button(ButtonProps{ID: "retry-job-" + p.JobID, Label: "Retry", Variant: "primary", Size: "sm", Icon: "rotate-cw", HxPost: p.RetryURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+					@Button(ButtonProps{ID: "retry-job-" + p.JobID, Label: "Retry", Variant: "primary", Size: "sm", Icon: "rotate-cw", HxPost: p.RetryURL, HxTarget: "closest [data-job-progress-id]", HxSwap: "outerHTML"})
 				}
 			</div>
 		</div>
@@ -78,22 +79,28 @@ templ JobProgress(p JobProgressProps) {
 			@ProgressBar(p.Percent, jobTone(p.Status), p.Status == "queued")
 		</div>
 		<ul class="divide-y divide-[var(--border-default)] px-4 pb-3">
-			for _, st := range p.Steps {
+			for idx, st := range p.Steps {
 				<li class="py-2 text-[12.5px]">
 					<div class="flex items-center justify-between gap-2">
 						<div class="flex items-center gap-2">
 							@stepIcon(st.Status)
 							<span class="font-medium text-[var(--text-primary)]">{ st.Name }</span>
 						</div>
-						if st.Duration != "" {
-							<span class="font-mono text-[11.5px] text-[var(--text-muted)]">{ st.Duration }</span>
+						if st.Duration != "" || st.IsRunning {
+							<span
+								class="font-mono text-[11.5px] text-[var(--text-muted)] tabular-nums"
+								if st.IsRunning && st.StartedAtISO != "" {
+									data-step-running="true"
+									data-step-started-at={ st.StartedAtISO }
+								}
+							>{ st.Duration }</span>
 						}
 					</div>
 					if st.ErrorMsg != "" {
 						<div class="mt-1 ml-6 text-[12px] font-mono text-[var(--status-err-fg)]">{ st.ErrorMsg }</div>
 					}
 					if st.OutputTail != "" {
-						<pre class="mt-1 ml-6 p-2 rounded bg-[var(--bg-subtle)] text-[11.5px] font-mono text-[var(--text-secondary)] overflow-x-auto max-h-28">{ st.OutputTail }</pre>
+						<pre data-step-output={ fmt.Sprintf("%d", idx) } class="mt-1 ml-6 p-2 rounded bg-[var(--bg-subtle)] text-[11.5px] font-mono text-[var(--text-secondary)] overflow-auto max-h-36 whitespace-pre-wrap">{ st.OutputTail }</pre>
 					}
 				</li>
 			}

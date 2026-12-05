@@ -804,6 +804,9 @@ func (d *Daemon) StartInitJob(ctx context.Context, req web.OnboardingInitRequest
 					phpVer := strings.TrimPrefix(rtID, "php-")
 					art, built, err := runtime.EnsureImage(ctx, d.docker, phpVer, func(line string) {
 						sc.Logf("%s", line)
+						if p, label, ok := runtime.ParseDockerBuildProgress(line); ok {
+							sc.SetProgress(p, label)
+						}
 					})
 					if err != nil {
 						return err

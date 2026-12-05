@@ -242,20 +242,86 @@
       }
     }
 
+    function formatElapsedMs(ms) {
+      if (ms < 0 || !isFinite(ms)) return "";
+      if (ms < 1000) return Math.round(ms) + "ms";
+      var secs = ms / 1000;
+      if (secs < 60) return secs.toFixed(1) + "s";
+      var mins = Math.floor(secs / 60);
+      var rem = Math.floor(secs % 60);
+      return mins + "m " + (rem < 10 ? "0" : "") + rem + "s";
+    }
+
+    function tickRunningStepTimers() {
+      var nodes = document.querySelectorAll('[data-step-running="true"][data-step-started-at]');
+      if (!nodes.length) return;
+      var now = Date.now();
+      nodes.forEach(function (span) {
+        var started = Date.parse(span.getAttribute("data-step-started-at") || "");
+        if (!isNaN(started)) {
+          span.textContent = formatElapsedMs(now - started);
+        }
+      });
+    }
+    setInterval(tickRunningStepTimers, 1000);
+
     function refreshJobWidget(jobId) {
-      if (!jobId || typeof htmx === "undefined") return;
-      var el = document.querySelector('[data-job-progress-id="' + jobId + '"]');
-      if (!el) return;
+      if (!jobId) return;
+      var selector = '[data-job-progress-id="' + jobId + '"]';
+      if (!document.querySelector(selector)) return;
       if (pendingJobRefresh[jobId]) return;
       pendingJobRefresh[jobId] = setTimeout(function () {
         delete pendingJobRefresh[jobId];
-        var target = document.getElementById("job-progress-" + jobId);
-        if (target) {
-          htmx.ajax("GET", "/jobs/" + encodeURIComponent(jobId), {
-            target: "#job-progress-" + jobId,
-            swap: "outerHTML"
-          });
-        }
+        var targets = document.querySelectorAll(selector);
+        if (!targets.length) return;
+
+        fetch("/jobs/" + encodeURIComponent(jobId), {
+          method: "GET",
+          credentials: "same-origin",
+          headers: { "HX-Request": "true" }
+        })
+          .then(function (resp) {
+            if (!resp.ok) return null;
+            return resp.text();
+          })
+          .then(function (html) {
+            if (!html) return;
+            var tpl = document.createElement("template");
+            tpl.innerHTML = html.trim();
+            var fresh = tpl.content.firstElementChild;
+            if (!fresh) return;
+
+            var liveTargets = document.querySelectorAll(selector);
+            liveTargets.forEach(function (el) {
+              if (el.outerHTML === fresh.outerHTML) return;
+
+              // Preserve per-step <pre> scroll position (auto-tail when already at bottom).
+              var scrollState = {};
+              el.querySelectorAll("pre[data-step-output]").forEach(function (pre) {
+                var key = pre.getAttribute("data-step-output");
+                var atBottom = (pre.scrollHeight - pre.scrollTop - pre.clientHeight) <= 12;
+                scrollState[key] = { top: pre.scrollTop, atBottom: atBottom };
+              });
+
+              var clone = fresh.cloneNode(true);
+              el.replaceWith(clone);
+              if (typeof htmx !== "undefined" && htmx.process) {
+                htmx.process(clone);
+              }
+
+              clone.querySelectorAll("pre[data-step-output]").forEach(function (pre) {
+                var key = pre.getAttribute("data-step-output");
+                var st = scrollState[key];
+                if (!st || st.atBottom) {
+                  pre.scrollTop = pre.scrollHeight;
+                } else {
+                  pre.scrollTop = st.top;
+                }
+              });
+            });
+            tickRunningStepTimers();
+          })
+          .catch(function () {});
       }, 60);
     }
 

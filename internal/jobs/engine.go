@@ -33,6 +33,39 @@ type queuedTask struct {
 	cancelFn  context.CancelFunc
 }
 
+type liveStepState struct {
+	seq         int
+	sc          *StepContext
+	baseWeight  int
+	stepWeight  int
+	totalWeight int
+}
+
+func (ls *liveStepState) liveProgressPct() int {
+	if ls == nil || ls.totalWeight <= 0 {
+		return 0
+	}
+	subPct, _ := ls.sc.Progress()
+	if subPct < 0 {
+		subPct = 0
+	}
+	if subPct > 100 {
+		subPct = 100
+	}
+	// Scale by 100 to avoid integer truncation for fractional step weights.
+	num := ls.baseWeight*100 + ls.stepWeight*subPct
+	den := ls.totalWeight * 100
+	p := (num * 100) / den
+	if p >= 100 {
+		// Reserve 100% for terminal StatusSucceeded so UI doesn't display 100% while still running.
+		return 99
+	}
+	if p < 0 {
+		return 0
+	}
+	return p
+}
+
 // Engine executes persisted step-based jobs using a worker pool.
 type Engine struct {
 	store  *store.Store
@@ -45,10 +78,11 @@ type Engine struct {
 	stopCtx context.Context
 	stopFn  context.CancelFunc
 
-	mu      sync.Mutex
-	active  map[JobID]context.CancelFunc
-	waiters map[JobID][]chan struct{}
-	closed  bool
+	mu        sync.Mutex
+	active    map[JobID]context.CancelFunc
+	waiters   map[JobID][]chan struct{}
+	liveSteps map[JobID]*liveStepState
+	closed    bool
 }
 
 // NewEngine creates and starts a job engine with workerCount workers (default 4).
@@ -61,15 +95,16 @@ func NewEngine(st *store.Store, bus *events.Bus, logger *slog.Logger, workerCoun
 	}
 	stopCtx, stopFn := context.WithCancel(context.Background())
 	e := &Engine{
-		store:   st,
-		bus:     bus,
-		logger:  logger,
-		locks:   locks,
-		queue:   make(chan *queuedTask, 256),
-		stopCtx: stopCtx,
-		stopFn:  stopFn,
-		active:  make(map[JobID]context.CancelFunc),
-		waiters: make(map[JobID][]chan struct{}),
+		store:     st,
+		bus:       bus,
+		logger:    logger,
+		locks:     locks,
+		queue:     make(chan *queuedTask, 256),
+		stopCtx:   stopCtx,
+		stopFn:    stopFn,
+		active:    make(map[JobID]context.CancelFunc),
+		waiters:   make(map[JobID][]chan struct{}),
+		liveSteps: make(map[JobID]*liveStepState),
 	}
 	for range workerCount {
 		e.wg.Add(1)
@@ -261,6 +296,22 @@ func (e *Engine) Get(ctx context.Context, id JobID) (*Job, error) {
 		s.Status = StepStatus(st)
 		j.Steps = append(j.Steps, s)
 	}
+
+	// Overlay live in-memory output and sub-progress for actively running steps so UI/API
+	// immediately reflects Docker builds, downloads, and long-running streams before step completion.
+	e.mu.Lock()
+	ls := e.liveSteps[id]
+	e.mu.Unlock()
+	if ls != nil && j.Status == StatusRunning {
+		if ls.seq >= 0 && ls.seq < len(j.Steps) && j.Steps[ls.seq].Status == StepRunning {
+			if liveOut := ls.sc.Output(); liveOut != "" {
+				j.Steps[ls.seq].Output = liveOut
+			}
+		}
+		if livePct := ls.liveProgressPct(); livePct > j.ProgressPct {
+			j.ProgressPct = livePct
+		}
+	}
 	return &j, nil
 }
 
@@ -289,6 +340,17 @@ func (e *Engine) List(ctx context.Context, limit int) ([]Job, error) {
 		j.Status = Status(rawStatus)
 		out = append(out, j)
 	}
+	e.mu.Lock()
+	for i := range out {
+		if out[i].Status == StatusRunning {
+			if ls := e.liveSteps[out[i].ID]; ls != nil {
+				if livePct := ls.liveProgressPct(); livePct > out[i].ProgressPct {
+					out[i].ProgressPct = livePct
+				}
+			}
+		}
+	}
+	e.mu.Unlock()
 	return out, nil
 }
 
@@ -304,6 +366,7 @@ func (e *Engine) runTask(task *queuedTask) {
 		task.cancelFn()
 		e.mu.Lock()
 		delete(e.active, task.id)
+		delete(e.liveSteps, task.id)
 		waiters := e.waiters[task.id]
 		delete(e.waiters, task.id)
 		e.mu.Unlock()
@@ -355,6 +418,11 @@ func (e *Engine) runTask(task *queuedTask) {
 		completedWeight += w
 	}
 	initialPct := pct(completedWeight, totalWeight)
+	if initialPct > 0 {
+		_, _ = e.store.Writer().ExecContext(context.Background(),
+			`UPDATE jobs SET progress_pct = ? WHERE id = ?`, initialPct, string(task.id),
+		)
+	}
 	e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, initialPct, "", "")
 
 	// If this is a recovery rollback-only task (FND-07), skip forward execution.
@@ -371,18 +439,42 @@ func (e *Engine) runTask(task *queuedTask) {
 			return
 		}
 
+		stepWeight := step.Weight
+		if stepWeight <= 0 {
+			stepWeight = 1
+		}
+
 		stepStart := time.Now().UTC().Format(time.RFC3339Nano)
 		_, _ = e.store.Writer().ExecContext(context.Background(),
 			`UPDATE job_steps SET status = ?, started_at = ? WHERE job_id = ? AND seq = ?`,
 			string(StepRunning), stepStart, string(task.id), i,
 		)
-		e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, pct(completedWeight, totalWeight), step.Name, "")
 
 		sc := &StepContext{
 			JobID:  task.id,
 			Step:   step.Name,
 			Logger: l.With(slog.String("step", step.Name)),
 		}
+		ls := &liveStepState{
+			seq:         i,
+			sc:          sc,
+			baseWeight:  completedWeight,
+			stepWeight:  stepWeight,
+			totalWeight: totalWeight,
+		}
+		sc.SetUpdateHook(func(_ int, subMsg string) {
+			stepLabel := step.Name
+			if subMsg != "" {
+				stepLabel = fmt.Sprintf("%s: %s", step.Name, subMsg)
+			}
+			e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, ls.liveProgressPct(), stepLabel, "")
+		})
+
+		e.mu.Lock()
+		e.liveSteps[task.id] = ls
+		e.mu.Unlock()
+
+		e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, pct(completedWeight, totalWeight), step.Name, "")
 
 		stepCtx := ctx
 		var stepCancel context.CancelFunc
@@ -394,6 +486,11 @@ func (e *Engine) runTask(task *queuedTask) {
 		if stepCancel != nil {
 			stepCancel()
 		}
+
+		sc.SetUpdateHook(nil)
+		e.mu.Lock()
+		delete(e.liveSteps, task.id)
+		e.mu.Unlock()
 
 		stepFinish := time.Now().UTC().Format(time.RFC3339Nano)
 		if err != nil {
@@ -407,6 +504,7 @@ func (e *Engine) runTask(task *queuedTask) {
 				`UPDATE job_steps SET status = ? WHERE job_id = ? AND seq > ?`,
 				string(StepSkipped), string(task.id), i,
 			)
+			e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, pct(completedWeight, totalWeight), step.Name, err.Error())
 			e.rollbackSteps(task, lastCompleted, l, err)
 			return
 		}
@@ -416,12 +514,15 @@ func (e *Engine) runTask(task *queuedTask) {
 			string(StepDone), sc.Output(), stepFinish, string(task.id), i,
 		)
 		lastCompleted = i
-		w := step.Weight
-		if w <= 0 {
-			w = 1
+		completedWeight += stepWeight
+		stepPct := pct(completedWeight, totalWeight)
+		if i < len(task.spec.Steps)-1 && stepPct >= 100 {
+			stepPct = 99
 		}
-		completedWeight += w
-		e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, pct(completedWeight, totalWeight), step.Name, "")
+		_, _ = e.store.Writer().ExecContext(context.Background(),
+			`UPDATE jobs SET progress_pct = ? WHERE id = ?`, stepPct, string(task.id),
+		)
+		e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, stepPct, step.Name, "")
 	}
 
 	e.finishJob(task.id, task.spec, StatusSucceeded, 100, "", "")
@@ -451,6 +552,7 @@ func (e *Engine) rollbackSteps(task *queuedTask, lastCompleted int, l *slog.Logg
 			continue
 		}
 		ranUndo++
+		e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, 0, "rolling back: "+step.Name, origErr.Error())
 		sc := &StepContext{
 			JobID:  task.id,
 			Step:   step.Name + ".undo",
@@ -463,12 +565,14 @@ func (e *Engine) rollbackSteps(task *queuedTask, lastCompleted int, l *slog.Logg
 				`UPDATE job_steps SET error_message = CASE WHEN error_message = '' THEN ? ELSE error_message || '; ' || ? END WHERE job_id = ? AND seq = ?`,
 				"undo failed: "+uerr.Error(), "undo failed: "+uerr.Error(), string(task.id), i,
 			)
+			e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, 0, "rollback failed: "+step.Name, uerr.Error())
 			continue
 		}
 		_, _ = e.store.Writer().ExecContext(context.Background(),
 			`UPDATE job_steps SET status = ? WHERE job_id = ? AND seq = ?`,
 			string(StepRolledBack), string(task.id), i,
 		)
+		e.publish(task.id, task.spec.Type, task.spec.TargetID, StatusRunning, 0, "rolled back: "+step.Name, "")
 	}
 
 	if len(rollbackErrs) > 0 {

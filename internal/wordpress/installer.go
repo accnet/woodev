@@ -168,7 +168,17 @@ func (in *Installer) EnsureCoreZip(ctx context.Context, rawVersion string, logFn
 		}
 	}()
 
-	if _, err := io.Copy(tmpFile, resp.Body); err != nil {
+	if err := copyWithProgress(tmpFile, resp.Body, resp.ContentLength, func(written, total int64) {
+		if logFn == nil {
+			return
+		}
+		if total > 0 {
+			pct := (written * 100) / total
+			logFn(fmt.Sprintf("Downloading WordPress %s: %.1f / %.1f MiB (%d%%)", ver, float64(written)/(1024*1024), float64(total)/(1024*1024), pct))
+		} else {
+			logFn(fmt.Sprintf("Downloading WordPress %s: %.1f MiB downloaded", ver, float64(written)/(1024*1024)))
+		}
+	}); err != nil {
 		_ = tmpFile.Close()
 		return "", core.ExternalError("wordpress", fmt.Sprintf("interrupted while downloading WordPress %s", ver), "Retry when network connection is stable.", err)
 	}
@@ -462,4 +472,47 @@ func wpEnv(slug string) []string {
 
 func escapeSingleQuote(s string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `'`, `\'`)
+}
+
+func copyWithProgress(dst io.Writer, src io.Reader, total int64, onProgress func(written, total int64)) error {
+	buf := make([]byte, 32*1024)
+	var written int64
+	lastEmit := time.Now()
+	lastPct := int64(-1)
+	for {
+		nr, rerr := src.Read(buf)
+		if nr > 0 {
+			nw, werr := dst.Write(buf[:nr])
+			if nw > 0 {
+				written += int64(nw)
+			}
+			if werr != nil {
+				return werr
+			}
+			if nr != nw {
+				return io.ErrShortWrite
+			}
+			if onProgress != nil {
+				now := time.Now()
+				shouldEmit := now.Sub(lastEmit) >= 500*time.Millisecond
+				if total > 0 {
+					pct := (written * 100) / total
+					if pct >= lastPct+10 || pct == 100 {
+						shouldEmit = true
+						lastPct = pct
+					}
+				}
+				if shouldEmit {
+					lastEmit = now
+					onProgress(written, total)
+				}
+			}
+		}
+		if rerr != nil {
+			if errors.Is(rerr, io.EOF) {
+				return nil
+			}
+			return rerr
+		}
+	}
 }

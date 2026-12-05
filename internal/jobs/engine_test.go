@@ -221,3 +221,108 @@ func TestJobCancelAndStepTimeout(t *testing.T) {
 		t.Fatalf("cancelled job status = %s, want rolled_back", jc.Status)
 	}
 }
+
+func TestLiveStepOutputSubProgressAndRollbackSSE(t *testing.T) {
+	eng, bus, _ := newTestEngine(t)
+
+	evCh, unsub := bus.Subscribe(events.TopicJobs)
+	defer unsub()
+
+	stepReady := make(chan struct{})
+	releaseStep := make(chan struct{})
+
+	id, err := eng.Submit(context.Background(), Spec{
+		Type: "demo.live", TargetID: "site-a",
+		Steps: []Step{
+			{
+				Name: "build_image", Weight: 50,
+				Do: func(ctx context.Context, sc *StepContext) error {
+					sc.Logf("Step 1/4 : FROM php:8.3-fpm")
+					sc.SetProgress(50, "Step 2/4")
+					close(stepReady)
+					<-releaseStep
+					sc.Logf("Step 4/4 : DONE")
+					return nil
+				},
+				Undo: func(ctx context.Context, sc *StepContext) error {
+					return nil
+				},
+			},
+			{
+				Name: "verify", Weight: 50,
+				Do: func(ctx context.Context, sc *StepContext) error {
+					return errors.New("intentional verify failure")
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Submit: %v", err)
+	}
+
+	<-stepReady
+
+	// While step 0 is STILL running, Engine.Get and Engine.List must expose live output & interpolated progress (~25%).
+	mid, err := eng.Get(context.Background(), id)
+	if err != nil {
+		t.Fatalf("Get mid-run: %v", err)
+	}
+	if mid.ProgressPct < 20 || mid.ProgressPct > 30 {
+		t.Errorf("mid-run ProgressPct = %d, want ~25", mid.ProgressPct)
+	}
+	if !strings.Contains(mid.Steps[0].Output, "Step 1/4 : FROM php:8.3-fpm") {
+		t.Errorf("expected live step output before completion, got %q", mid.Steps[0].Output)
+	}
+
+	list, err := eng.List(context.Background(), 10)
+	if err != nil || len(list) == 0 {
+		t.Fatalf("List mid-run: %v (len=%d)", err, len(list))
+	}
+	if list[0].ProgressPct < 20 {
+		t.Errorf("List mid-run ProgressPct = %d, want >=20", list[0].ProgressPct)
+	}
+
+	close(releaseStep)
+
+	final, err := eng.Wait(context.Background(), id)
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if final.Status != StatusRolledBack {
+		t.Fatalf("final status = %s, want rolled_back", final.Status)
+	}
+
+	// Verify SSE events included intra-step progress AND rollback step notifications.
+	var sawSubPct, sawRollingBack, sawRolledBack bool
+	deadline := time.After(500 * time.Millisecond)
+drain:
+	for {
+		select {
+		case ev := <-evCh:
+			p, ok := ev.Payload.(events.JobUpdatedPayload)
+			if !ok || p.JobID != string(id) {
+				continue
+			}
+			if p.ProgressPct >= 20 && p.ProgressPct < 50 {
+				sawSubPct = true
+			}
+			if strings.HasPrefix(p.CurrentStep, "rolling back:") {
+				sawRollingBack = true
+			}
+			if strings.HasPrefix(p.CurrentStep, "rolled back:") {
+				sawRolledBack = true
+			}
+			if p.Status == string(StatusRolledBack) {
+				break drain
+			}
+		case <-deadline:
+			break drain
+		}
+	}
+	if !sawSubPct {
+		t.Errorf("did not receive intra-step sub-progress SSE event")
+	}
+	if !sawRollingBack || !sawRolledBack {
+		t.Errorf("expected rollback SSE events (rollingBack=%v rolledBack=%v)", sawRollingBack, sawRolledBack)
+	}
+}

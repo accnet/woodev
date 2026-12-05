@@ -54,33 +54,105 @@ type LockRequest struct {
 	Mode LockMode `json:"mode"` // "r" or "w"
 }
 
-// StepContext provides bounded output logging and structured slog to a step's Do/Undo functions.
+// StepContext provides bounded output logging, intra-step progress reporting, and structured slog
+// to a step's Do/Undo functions.
 type StepContext struct {
 	JobID  JobID
 	Step   string
 	Logger *slog.Logger
 
-	mu        sync.Mutex
-	buf       strings.Builder
-	truncated bool
+	mu            sync.Mutex
+	buf           strings.Builder
+	truncated     bool
+	subPct        int
+	subMsg        string
+	onUpdate      func(subPct int, subMsg string)
+	lastLogNotify time.Time
+	lastPctNotify time.Time
+	lastNotifiedP int
 }
 
-// Logf appends a line to the step's persisted output (capped at 64 KiB).
+const liveNotifyThrottle = 250 * time.Millisecond
+
+// SetUpdateHook attaches a throttled live-update callback used by Engine to stream intra-step progress & logs.
+func (sc *StepContext) SetUpdateHook(fn func(subPct int, subMsg string)) {
+	sc.mu.Lock()
+	sc.onUpdate = fn
+	sc.mu.Unlock()
+}
+
+// SetProgress records intra-step progress (0..100) and an optional status message, notifying live listeners.
+func (sc *StepContext) SetProgress(pct int, msg string) {
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	msg = strings.TrimSpace(msg)
+
+	sc.mu.Lock()
+	changedPct := pct != sc.subPct
+	sc.subPct = pct
+	if msg != "" {
+		sc.subMsg = msg
+	}
+	fn := sc.onUpdate
+	subPct := sc.subPct
+	subMsg := sc.subMsg
+	now := time.Now()
+	delta := pct - sc.lastNotifiedP
+	if delta < 0 {
+		delta = -delta
+	}
+	shouldNotify := fn != nil && (pct == 100 || sc.lastPctNotify.IsZero() || (changedPct && (delta >= 5 || now.Sub(sc.lastPctNotify) >= liveNotifyThrottle)))
+	if shouldNotify {
+		sc.lastPctNotify = now
+		sc.lastNotifiedP = pct
+	}
+	sc.mu.Unlock()
+
+	if shouldNotify {
+		fn(subPct, subMsg)
+	}
+}
+
+// Progress returns the current intra-step percentage (0..100) and message.
+func (sc *StepContext) Progress() (int, string) {
+	sc.mu.Lock()
+	defer sc.mu.Unlock()
+	return sc.subPct, sc.subMsg
+}
+
+// Logf appends a line to the step's persisted output (capped at 64 KiB) and notifies live listeners (throttled).
 func (sc *StepContext) Logf(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
 	if !strings.HasSuffix(line, "\n") {
 		line += "\n"
 	}
 	sc.mu.Lock()
-	defer sc.mu.Unlock()
 	if sc.buf.Len()+len(line) > maxStepOutputBytes {
 		if !sc.truncated {
 			sc.buf.WriteString("\n[output truncated at 64 KiB]\n")
 			sc.truncated = true
 		}
+		sc.mu.Unlock()
 		return
 	}
 	sc.buf.WriteString(line)
+	fn := sc.onUpdate
+	subPct := sc.subPct
+	subMsg := sc.subMsg
+	now := time.Now()
+	shouldNotify := fn != nil && (sc.lastLogNotify.IsZero() || now.Sub(sc.lastLogNotify) >= liveNotifyThrottle)
+	if shouldNotify {
+		sc.lastLogNotify = now
+	}
+	sc.mu.Unlock()
+
+	if shouldNotify {
+		fn(subPct, subMsg)
+	}
 }
 
 // Output returns the accumulated step output.
