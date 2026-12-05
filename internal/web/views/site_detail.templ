@@ -3,6 +3,7 @@ package views
 import (
 	"fmt"
 
+	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
@@ -31,6 +32,7 @@ type SiteDetailPageProps struct {
 	PHPSettings       runtime.PoolSettings
 	PHPSettingsSaved  string
 	PHPSettingsErr    string
+	DBInfo            database.SiteDBInfo
 	LogSources        []logs.Source
 	Busy              bool
 }
@@ -628,18 +630,211 @@ templ siteTabPHP(p SiteDetailPageProps) {
 }
 
 templ siteTabDatabase(p SiteDetailPageProps) {
-	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4">
-		<div class="flex items-center justify-between">
-			<div>
-				<h2 class="text-[15px] font-semibold">Database ({ p.Site.DBName })</h2>
-				<p class="text-[12.5px] text-[var(--text-secondary)]">Dedicated MariaDB user <code class="font-mono">{ p.Site.DBUser }</code> on host <code class="font-mono">mariadb</code>.</p>
+	<div class="space-y-5" data-site-db-tab="true">
+		<!-- Summary, Connection Info & Quick Actions -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<h2 class="text-[14px] font-semibold">MariaDB Database — <span class="font-mono">{ p.Site.DBName }</span></h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Isolated per-site database with dedicated user <code class="font-mono">{ p.Site.DBUser }</code>.</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						id="open-adminer-btn"
+						hx-post={ "/sites/" + p.Site.Slug + "/db/adminer" }
+						hx-target="#site-db-adminer-status"
+						hx-swap="innerHTML"
+						class="h-8 px-3 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] whitespace-nowrap"
+					>
+						Open Adminer
+					</button>
+					<a
+						href={ templ.SafeURL("/sites/" + p.Site.Slug + "/db/export") }
+						class="h-8 px-3 inline-flex items-center rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] whitespace-nowrap"
+					>
+						Download .sql.gz
+					</a>
+					<button
+						type="button"
+						id="save-db-snapshot-btn"
+						hx-post={ "/sites/" + p.Site.Slug + "/db/export" }
+						hx-target="#site-detail-active-job"
+						hx-swap="innerHTML"
+						class="h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] whitespace-nowrap"
+					>
+						Save to Backups
+					</button>
+				</div>
 			</div>
-			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Tools in v1.0"})
+
+			<div class="p-4 space-y-4">
+				<div id="site-db-adminer-status"></div>
+
+				<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Tables</div>
+						<div class="text-[18px] font-semibold font-mono mt-0.5">{ fmt.Sprintf("%d", p.DBInfo.Stats.TableCount) }</div>
+					</div>
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Size</div>
+						<div class="text-[18px] font-semibold font-mono mt-0.5">{ nonEmptyOr(p.DBInfo.Stats.HumanSize, "0 B") }</div>
+					</div>
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Docker Network</div>
+						<div class="text-[13px] font-mono mt-1 text-[var(--text-primary)]">mariadb:3306</div>
+					</div>
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Host Access</div>
+						if p.DBInfo.HostPublished && p.DBInfo.HostPort > 0 {
+							<div class="text-[13px] font-mono mt-1 text-[var(--status-ok-fg)]">{ fmt.Sprintf("127.0.0.1:%d", p.DBInfo.HostPort) }</div>
+						} else {
+							<div class="text-[12.5px] mt-1 text-[var(--text-muted)]">Internal only</div>
+						}
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+			<!-- Import SQL -->
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
+					<h2 class="text-[14px] font-semibold">Import SQL (.sql / .sql.gz)</h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Auto-backups current DB and stages into a temporary DB first so broken dumps never corrupt data.</p>
+				</div>
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/db/import" }
+					hx-encoding="multipart/form-data"
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="p-4 space-y-3.5"
+				>
+					<div class="space-y-1">
+						<label for="db-import-file" class="block text-[12px] font-medium text-[var(--text-secondary)]">Upload SQL File (.sql or .sql.gz)</label>
+						<input id="db-import-file" type="file" name="sql_file" accept=".sql,.gz,.sql.gz" class="block w-full text-[12.5px] file:mr-3 file:h-8 file:px-3 file:rounded file:border file:border-[var(--border-default)] file:bg-[var(--bg-subtle)] file:text-[var(--text-primary)] file:text-[12px]"/>
+					</div>
+					if len(p.DBInfo.Exports) > 0 {
+						<div class="space-y-1">
+							<label for="db-import-existing" class="block text-[12px] font-medium text-[var(--text-secondary)]">Or select a saved backup dump</label>
+							<select id="db-import-existing" name="existing_file" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12px]">
+								<option value="">-- Upload a new file above --</option>
+								for _, ex := range p.DBInfo.Exports {
+									<option value={ ex.FileName }>{ ex.FileName } ({ database.FormatBytes(ex.SizeBytes) })</option>
+								}
+							</select>
+						</div>
+					}
+					<div class="space-y-1">
+						<label for="db-import-old-domain" class="block text-[12px] font-medium text-[var(--text-secondary)]">Optional: Search-Replace Old Domain after Import</label>
+						<input id="db-import-old-domain" type="text" name="old_domain" placeholder="e.g. production-shop.com" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+					</div>
+					<div class="pt-1 flex justify-end">
+						<button
+							type="submit"
+							id="import-sql-submit-btn"
+							disabled?={ p.Busy }
+							class="h-8 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+						>
+							Import SQL Safely
+						</button>
+					</div>
+				</form>
+			</section>
+
+			<!-- Host Port Publish + Reset DB -->
+			<div class="space-y-5">
+				<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+					<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-between">
+						<h2 class="text-[14px] font-semibold">Host MariaDB Access</h2>
+						<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]">Shared Service</span>
+					</div>
+					<form
+						hx-post="/stack/mariadb-publish"
+						hx-target="#site-detail-active-job"
+						hx-swap="innerHTML"
+						class="p-4 space-y-3"
+					>
+						<p class="text-[12px] text-[var(--text-muted)]">
+							Optionally bind shared MariaDB to <code class="font-mono">127.0.0.1</code> to connect desktop SQL clients (TablePlus, DBeaver). Changing this briefly recreates the MariaDB container while preserving all data.
+						</p>
+						<div class="flex flex-wrap items-center gap-3">
+							<label class="flex items-center gap-2 text-[12.5px] cursor-pointer">
+								<input type="checkbox" name="enable" value="1" checked?={ p.DBInfo.HostPublished } class="h-4 w-4 accent-[var(--accent)]"/>
+								<span>Publish on 127.0.0.1:</span>
+							</label>
+							<input
+								type="number"
+								name="port"
+								min="1024"
+								max="65535"
+								value={ fmt.Sprintf("%d", defaultPortInt(p.DBInfo.HostPort, 13306)) }
+								class="w-24 h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"
+							/>
+							<button
+								type="submit"
+								id="apply-mariadb-port-btn"
+								class="h-8 px-3 rounded-md text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+							>
+								Apply
+							</button>
+						</div>
+					</form>
+				</section>
+
+				<!-- Danger Zone: Reset DB -->
+				<section class="rounded-md border border-[var(--status-err-fg)]/35 bg-[var(--bg-surface)] overflow-hidden">
+					<div class="px-4 py-2.5 border-b border-[var(--status-err-fg)]/25 bg-[var(--status-err-bg)]/50">
+						<h2 class="text-[13.5px] font-semibold text-[var(--status-err-fg)]">Reset Database</h2>
+					</div>
+					<form
+						hx-post={ "/sites/" + p.Site.Slug + "/db/reset" }
+						hx-target="#site-detail-active-job"
+						hx-swap="innerHTML"
+						class="p-4 space-y-3"
+					>
+						<p class="text-[12.5px] text-[var(--text-secondary)]">
+							Drops all tables in <code class="font-mono">{ p.Site.DBName }</code> after automatically saving a pre-reset <code class="font-mono">.sql.gz</code> safety backup. Type <code class="font-mono font-semibold text-[var(--text-primary)]">{ p.Site.Slug }</code> to confirm:
+						</p>
+						<div class="flex flex-wrap items-center gap-2">
+							<input
+								type="text"
+								name="confirm_slug"
+								placeholder={ p.Site.Slug }
+								data-confirm-expected={ p.Site.Slug }
+								data-confirm-btn="reset-db-submit-btn"
+								autocomplete="off"
+								class="flex-1 min-w-[160px] h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"
+							/>
+							<button
+								type="submit"
+								id="reset-db-submit-btn"
+								disabled
+								aria-disabled="true"
+								class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--status-err-fg)] text-white disabled:opacity-40 whitespace-nowrap"
+							>
+								Reset Database
+							</button>
+						</div>
+					</form>
+				</section>
+			</div>
 		</div>
-		<p class="text-[13px] text-[var(--text-muted)]">
-			Interactive SQL import/export, database reset, and Adminer quick-launch are available in v1.0 (Phase P6). Pre-delete SQL export is already available in Delete Website.
-		</p>
 	</div>
+}
+
+func nonEmptyOr(v, fallback string) string {
+	if v == "" {
+		return fallback
+	}
+	return v
+}
+
+func defaultPortInt(v, fallback int) int {
+	if v > 0 {
+		return v
+	}
+	return fallback
 }
 
 templ siteTabMounts() {

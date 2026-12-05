@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
@@ -107,6 +108,19 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		}
 	}
 
+	dbInfo := database.SiteDBInfo{
+		DBName:       st.DBName,
+		DBUser:       st.DBUser,
+		InternalHost: "mariadb",
+		InternalPort: 3306,
+		Stats:        database.DBStats{DBName: st.DBName, HumanSize: "0 B"},
+	}
+	if s.Database != nil && normalizeSiteTab(tab) == "database" {
+		if info, dErr := s.Database.GetSiteDBInfo(ctx, st.Slug); dErr == nil {
+			dbInfo = info
+		}
+	}
+
 	siteDir := filepath.Join(wsRoot, "sites", st.Slug)
 	return views.SiteDetailPageProps{
 		Shell: components.ShellProps{
@@ -138,6 +152,7 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		WPConfigErr:       wpCfgErr,
 		InstalledRuntimes: installedRuntimes,
 		PHPSettings:       phpSettings,
+		DBInfo:            dbInfo,
 		LogSources:        logSources,
 		Busy:              st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
 	}, nil
