@@ -299,9 +299,166 @@
     });
   }
 
+  // 8. Shared LogViewer SSE Controller (LOG-02)
+  var activeLogStreams = new Map();
+
+  function cleanupDetachedLogViewers() {
+    activeLogStreams.forEach(function (state, el) {
+      if (!document.body.contains(el)) {
+        if (state.es) {
+          try { state.es.close(); } catch (_) {}
+        }
+        activeLogStreams.delete(el);
+      }
+    });
+  }
+
+  function mountLogViewer(el) {
+    if (!el || activeLogStreams.has(el) || typeof EventSource === "undefined") return;
+    var srcSel = el.querySelector("[data-lv-source]");
+    var lvlSel = el.querySelector("[data-lv-level]");
+    var qInp = el.querySelector("[data-lv-query]");
+    var followBtn = el.querySelector("[data-lv-follow]");
+    var clearBtn = el.querySelector("[data-lv-clear]");
+    var dlLink = el.querySelector("[data-lv-download]");
+    var statusEl = el.querySelector("[data-lv-status]");
+    var output = el.querySelector("[data-lv-output]");
+    if (!srcSel || !output) return;
+
+    var state = { es: null, follow: true, debounce: null };
+    activeLogStreams.set(el, state);
+
+    function setStatus(txt) {
+      if (statusEl) statusEl.textContent = txt;
+    }
+
+    function clearOutput(emptyMsg) {
+      output.innerHTML = "";
+      var emp = document.createElement("div");
+      emp.setAttribute("data-lv-empty", "true");
+      emp.className = "px-3 py-6 text-center text-[12px] text-[var(--text-muted)]";
+      emp.textContent = emptyMsg || "No matching log lines yet.";
+      output.appendChild(emp);
+    }
+
+    function appendLine(entry) {
+      var emp = output.querySelector("[data-lv-empty]");
+      if (emp) emp.remove();
+      var row = document.createElement("div");
+      row.setAttribute("data-log-line", "true");
+      row.setAttribute("data-log-level", entry.level || "info");
+      var cls = "px-3 py-0.5 whitespace-pre-wrap break-all ";
+      if (entry.level === "error") {
+        cls += "bg-[var(--status-err-bg)]/55 text-[var(--status-err-fg)] font-medium";
+      } else if (entry.level === "warn") {
+        cls += "bg-[var(--status-warn-bg)]/45 text-[var(--status-warn-fg)]";
+      } else {
+        cls += "text-[var(--text-primary)]";
+      }
+      row.className = cls;
+      row.textContent = entry.text || "";
+      output.appendChild(row);
+      while (output.childNodes.length > 2000) {
+        output.removeChild(output.firstChild);
+      }
+      if (state.follow) {
+        output.scrollTop = output.scrollHeight;
+      }
+    }
+
+    function reconnect() {
+      if (state.es) {
+        try { state.es.close(); } catch (_) {}
+        state.es = null;
+      }
+      var source = srcSel.value || el.getAttribute("data-initial-source") || "";
+      if (dlLink) {
+        dlLink.setAttribute("href", "/logs/download?source=" + encodeURIComponent(source));
+      }
+      if (!source) {
+        clearOutput("No log source selected.");
+        setStatus("Idle");
+        return;
+      }
+      clearOutput("Waiting for log entries…");
+      var level = lvlSel ? lvlSel.value : "all";
+      var q = qInp ? qInp.value.trim() : "";
+      var url = "/logs/stream?source=" + encodeURIComponent(source) +
+        "&level=" + encodeURIComponent(level) +
+        "&q=" + encodeURIComponent(q) +
+        "&follow=" + (state.follow ? "true" : "false");
+      setStatus(state.follow ? "Connecting…" : "Paused");
+
+      var es = new EventSource(url);
+      state.es = es;
+
+      es.addEventListener("connected", function () {
+        setStatus(state.follow ? "Live" : "Paused");
+      });
+      es.addEventListener("LogLine", function (evt) {
+        try {
+          appendLine(JSON.parse(evt.data));
+        } catch (_) {}
+      });
+      es.addEventListener("LogError", function (evt) {
+        try {
+          var d = JSON.parse(evt.data);
+          setStatus("Error");
+          clearOutput(d.error || "Failed to stream log.");
+        } catch (_) {}
+        es.close();
+      });
+      es.onerror = function () {
+        if (!state.follow) {
+          es.close();
+          return;
+        }
+        setStatus("Reconnecting…");
+      };
+    }
+
+    srcSel.addEventListener("change", reconnect);
+    if (lvlSel) lvlSel.addEventListener("change", reconnect);
+    if (qInp) {
+      qInp.addEventListener("input", function () {
+        clearTimeout(state.debounce);
+        state.debounce = setTimeout(reconnect, 220);
+      });
+    }
+    if (followBtn) {
+      followBtn.addEventListener("click", function () {
+        state.follow = !state.follow;
+        followBtn.setAttribute("data-lv-follow", state.follow ? "true" : "false");
+        followBtn.textContent = state.follow ? "Following" : "Paused";
+        followBtn.className = state.follow
+          ? "h-7 px-2.5 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--accent)] text-white"
+          : "h-7 px-2.5 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]";
+        reconnect();
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        clearOutput("Cleared. New log lines will appear here.");
+      });
+    }
+
+    reconnect();
+  }
+
+  function initLogViewers() {
+    cleanupDetachedLogViewers();
+    document.querySelectorAll('[data-log-viewer="true"]').forEach(mountLogViewer);
+  }
+
+  document.addEventListener("htmx:afterSwap", initLogViewers);
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initSSE);
+    document.addEventListener("DOMContentLoaded", function () {
+      initSSE();
+      initLogViewers();
+    });
   } else {
     initSSE();
+    initLogViewers();
   }
 })();

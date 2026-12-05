@@ -3,6 +3,7 @@ package views
 import (
 	"fmt"
 
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/web/components"
 )
@@ -25,6 +26,7 @@ type SiteDetailPageProps struct {
 	WPConfigOK   bool
 	WPConfigErr  string
 	WPDebugSaved string
+	LogSources   []logs.Source
 	Busy         bool
 }
 
@@ -476,18 +478,29 @@ templ siteTabMounts() {
 }
 
 templ siteTabLogs(p SiteDetailPageProps) {
-	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-3">
-		<div class="flex items-center justify-between">
-			<h2 class="text-[15px] font-semibold">Site Logs</h2>
-			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Live stream in Phase P4"})
+	<div class="space-y-3">
+		<div class="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[var(--text-secondary)]">
+			<span>Live streaming from <code class="font-mono text-[var(--text-primary)]">{ p.LogsDir }</code> (nginx-error, nginx-access, php-error, debug.log).</span>
 		</div>
-		<p class="text-[13px] text-[var(--text-secondary)]">
-			Per-site log files are written to <code class="font-mono">{ p.LogsDir }</code> (<code class="font-mono">nginx-access.log</code>, <code class="font-mono">nginx-error.log</code>, <code class="font-mono">php-error.log</code>, <code class="font-mono">debug.log</code>).
-		</p>
-		<p class="text-[12.5px] text-[var(--text-muted)]">
-			Realtime streaming, search, and download in the panel will be enabled in LOG-01 / LOG-02 (Phase P4).
-		</p>
+		@components.LogViewer(components.LogViewerProps{
+			ID:             "site-log-viewer-" + p.Site.Slug,
+			Sources:        p.LogSources,
+			SelectedSource: defaultSiteLogSource(p.Site.Slug, p.LogSources),
+			Compact:        false,
+		})
 	</div>
+}
+
+func defaultSiteLogSource(slug string, sources []logs.Source) string {
+	for _, s := range sources {
+		if s.ID == "site:"+slug+":php-error" {
+			return s.ID
+		}
+	}
+	if len(sources) > 0 {
+		return sources[0].ID
+	}
+	return "site:" + slug + ":php-error"
 }
 
 templ siteTabSettings(p SiteDetailPageProps) {

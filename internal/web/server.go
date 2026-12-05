@@ -102,7 +102,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/open-folder", s.handleSiteOpenTarget("folder"))
 	mux.HandleFunc("POST /sites/{slug}/open-ide", s.handleSiteOpenTarget("ide"))
 
-	// Register Log Registry, SSE Stream & Download endpoints (LOG-01).
+	// Register Log Registry, SSE Stream & Download endpoints (LOG-01 / LOG-02).
+	mux.HandleFunc("GET /logs/drawer", s.handleLogsDrawer)
 	mux.HandleFunc("GET /logs/sources", s.handleLogSources)
 	mux.HandleFunc("GET /logs/stream", s.handleLogStream)
 	mux.HandleFunc("GET /logs/download", s.handleLogDownload)

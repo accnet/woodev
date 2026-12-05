@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/web/components"
@@ -87,6 +88,13 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		}
 	}
 
+	var logSources []logs.Source
+	if s.Logs != nil {
+		if list, lErr := s.Logs.ListSources(ctx, st.Slug); lErr == nil {
+			logSources = list
+		}
+	}
+
 	siteDir := filepath.Join(wsRoot, "sites", st.Slug)
 	return views.SiteDetailPageProps{
 		Shell: components.ShellProps{
@@ -116,6 +124,7 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		WPConfig:    wpCfg,
 		WPConfigOK:  wpCfgOK,
 		WPConfigErr: wpCfgErr,
+		LogSources:  logSources,
 		Busy:        st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
 	}, nil
 }

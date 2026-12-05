@@ -1,0 +1,99 @@
+package components
+
+import (
+	"github.com/accnet/woodev/internal/logs"
+)
+
+type LogViewerProps struct {
+	ID             string
+	Sources        []logs.Source
+	SelectedSource string
+	Compact        bool
+}
+
+templ LogViewer(p LogViewerProps) {
+	<div
+		id={ defaultString(p.ID, "woodev-log-viewer") }
+		data-log-viewer="true"
+		data-initial-source={ p.SelectedSource }
+		class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden flex flex-col"
+	>
+		<!-- Toolbar -->
+		<div class="px-3 py-2 bg-[var(--bg-subtle)] border-b border-[var(--border-default)] flex flex-wrap items-center gap-2">
+			<select
+				data-lv-source
+				aria-label="Log source"
+				class="h-7 px-2 rounded text-[12px] font-mono bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] max-w-[260px]"
+			>
+				if len(p.Sources) == 0 {
+					<option value="">No log sources available</option>
+				} else {
+					for _, src := range p.Sources {
+						<option value={ src.ID } selected?={ src.ID == p.SelectedSource }>{ src.Label }</option>
+					}
+				}
+			</select>
+
+			<select
+				data-lv-level
+				aria-label="Minimum log level"
+				class="h-7 px-2 rounded text-[12px] bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
+			>
+				<option value="all">All levels</option>
+				<option value="warn">Warn &amp; Error</option>
+				<option value="error">Errors only</option>
+			</select>
+
+			<input
+				type="search"
+				data-lv-query
+				placeholder="Filter lines..."
+				class="flex-1 min-w-[140px] h-7 px-2.5 rounded text-[12px] bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] focus:outline-none focus:border-[var(--accent)]"
+			/>
+
+			<div class="inline-flex items-center gap-1.5 ml-auto">
+				<span data-lv-status class="text-[11px] font-mono text-[var(--text-muted)] px-1.5">Connecting…</span>
+				<button
+					type="button"
+					data-lv-follow="true"
+					class="h-7 px-2.5 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--accent)] text-white"
+				>
+					Following
+				</button>
+				<button
+					type="button"
+					data-lv-clear
+					class="h-7 px-2 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]"
+				>
+					Clear
+				</button>
+				<a
+					data-lv-download
+					href={ templ.SafeURL("/logs/download?source=" + p.SelectedSource) }
+					class="h-7 px-2.5 inline-flex items-center gap-1 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+				>
+					<span>Download</span>
+				</a>
+			</div>
+		</div>
+
+		<!-- Log output viewport -->
+		<div
+			data-lv-output
+			role="log"
+			aria-live="off"
+			class={ logViewportClass(p.Compact) }
+		>
+			<div data-lv-empty class="px-3 py-6 text-center text-[12px] text-[var(--text-muted)]">
+				Waiting for log entries…
+			</div>
+		</div>
+	</div>
+}
+
+func logViewportClass(compact bool) string {
+	if compact {
+		return "h-[168px] overflow-y-auto bg-[var(--bg-canvas)] font-mono text-[11.5px] leading-5 divide-y divide-[var(--border-default)]/40"
+	}
+	return "h-[420px] overflow-y-auto bg-[var(--bg-canvas)] font-mono text-[12px] leading-relaxed divide-y divide-[var(--border-default)]/40"
+}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/logs"
+	"github.com/accnet/woodev/internal/web/components"
 )
 
 // LogService is the narrow interface consumed by /logs/* HTTP endpoints (LOG-01 / LOG-02).
@@ -147,4 +148,26 @@ func (s *Server) handleLogDownload(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.Logs.Download(r.Context(), sourceID, w); err != nil {
 		http.Error(w, err.Error(), core.HTTPStatus(err))
 	}
+}
+
+func (s *Server) handleLogsDrawer(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	selected := strings.TrimSpace(r.URL.Query().Get("source"))
+	siteSlug := strings.TrimSpace(r.URL.Query().Get("site"))
+	var sources []logs.Source
+	if s.Logs != nil {
+		if list, err := s.Logs.ListSources(ctx, siteSlug); err == nil {
+			sources = list
+		}
+	}
+	if selected == "" && len(sources) > 0 {
+		selected = sources[0].ID
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = components.LogViewer(components.LogViewerProps{
+		ID:             "drawer-log-viewer",
+		Sources:        sources,
+		SelectedSource: selected,
+		Compact:        true,
+	}).Render(ctx, w)
 }

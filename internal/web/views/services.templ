@@ -176,6 +176,18 @@ templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
 												}
 												<button
 													type="button"
+													data-action-logs={ svc.Name }
+													hx-get={ "/logs/drawer?source=service:" + svc.Name }
+													hx-target="#bottom-drawer-body"
+													hx-swap="innerHTML"
+													onclick="window.woodevToggleDrawer && window.woodevToggleDrawer(true)"
+													class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+												>
+													@components.Icon("scroll-text", 13)
+													<span>Logs</span>
+												</button>
+												<button
+													type="button"
 													data-action-restart={ svc.Name }
 													if busy || !snap.DockerReachable {
 														disabled

@@ -276,7 +276,7 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 		}
 		for _, tab := range []struct{ id, label, icon, url string }{
 			{"terminal", "Terminal", "terminal", ""},
-			{"logs", "Logs", "scroll-text", ""},
+			{"logs", "Logs", "scroll-text", "/logs/drawer"},
 			{"activity", "Activity", "activity", "/jobs/drawer"},
 		} {
 			{
