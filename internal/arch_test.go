@@ -41,8 +41,11 @@ func TestModuleBoundaries(t *testing.T) {
 			}
 			impRel := strings.TrimPrefix(imp, mod)
 
+			isWeb := rel == "internal/web" || strings.HasPrefix(rel, "internal/web/")
+			isAPI := rel == "internal/api" || strings.HasPrefix(rel, "internal/api/")
+
 			// Rule 1: internal/web and internal/api must never import internal/docker or internal/store.
-			if strings.HasPrefix(rel, "internal/web") || strings.HasPrefix(rel, "internal/api") {
+			if isWeb || isAPI {
 				if impRel == "internal/docker" || strings.HasPrefix(impRel, "internal/docker/") {
 					t.Errorf("boundary violation: %s imports %s", rel, impRel)
 				}
@@ -52,7 +55,7 @@ func TestModuleBoundaries(t *testing.T) {
 			}
 
 			// Rule 2: services & infra must never import internal/web.
-			if rel != "internal/app" && !strings.HasPrefix(rel, "internal/web") && !strings.HasPrefix(rel, "cmd/") {
+			if rel != "internal/app" && !isWeb && !strings.HasPrefix(rel, "cmd/") {
 				if impRel == "internal/web" || strings.HasPrefix(impRel, "internal/web/") {
 					t.Errorf("boundary violation: %s imports %s", rel, impRel)
 				}
