@@ -30,6 +30,7 @@ import (
 	"github.com/accnet/woodev/internal/web"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/webserver"
+	"github.com/accnet/woodev/internal/wordpress"
 )
 
 const DefaultPanelPort = 7070
@@ -154,6 +155,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	poolMgr := runtime.NewPoolManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	webMgr := webserver.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	dnsMgr := dns.NewManager(cfgLoaded.ProjectName, dock)
+	wpInst := wordpress.NewInstaller(cfg.Paths, cfgLoaded.ProjectName, dock, cfg.Logger)
 	siteOrch := site.NewOrchestrator(site.OrchestratorConfig{
 		Paths:   cfg.Paths,
 		Project: cfgLoaded.ProjectName,
@@ -165,6 +167,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		Pools:   poolMgr,
 		Web:     webMgr,
 		DNS:     dnsMgr,
+		WP:      wpInst,
 		Logger:  cfg.Logger,
 		ConfigProvider: func(c context.Context) site.RuntimeConfig {
 			loaded, err := settingsSvc.Load(c, cfg.Paths.Root)
