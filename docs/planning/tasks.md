@@ -258,12 +258,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright: restart php → thấy impact dialog → job progress → healthy.
 
 ### ONB-01 · Preflight checks — M
-- **Feature:** F01 · **Deps:** FND-13 · **Status:** In progress (gemini) · **Objective:** Danh sách check có ID, severity (blocker/warn/info), hint khắc phục: Docker tồn tại + chạy + quyền, Compose ≥ min, disk trống, workspace FS hỗ trợ ACL & không phải drvfs, ports, SELinux, systemd (autostart).
+- **Feature:** F01 · **Deps:** FND-13 · **Status:** Done · **Objective:** Danh sách check có ID, severity (blocker/warn/info), hint khắc phục: Docker tồn tại + chạy + quyền, Compose ≥ min, disk trống, workspace FS hỗ trợ ACL & không phải drvfs, ports, SELinux, systemd (autostart).
 - **AC:** `woodev doctor` in bảng check; API trả JSON cho UI.
 - **Tests:** unit mỗi check với fixture; integration trên máy dev (phải báo port 80 bận, warn).
 
 ### ONB-02 · Port allocation & conflict resolution — S
-- **Deps:** ONB-01 · **Objective:** Đề xuất port HTTP/HTTPS/Mailpit/Adminer/panel: ưu tiên mặc định, nếu bận thì port trống kế tiếp từ danh sách ưu tiên (8080/8443…); kiểm tra lại ngay trước `up` (race).
+- **Deps:** ONB-01 · **Status:** In progress (gemini) · **Objective:** Đề xuất port HTTP/HTTPS/Mailpit/Adminer/panel: ưu tiên mặc định, nếu bận thì port trống kế tiếp từ danh sách ưu tiên (8080/8443…); kiểm tra lại ngay trước `up` (race).
 - **AC:** Mặc định 8080/8443 (quyết định 2026-12-05); nếu bận thì đề xuất port trống kế tiếp; người dùng chỉnh được; port bị chiếm giữa chừng → job báo lỗi rõ process đang giữ.
 - **Tests:** unit với listener giả; integration mở socket chiếm port rồi start stack.
 
