@@ -409,11 +409,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright: lỗi PHP cố ý xuất hiện realtime.
 
 ### LOG-03 · Activity & job detail — S
-- **Deps:** FND-11 · **Status:** In progress (gemini) · **Objective:** Activity list (drawer + trang), job detail (steps, output, lỗi, thời gian), action Retry / Resume / Rollback khi hợp lệ.
+- **Deps:** FND-11 · **Status:** Done · **Objective:** Activity list (drawer + trang), job detail (steps, output, lỗi, thời gian), action Retry / Resume / Rollback khi hợp lệ.
 - **Tests:** Playwright retry job fail.
 
 ### TERM-01 · Terminal backend — M
-- **Deps:** RT-03, SPK-09 · **Objective:** WS `/terminal/site/<slug>` (Origin + session check) ↔ exec TTY `User=<siteuid>`, `WorkingDir=/srv/sites/<slug>/public`, env `HOME`, `PS1` có tên site; resize; timeout idle; dọn exec khi đóng.
+- **Deps:** RT-03, SPK-09 · **Status:** In progress (gemini) · **Objective:** WS `/terminal/site/<slug>` (Origin + session check) ↔ exec TTY `User=<siteuid>`, `WorkingDir=/srv/sites/<slug>/public`, env `HOME`, `PS1` có tên site; resize; timeout idle; dọn exec khi đóng.
 - **AC:** Không có endpoint nào mở shell host; terminal không chạy được với root.
 - **Tests:** integration WS client.
 
