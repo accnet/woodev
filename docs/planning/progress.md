@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P2 — Onboarding & Shared Stack** (STK-01 Done; đang làm STK-02).
-- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01.
-- Tiếp theo: STK-02 → STK-03 → ONB-01/02/03 → STK-04, ONB-04/05/06, SET-01.
+- Phase: **P2 — Onboarding & Shared Stack** (STK-01, STK-02 Done; đang làm STK-03).
+- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01, STK-02.
+- Tiếp theo: STK-03 → ONB-01/02/03 → STK-04, ONB-04/05/06, SET-01.
 
 ## Môi trường dev đã khảo sát
 
@@ -84,3 +84,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-11 | Done (gemini): SSE /events (topic/job filter, 15s heartbeat, clean teardown), JobProgress + Activity drawer live sync, signed session surviving daemon restart; HTTP multi-client & Playwright 2-tab + restart reconnect PASS | docs/evidence/FND-11.md |
 | 2026-12-05 | FND-12 | Done (gemini): Unix socket 0600 /api/v1, single-instance flock with PID conflict (exit 4), Daemon composition root, CLI `woodev serve|version|status|open` + auto-start — **Phase P1 Done (13/13)** | docs/evidence/FND-12.md |
 | 2026-12-05 | STK-01 | Done (gemini): `docs/contracts/stack.md`, `stack.Spec` + deterministic `Render()` + SHA-256 hash; 4 golden configs validated with real `docker compose config --quiet` (Compose v5.6.0) PASS | docs/evidence/STK-01.md |
+| 2026-12-05 | STK-02 | Done (gemini): `stack.Manager` lifecycle jobs (`stack/service start|stop|restart`), canonical locks, failure log tail capture, fixed `php-fpm -F` & `jobs.Engine` `ranUndo==0` status; real 5-container Docker integration PASS (15.52s) | docs/evidence/STK-02.md |

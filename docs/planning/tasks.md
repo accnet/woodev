@@ -242,12 +242,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** golden files cho 4 cấu hình; validate bằng compose CLI thật.
 
 ### STK-02 · Stack lifecycle jobs — M
-- **Deps:** STK-01, FND-07 · **Status:** In progress (gemini) · **Objective:** Job `stack.start|stop|restart`, `service.start|stop|restart <name>` dưới lock `stack`/`runtime`, chờ health (`--wait` hoặc poll), timeout.
+- **Deps:** STK-01, FND-07 · **Status:** Done · **Objective:** Job `stack.start|stop|restart`, `service.start|stop|restart <name>` dưới lock `stack`/`runtime`, chờ health (`--wait` hoặc poll), timeout.
 - **AC:** Start lần 2 idempotent; stop không xóa volume; restart 1 service không recreate service khác.
 - **Tests:** integration trong project test; failure: image pull lỗi, healthcheck fail → job failed với log container cuối.
 
 ### STK-03 · Observed state & health — M
-- **Deps:** STK-02 · **Objective:** Watcher Docker events + inspect định kỳ → `ServiceStatus{desired, observed, health, since, lastError}`; publish SSE; phát hiện Docker daemon down/up.
+- **Deps:** STK-02 · **Status:** In progress (gemini) · **Objective:** Watcher Docker events + inspect định kỳ → `ServiceStatus{desired, observed, health, since, lastError}`; publish SSE; phát hiện Docker daemon down/up.
 - **AC:** `docker stop woodev-nginx-1` bên ngoài → UI chuyển `stopped (unexpected)` trong ≤3s; Docker daemon restart → watcher tự nối lại.
 - **Tests:** integration kill container; unit state reducer.
 
