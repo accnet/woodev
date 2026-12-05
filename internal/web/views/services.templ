@@ -1,0 +1,240 @@
+package views
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/accnet/woodev/internal/stack"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type ServicesPageProps struct {
+	Shell       components.ShellProps
+	Initialized bool
+	Snapshot    stack.Snapshot
+	ActiveJob   *components.JobProgressProps
+	Busy        bool
+}
+
+templ ServicesPage(p ServicesPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@ServicesContent(p)
+	}
+}
+
+templ ServicesContent(p ServicesPageProps) {
+	<div class="max-w-6xl mx-auto space-y-5">
+		<div class="flex flex-wrap items-center justify-between gap-4">
+			<div>
+				<h1 class="text-[20px] font-semibold tracking-tight">Shared Stack Services</h1>
+				<p class="text-[13px] text-[var(--text-secondary)]">
+					Manage shared Nginx, PHP-FPM runtimes, MariaDB, Valkey (Redis), and Mailpit containers.
+				</p>
+			</div>
+			if p.Initialized {
+				<div class="flex items-center gap-2">
+					@components.Button(components.ButtonProps{
+						ID:       "stack-start-btn",
+						Label:    "Start Stack",
+						Variant:  "primary",
+						Icon:     "play",
+						Disabled: p.Busy || !p.Snapshot.DockerReachable,
+						HxPost:   "/stack/start",
+						HxTarget: "#services-active-job",
+						HxSwap:   "innerHTML",
+					})
+					@components.Button(components.ButtonProps{
+						ID:       "stack-restart-btn",
+						Label:    "Restart Stack",
+						Variant:  "secondary",
+						Icon:     "rotate-cw",
+						Disabled: p.Busy || !p.Snapshot.DockerReachable,
+						HxPost:   "/stack/restart",
+						HxTarget: "#services-active-job",
+						HxSwap:   "innerHTML",
+					})
+					@components.Button(components.ButtonProps{
+						ID:       "stack-stop-btn",
+						Label:    "Stop Stack",
+						Variant:  "secondary",
+						Icon:     "square",
+						Disabled: p.Busy || !p.Snapshot.DockerReachable,
+						HxPost:   "/stack/stop",
+						HxTarget: "#services-active-job",
+						HxSwap:   "innerHTML",
+					})
+				</div>
+			}
+		</div>
+
+		<div id="services-active-job">
+			if p.ActiveJob != nil {
+				@components.JobProgress(*p.ActiveJob)
+			}
+		</div>
+
+		@ServicesTableWrap(p.Initialized, p.Snapshot, p.Busy)
+	</div>
+}
+
+templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
+	<div
+		id="services-table-wrap"
+		hx-get="/services/table"
+		hx-trigger="woodev:services-refresh from:body delay:150ms, woodev:jobs-refresh from:body delay:200ms"
+		hx-swap="outerHTML"
+		class="space-y-4"
+	>
+		if !initialized {
+			@components.EmptyState(
+				"server",
+				"Shared stack is not initialized yet",
+				"Complete first-run onboarding to configure your workspace, ports, and start the shared LEMP stack.",
+				onboardingCTA(),
+			)
+		} else {
+			if !snap.DockerReachable {
+				@components.ErrorBanner(
+					"Docker Engine is unreachable",
+					"WooDev cannot inspect or control containers right now. Verify Docker is running and your user has permission on /var/run/docker.sock.",
+					snap.DockerError,
+					nil,
+				)
+			}
+
+			if len(snap.Services) == 0 {
+				@components.EmptyState("server", "No managed services detected", "Start the shared stack to bring Nginx, PHP-FPM, MariaDB, Valkey, and Mailpit online.", nil)
+			} else {
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+					<table class="w-full text-left border-collapse">
+						<thead>
+							<tr class="h-9 bg-[var(--bg-subtle)] border-b border-[var(--border-default)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+								<th class="px-4">Service</th>
+								<th class="px-4">Status</th>
+								<th class="px-4">Health</th>
+								<th class="px-4">Image</th>
+								<th class="px-4">Ports</th>
+								<th class="px-4">Uptime</th>
+								<th class="px-4 text-right">Actions</th>
+							</tr>
+						</thead>
+						<tbody id="services-table-body" class="divide-y divide-[var(--border-default)]">
+							for _, svc := range snap.Services {
+								<tr data-service-row={ svc.Name } class="hover:bg-[var(--bg-subtle)]/50 transition-colors">
+									<td class="px-4 py-3">
+										<div class="font-medium text-[13px] text-[var(--text-primary)]">{ svc.Name }</div>
+										<div class="text-[11px] text-[var(--text-muted)]">{ svc.Role }</div>
+										if svc.LastError != "" {
+											<div class="mt-1 text-[11.5px] font-mono text-[var(--status-err-fg)] max-w-xs truncate" title={ svc.LastError }>{ svc.LastError }</div>
+										}
+									</td>
+									<td class="px-4 py-3">
+										@components.StatusBadge(components.BadgeProps{
+											Tone:  serviceTone(svc),
+											Label: svc.DisplayState,
+											Dot:   true,
+											Pulse: svc.DisplayState == "starting",
+										})
+									</td>
+									<td class="px-4 py-3 text-[12.5px] font-mono text-[var(--text-secondary)]">
+										{ svc.Health }
+									</td>
+									<td class="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">
+										{ svc.Image }
+									</td>
+									<td class="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">
+										{ svc.Ports }
+									</td>
+									<td class="px-4 py-3 text-[12px] font-mono text-[var(--text-muted)]">
+										{ formatUptime(svc.Observed, svc.Since) }
+									</td>
+									<td class="px-4 py-3 text-right">
+										<div class="inline-flex items-center gap-1.5">
+											if svc.Observed != "running" {
+												@components.Button(components.ButtonProps{
+													Label:    "Start",
+													Variant:  "primary",
+													Size:     "sm",
+													Icon:     "play",
+													Disabled: busy || !snap.DockerReachable,
+													HxPost:   "/services/" + svc.Name + "/start",
+													HxTarget: "#services-active-job",
+													HxSwap:   "innerHTML",
+												})
+											} else {
+												<button
+													type="button"
+													data-action-restart={ svc.Name }
+													if busy || !snap.DockerReachable {
+														disabled
+													}
+													hx-get={ "/services/" + svc.Name + "/impact?action=restart" }
+													hx-target="#modal-root"
+													hx-swap="innerHTML"
+													class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] disabled:opacity-50 disabled:cursor-not-allowed"
+												>
+													@components.Icon("rotate-cw", 13)
+													<span>Restart</span>
+												</button>
+												<button
+													type="button"
+													data-action-stop={ svc.Name }
+													if busy || !snap.DockerReachable {
+														disabled
+													}
+													hx-get={ "/services/" + svc.Name + "/impact?action=stop" }
+													hx-target="#modal-root"
+													hx-swap="innerHTML"
+													class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--status-err-fg)] border border-[var(--border-default)] hover:bg-[var(--status-err-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
+												>
+													@components.Icon("square", 13)
+													<span>Stop</span>
+												</button>
+											}
+										</div>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+		}
+	</div>
+}
+
+templ onboardingCTA() {
+	<a href="/onboarding" class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+		<span>Open Setup Wizard</span>
+	</a>
+}
+
+func serviceTone(s stack.ServiceStatus) string {
+	switch {
+	case s.DisplayState == "docker unavailable" || s.DisplayState == "unhealthy" || s.Unexpected:
+		return "err"
+	case s.DisplayState == "starting":
+		return "info"
+	case s.Observed == "running":
+		return "ok"
+	default:
+		return "muted"
+	}
+}
+
+func formatUptime(observed string, since time.Time) string {
+	if observed != "running" || since.IsZero() {
+		return "—"
+	}
+	d := time.Since(since)
+	if d < 0 {
+		return "0s"
+	}
+	if d < time.Minute {
+		return fmt.Sprintf("%ds", int(d.Seconds()))
+	}
+	if d < time.Hour {
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	}
+	return fmt.Sprintf("%dh %dm", int(d.Hours()), int(d.Minutes())%60)
+}

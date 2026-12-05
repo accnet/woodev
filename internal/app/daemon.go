@@ -20,8 +20,11 @@ import (
 	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/settings"
+	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/store"
 	"github.com/accnet/woodev/internal/web"
+	"github.com/accnet/woodev/internal/web/components"
 )
 
 const DefaultPanelPort = 7070
@@ -40,16 +43,20 @@ type DaemonConfig struct {
 
 // Daemon is the composition root hosting Store, Bus, Jobs, Web UI, and Unix-socket JSON API.
 type Daemon struct {
-	cfg    DaemonConfig
-	logger *slog.Logger
-	lock   *InstanceLock
-	store  *store.Store
-	bus    *events.Bus
-	locks  *jobs.LockManager
-	jobs   *jobs.Engine
-	docker *docker.Client
-	web    *web.Server
-	api    *api.Server
+	cfg      DaemonConfig
+	logger   *slog.Logger
+	lock     *InstanceLock
+	store    *store.Store
+	settings *settings.Service
+	bus      *events.Bus
+	locks    *jobs.LockManager
+	jobs     *jobs.Engine
+	docker   docker.Engine
+	compose  docker.ComposeRunner
+	stackMgr *stack.Manager
+	watcher  *stack.Watcher
+	web      *web.Server
+	api      *api.Server
 
 	closeOnce sync.Once
 }
@@ -120,8 +127,23 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		cfg.Logger.Warn("job startup recovery reported error", slog.Any("err", recErr))
 	}
 
-	// 5. Docker client (best-effort; daemon can still serve onboarding/doctor when Docker is down)
+	// 5. Settings, Docker client, Compose runner, Stack Manager & Watcher
+	settingsSvc := settings.NewService(st)
+	cfgLoaded, _ := settingsSvc.Load(ctx, cfg.Paths.Root)
 	dock := docker.NewClient("")
+	comp := docker.NewComposeRunner()
+	watcher := stack.NewWatcher(cfgLoaded.ProjectName, dock, bus, cfg.Logger)
+	watcher.ConfigureFromSpec(stack.Spec{
+		ProjectName:  cfgLoaded.ProjectName,
+		WorkspaceDir: cfg.Paths.Root,
+		HTTPPort:     cfgLoaded.HTTPPort,
+		HTTPSPort:    cfgLoaded.HTTPSPort,
+		MailpitPort:  cfgLoaded.MailpitPort,
+		AdminerPort:  cfgLoaded.AdminerPort,
+		LANAccess:    cfgLoaded.LANAccess,
+	}, "running")
+	stackMgr := stack.NewManager(cfg.Paths, dock, comp, eng, cfg.Logger)
+	stackMgr.Watcher = watcher
 
 	// 6. Web panel server (127.0.0.1:<port>)
 	webSrv := web.NewServer(cfg.Port, tok, cfg.Logger)
@@ -133,16 +155,21 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	}
 
 	d := &Daemon{
-		cfg:    cfg,
-		logger: cfg.Logger,
-		lock:   lock,
-		store:  st,
-		bus:    bus,
-		locks:  lockMgr,
-		jobs:   eng,
-		docker: dock,
-		web:    webSrv,
+		cfg:      cfg,
+		logger:   cfg.Logger,
+		lock:     lock,
+		store:    st,
+		settings: settingsSvc,
+		bus:      bus,
+		locks:    lockMgr,
+		jobs:     eng,
+		docker:   dock,
+		compose:  comp,
+		stackMgr: stackMgr,
+		watcher:  watcher,
+		web:      webSrv,
 	}
+	webSrv.Stack = d
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -157,6 +184,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	go d.watcher.Run(runCtx)
 	errCh := make(chan error, 2)
 	go func() {
 		errCh <- d.web.ListenAndServe(runCtx)
@@ -293,6 +321,125 @@ func (d *Daemon) GetJob(ctx context.Context, id jobs.JobID) (*jobs.Job, error) {
 
 func (d *Daemon) CancelJob(id jobs.JobID) error {
 	return d.jobs.Cancel(id)
+}
+
+// --- web.StackService implementation (STK-04) ---
+
+func (d *Daemon) IsInitialized(ctx context.Context) bool {
+	cfg, err := d.settings.Load(ctx, d.cfg.Paths.Root)
+	return err == nil && cfg.Initialized
+}
+
+func (d *Daemon) Snapshot(_ context.Context) stack.Snapshot {
+	return d.watcher.Snapshot()
+}
+
+func (d *Daemon) HTTPPort(ctx context.Context) int {
+	cfg, err := d.settings.Load(ctx, d.cfg.Paths.Root)
+	if err != nil || cfg.HTTPPort <= 0 {
+		return stack.DefaultHTTPPort
+	}
+	return cfg.HTTPPort
+}
+
+func (d *Daemon) buildCurrentSpec(ctx context.Context) stack.Spec {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	spec := stack.Spec{
+		ProjectName:  cfg.ProjectName,
+		WorkspaceDir: d.cfg.Paths.Root,
+		HTTPPort:     cfg.HTTPPort,
+		HTTPSPort:    cfg.HTTPSPort,
+		MailpitPort:  cfg.MailpitPort,
+		AdminerPort:  cfg.AdminerPort,
+		LANAccess:    cfg.LANAccess,
+	}
+	rows, err := d.store.Reader().QueryContext(ctx, `SELECT id, php_version, profile, image_tag FROM runtimes WHERE status != 'removing' ORDER BY id ASC`)
+	if err == nil {
+		defer func() { _ = rows.Close() }()
+		var rts []stack.PHPRuntimeSpec
+		for rows.Next() {
+			var rt stack.PHPRuntimeSpec
+			var prof string
+			if err := rows.Scan(&rt.ID, &rt.Version, &prof, &rt.Image); err == nil {
+				rt.Debug = prof == "debug"
+				rts = append(rts, rt)
+			}
+		}
+		if len(rts) > 0 {
+			spec.PHPRuntimes = rts
+		}
+	}
+	return spec.WithDefaults()
+}
+
+func (d *Daemon) ServiceImpact(ctx context.Context, service, action string) (web.ServiceImpact, error) {
+	query := `SELECT name, domain, lifecycle FROM sites WHERE enabled = 1`
+	var args []any
+	if strings.HasPrefix(service, "php-") {
+		query += ` AND runtime_id = ?`
+		args = append(args, service)
+	}
+	query += ` ORDER BY name ASC`
+
+	var affected []components.AffectedSiteItem
+	rows, err := d.store.Reader().QueryContext(ctx, query, args...)
+	if err == nil {
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var it components.AffectedSiteItem
+			if scanErr := rows.Scan(&it.Name, &it.Domain, &it.Status); scanErr == nil {
+				affected = append(affected, it)
+			}
+		}
+	}
+
+	summary := fmt.Sprintf("This will %s shared service %q.", action, service)
+	switch {
+	case service == "nginx":
+		summary = fmt.Sprintf("All enabled websites route HTTP/HTTPS traffic through Nginx (%d active sites affected).", len(affected))
+	case strings.HasPrefix(service, "php-"):
+		summary = fmt.Sprintf("Websites assigned to runtime %s will briefly pause PHP execution (%d active sites affected).", service, len(affected))
+	case service == "mariadb":
+		summary = fmt.Sprintf("All WordPress/WooCommerce databases are hosted on shared MariaDB (%d active sites affected).", len(affected))
+	case service == "redis":
+		summary = fmt.Sprintf("Object cache connections will reconnect when Valkey (Redis) %ss.", action)
+	}
+
+	return web.ServiceImpact{
+		Service:       service,
+		Action:        action,
+		Summary:       summary,
+		AffectedSites: affected,
+	}, nil
+}
+
+func (d *Daemon) StartStack(ctx context.Context, actor string) (jobs.JobID, error) {
+	return d.stackMgr.StartStack(ctx, d.buildCurrentSpec(ctx), actor)
+}
+
+func (d *Daemon) StopStack(ctx context.Context, actor string) (jobs.JobID, error) {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	return d.stackMgr.StopStack(ctx, cfg.ProjectName, actor)
+}
+
+func (d *Daemon) RestartStack(ctx context.Context, actor string) (jobs.JobID, error) {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	return d.stackMgr.RestartStack(ctx, cfg.ProjectName, actor)
+}
+
+func (d *Daemon) StartService(ctx context.Context, service, actor string) (jobs.JobID, error) {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	return d.stackMgr.StartService(ctx, cfg.ProjectName, service, actor)
+}
+
+func (d *Daemon) StopService(ctx context.Context, service, actor string) (jobs.JobID, error) {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	return d.stackMgr.StopService(ctx, cfg.ProjectName, service, actor)
+}
+
+func (d *Daemon) RestartService(ctx context.Context, service, actor string) (jobs.JobID, error) {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	return d.stackMgr.RestartService(ctx, cfg.ProjectName, service, actor)
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {

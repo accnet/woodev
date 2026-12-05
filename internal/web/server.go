@@ -23,6 +23,7 @@ type Server struct {
 	HTTP         *http.Server
 	Bus          *events.Bus
 	Jobs         JobService
+	Stack        StackService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -73,6 +74,17 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /jobs/badge", s.handleJobsBadge)
 	mux.HandleFunc("GET /jobs/{id}", s.handleJobDetail)
 	mux.HandleFunc("POST /jobs/{id}/cancel", s.handleJobCancel)
+
+	// Register Shared Stack Services UI endpoints (STK-04).
+	mux.HandleFunc("GET /services", s.handleServicesPage)
+	mux.HandleFunc("GET /services/table", s.handleServicesTable)
+	mux.HandleFunc("GET /services/{name}/impact", s.handleServiceImpact)
+	mux.HandleFunc("POST /services/{name}/start", s.handleServiceAction("start"))
+	mux.HandleFunc("POST /services/{name}/stop", s.handleServiceAction("stop"))
+	mux.HandleFunc("POST /services/{name}/restart", s.handleServiceAction("restart"))
+	mux.HandleFunc("POST /stack/start", s.handleStackAction("start"))
+	mux.HandleFunc("POST /stack/stop", s.handleStackAction("stop"))
+	mux.HandleFunc("POST /stack/restart", s.handleStackAction("restart"))
 
 	return s
 }
