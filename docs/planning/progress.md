@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P2 — Onboarding & Shared Stack** (STK-01..04, ONB-01..04 Done; đang làm ONB-05).
-- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..04, ONB-01..04.
-- Tiếp theo: ONB-05 → ONB-06 → SET-01 → sang Phase P3 (Site lifecycle).
+- Phase: **P2 — Onboarding & Shared Stack** (STK-01..04, ONB-01..05 Done; đang làm ONB-06).
+- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..04, ONB-01..05.
+- Tiếp theo: ONB-06 → SET-01 (hoàn tất P2) → sang Phase P3 (Site lifecycle).
 
 ## Môi trường dev đã khảo sát
 
@@ -91,3 +91,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | ONB-03 | Done (gemini): `internal/settings` typed Config + SQLite store + idempotent `InitWorkspace` (0700/0750 perms, real ACL probe, `/mnt/*` rejected, existing secrets & user files preserved) | docs/evidence/ONB-03.md |
 | 2026-12-05 | STK-04 | Done (gemini): `/services` UI + ImpactAnalysisDialog listing affected sites + live SSE JobProgress; Playwright E2E + Light/Dark/Impact screenshots PASS (0 console errors, 0 failed reqs) | docs/evidence/STK-04.md |
 | 2026-12-05 | ONB-04 | Done (gemini): `/onboarding` wizard UI + preflight checks + blocker guard + mid-job refresh persistence + `/sites` empty state; Playwright E2E + Light/Dark screenshots PASS | docs/evidence/ONB-04.md |
+| 2026-12-05 | ONB-05 | Done (gemini): `/api/v1/{init,services,stack/*,services/*}` + CLI `woodev init|start|stop|restart|status` sharing UI services; real binary CLI E2E PASS (0.71s) | docs/evidence/ONB-05.md |

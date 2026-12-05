@@ -277,11 +277,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright full onboarding trên project test.
 
 ### ONB-05 · CLI init/start/stop/status — S
-- **Deps:** ONB-03, STK-02, FND-12 · **Status:** In progress (gemini) · **Objective:** `woodev init` (non-interactive flags + interactive), `woodev start|stop`, `woodev status` (stack + sites summary), dùng chung service với UI.
+- **Deps:** ONB-03, STK-02, FND-12 · **Status:** Done · **Objective:** `woodev init` (non-interactive flags + interactive), `woodev start|stop`, `woodev status` (stack + sites summary), dùng chung service với UI.
 - **Tests:** integration CLI end-to-end trên project test.
 
 ### ONB-06 · Startup reconcile & autostart — M
-- **Deps:** ONB-05, STK-03 · **Objective:** Khi daemon khởi động: recovery job (FND-07), so artifact hash, đảm bảo stack theo setting auto-start, cài/gỡ systemd user unit `woodev.service` (WSL có systemd).
+- **Deps:** ONB-05, STK-03 · **Status:** In progress (gemini) · **Objective:** Khi daemon khởi động: recovery job (FND-07), so artifact hash, đảm bảo stack theo setting auto-start, cài/gỡ systemd user unit `woodev.service` (WSL có systemd).
 - **AC:** Reboot WSL (`wsl --shutdown`) → panel và stack tự lên, site truy cập được; không có systemd → hướng dẫn thay thế.
 - **Tests:** integration restart daemon; manual checklist reboot.
 
