@@ -156,6 +156,21 @@ func InitWorkspace(ctx context.Context, st *store.Store, opts InitOptions) (Conf
 		return Config{}, err
 	}
 
+	var valkeyAdminPass string
+	valkeySecretPath := filepath.Join(paths.StateDir(), "secrets", "valkey_admin_password")
+	if err := seedIfMissing(valkeySecretPath, func() ([]byte, error) {
+		b := make([]byte, 24)
+		if _, err := rand.Read(b); err != nil {
+			return nil, err
+		}
+		return []byte(hex.EncodeToString(b) + "\n"), nil
+	}, 0o600); err != nil {
+		return Config{}, err
+	}
+	if raw, err := os.ReadFile(valkeySecretPath); err == nil {
+		valkeyAdminPass = strings.TrimSpace(string(raw))
+	}
+
 	if err := seedIfMissing(filepath.Join(paths.ValkeyDir(), "valkey.conf"), func() ([]byte, error) {
 		return []byte("databases 256\naclfile /etc/valkey/users.acl\nappendonly no\nsave \"\"\n"), nil
 	}, 0o644); err != nil {
@@ -163,6 +178,9 @@ func InitWorkspace(ctx context.Context, st *store.Store, opts InitOptions) (Conf
 	}
 
 	if err := seedIfMissing(filepath.Join(paths.ValkeyDir(), "users.acl"), func() ([]byte, error) {
+		if valkeyAdminPass != "" {
+			return []byte(fmt.Sprintf("user default on nopass -@all +ping\nuser woodev_admin on >%s ~* &* +@all\n", valkeyAdminPass)), nil
+		}
 		return []byte("user default on nopass -@all +ping\n"), nil
 	}, 0o644); err != nil {
 		return Config{}, err
