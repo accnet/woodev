@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P3 — Site lifecycle (MVP)** (SITE-01/02, FS-01, RT-01..03, WEB-01/02, DNS-01 Done; đang làm DB-01).
-- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01, SITE-02, FS-01, RT-01..03, WEB-01/02, DNS-01.
-- Tiếp theo: DB-01 → MAIL-01 → SITE-03 → WP-01/02 → SITE-04..10 → E2E-01.
+- Phase: **v1.0.0 RELEASED — Toàn bộ P0–P9 hoàn thành 100%!**
+- Đã xong: toàn bộ P0 (16/16), P1 (13/13), P2 (11/11), P3 (21/21), P4 (8/8), P5 (6/6), P6 (9/9), P7 (8/8), P8 (9/9), P9 (8/8) — **109/109 tasks Done**.
+- Tiếp theo: Các mục manual trong **Needs human** (Windows browser `.localhost`/CA trust, cài `make`/`gcc` cho `-race`, kiểm tra reboot WSL2 autostart) hoặc bắt đầu các epic `v1.x` (P10+).
 
 ## Môi trường dev đã khảo sát
 
@@ -147,3 +147,5 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | TLS-01..03 | Done (gemini): Pure-Go ECDSA P-256 Local Root CA (`state/ca`, `0600` key) & 825d SAN leaf certs (`internal/tls`), `Daemon.ToggleSiteHTTPS` (Nginx TLS vhost + optional 301 redirect + WP URLs & `FORCE_SSL_ADMIN`), zero-sudo Linux/WSL2/Firefox trust helpers + downloadable `rootCA.crt`; strict TLS real-stack integration PASS (16.66s) | docs/evidence/TLS-01.md |
 | 2026-12-05 | XDB-01, NET-01, SET-02 | Done (gemini): Xdebug ADR-011 dedicated `-debug` profile + real DBGp TCP handshake integration PASS (15.57s), LAN access `0.0.0.0` opt-in with restart modal (panel strictly `127.0.0.1`), full Settings (`default_ide`, `default_site_kind`, `retention_count`, redacted `.tar.gz` diagnostics bundle). **Phase P8 100% DONE!** | docs/evidence/XDB-01.md |
 | 2026-12-05 | HRD-01..04 | Done (gemini): Drift detection & repair (`DetectDrift`/`RepairDrift`), Service recovery alerts (`DetectServiceRecoveryAlerts`), sparse CPU/RAM stats (`SampleServiceStats`), safe Port Change Migration (`MigratePorts` with pre-migrate DB backups + WP search-replace + Nginx recreate) + gzip CRC32 backup verify hardening; real-stack integration PASS (39.08s) | docs/evidence/HRD-01.md |
+| 2026-12-05 | HRD-05..07 | Done (gemini): Full mandatory scenarios matrix (16/17 automated PASS + WSL2 reboot manual checklist), Playwright UX review pass across all 7 routes × Light/Dark (0 console/HTTP errors, Services dark-mode polish + Settings copy fix), real-stack benchmarks published (`docs/testing/benchmarks.md`: 131.76 MiB idle, 139.36 MiB @ 5 sites, p50 66.82 ms) | docs/evidence/HRD-05.md |
+| 2026-12-05 | REL-10 | Done (gemini): **WooDev `v1.0.0` GA Release** — Plan §11 sign-off, v0.1→v1.0 SQLite upgrade test (`TestUpgradeFromV01SchemaFixture` PASS), updated `README.md`/`CHANGELOG.md`, reproducible static `linux/amd64` (19M) + `linux/arm64` (18M) builds + `SHA256SUMS` + zero-sudo `install.sh` & `woodev doctor` smoke test PASS. **P0–P9 100% DONE!** | docs/evidence/REL-10.md |
