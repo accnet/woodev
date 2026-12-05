@@ -565,28 +565,28 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P9 — Hardening & v1.0
 
 ### HRD-01 · Drift detection & repair — M
-- **Deps:** v0.1 · **Status:** In progress (gemini) · **Objective:** So hash artifact/compose/config observed với desired; UI liệt kê drift + "Repair" (re-render qua pipeline).
+- **Deps:** v0.1 · **Status:** Done · **Objective:** So hash artifact/compose/config observed với desired; UI liệt kê drift + "Repair" (re-render qua pipeline).
 
 ### HRD-02 · Service recovery — S
-- **Deps:** STK-03 · **Status:** In progress (gemini) · **Objective:** Phát hiện crash loop, hiển thị log cuối, action recovery có hướng dẫn (vd: rollback config gần nhất).
+- **Deps:** STK-03 · **Status:** Done · **Objective:** Phát hiện crash loop, hiển thị log cuối, action recovery có hướng dẫn (vd: rollback config gần nhất).
 
 ### HRD-03 · CPU/RAM monitoring — S
-- **Deps:** STK-03 · **Status:** In progress (gemini) · **Objective:** Stats per service (Engine stats stream, lấy mẫu thưa), hiển thị trên Services.
+- **Deps:** STK-03 · **Status:** Done · **Objective:** Stats per service (Engine stats stream, lấy mẫu thưa), hiển thị trên Services.
 
 ### HRD-04 · Port change migration — M
-- **Deps:** BKP-02 · **Status:** In progress (gemini) · **Objective:** Đổi HTTP/HTTPS port: backup DB mọi site → search-replace → recreate nginx → verify.
+- **Deps:** BKP-02 · **Status:** Done · **Objective:** Đổi HTTP/HTTPS port: backup DB mọi site → search-replace → recreate nginx → verify.
 
 ### HRD-05 · Full mandatory scenarios suite — L
-- **Deps:** P5–P8 · **Objective:** Toàn bộ 17 kịch bản bắt buộc + concurrency + failure injection chạy tự động (trừ reboot: manual checklist có ghi kết quả).
+- **Deps:** P5–P8 · **Status:** In progress (gemini) · **Objective:** Toàn bộ 17 kịch bản bắt buộc + concurrency + failure injection chạy tự động (trừ reboot: manual checklist có ghi kết quả).
 
 ### HRD-06 · UX review pass — M
-- **Deps:** P5–P8 · **Objective:** Playwright screenshot mọi màn hình × state × theme; review checklist (density, hierarchy, consistency, keyboard, responsive, destructive confirmations); fix.
+- **Deps:** P5–P8 · **Status:** In progress (gemini) · **Objective:** Playwright screenshot mọi màn hình × state × theme; review checklist (density, hierarchy, consistency, keyboard, responsive, destructive confirmations); fix.
 
 ### HRD-07 · Resource benchmark & docs — S
-- **Deps:** HRD-05 · **Objective:** Đo lại SPK-11 với sản phẩm thật; công bố trong docs.
+- **Deps:** HRD-05 · **Status:** In progress (gemini) · **Objective:** Đo lại SPK-11 với sản phẩm thật; công bố trong docs.
 
 ### REL-10 · Release v1.0 — S
-- **Deps:** HRD-01…07 · **Objective:** Release criteria plan §11; docs người dùng đầy đủ; upgrade test từ v0.1 (migration DB + artifact).
+- **Deps:** HRD-01…07 · **Status:** In progress (gemini) · **Objective:** Release criteria plan §11; docs người dùng đầy đủ; upgrade test từ v0.1 (migration DB + artifact).
 
 ---
 
