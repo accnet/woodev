@@ -17,6 +17,7 @@ import (
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/site"
 )
 
 // Backend defines the application-service interface served by /api/v1 (keeps internal/api decoupled from store/docker).
@@ -35,6 +36,10 @@ type Backend interface {
 	ListJobs(ctx context.Context, limit int) ([]jobs.Job, error)
 	GetJob(ctx context.Context, id jobs.JobID) (*jobs.Job, error)
 	CancelJob(id jobs.JobID) error
+	ListSites(ctx context.Context, filter site.ListFilter) ([]site.Site, error)
+	GetSite(ctx context.Context, slug string) (*site.Site, error)
+	CreateSite(ctx context.Context, req site.CreateRequest, actor string) (jobs.JobID, string, error)
+	RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error)
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -69,6 +74,10 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("GET /api/v1/jobs", s.handleListJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.handleGetJob)
 	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.handleCancelJob)
+	mux.HandleFunc("GET /api/v1/sites", s.handleListSites)
+	mux.HandleFunc("POST /api/v1/sites", s.handleCreateSite)
+	mux.HandleFunc("GET /api/v1/sites/{slug}", s.handleGetSite)
+	mux.HandleFunc("POST /api/v1/sites/{slug}/secrets/reveal", s.handleRevealSiteSecret)
 
 	s.HTTP = &http.Server{
 		Handler:           s.withHeaders(mux),
@@ -261,6 +270,64 @@ func (s *Server) handleCancelJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"job_id": id, "status": "cancelling"})
+}
+
+func (s *Server) handleListSites(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	list, err := s.Backend.ListSites(r.Context(), site.ListFilter{
+		Query:     q.Get("q"),
+		Status:    q.Get("status"),
+		RuntimeID: q.Get("runtime_id"),
+		SortBy:    q.Get("sort_by"),
+		SortDir:   q.Get("sort_dir"),
+	})
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	if list == nil {
+		list = []site.Site{}
+	}
+	writeJSON(w, http.StatusOK, SitesResponse{Sites: list})
+}
+
+func (s *Server) handleCreateSite(w http.ResponseWriter, r *http.Request) {
+	var req site.CreateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "Provide a valid JSON payload.", err))
+		return
+	}
+	id, slug, err := s.Backend.CreateSite(r.Context(), req, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, CreateSiteResponse{JobID: id, Slug: slug, Status: "queued"})
+}
+
+func (s *Server) handleGetSite(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	st, err := s.Backend.GetSite(r.Context(), slug)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) handleRevealSiteSecret(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	var req RevealSecretRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "Provide {\"kind\":\"...\"}.", err))
+		return
+	}
+	val, err := s.Backend.RevealSiteSecret(r.Context(), slug, req.Kind)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, RevealSecretResponse{Kind: req.Kind, Value: val})
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

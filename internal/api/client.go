@@ -14,6 +14,7 @@ import (
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/site"
 )
 
 // Client calls the WooDev daemon /api/v1 over its local Unix domain socket.
@@ -164,6 +165,37 @@ func (c *Client) WaitJob(ctx context.Context, id jobs.JobID, onProgress func(*jo
 		case <-time.After(150 * time.Millisecond):
 		}
 	}
+}
+
+// ListSites returns all managed sites via GET /api/v1/sites.
+func (c *Client) ListSites(ctx context.Context) ([]site.Site, error) {
+	var out SitesResponse
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/sites", nil, &out)
+	return out.Sites, err
+}
+
+// GetSite returns a single site by slug via GET /api/v1/sites/{slug}.
+func (c *Client) GetSite(ctx context.Context, slug string) (*site.Site, error) {
+	var out site.Site
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/sites/"+slug, nil, &out)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreateSite submits a site.create job via POST /api/v1/sites.
+func (c *Client) CreateSite(ctx context.Context, req site.CreateRequest) (CreateSiteResponse, error) {
+	var out CreateSiteResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/sites", req, &out)
+	return out, err
+}
+
+// RevealSiteSecret fetches a single audit-logged secret for a site.
+func (c *Client) RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error) {
+	var out RevealSecretResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/sites/"+slug+"/secrets/reveal", RevealSecretRequest{Kind: kind}, &out)
+	return out.Value, err
 }
 
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).

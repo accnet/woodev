@@ -12,6 +12,7 @@ import (
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/site"
 )
 
 type stubBackend struct {
@@ -61,6 +62,18 @@ func (b *stubBackend) CancelJob(id jobs.JobID) error {
 		return core.NotFoundError("missing", "", nil)
 	}
 	return nil
+}
+func (b *stubBackend) ListSites(context.Context, site.ListFilter) ([]site.Site, error) {
+	return []site.Site{}, nil
+}
+func (b *stubBackend) GetSite(_ context.Context, slug string) (*site.Site, error) {
+	return nil, core.NotFoundError("site not found: "+slug, "", nil)
+}
+func (b *stubBackend) CreateSite(_ context.Context, req site.CreateRequest, _ string) (jobs.JobID, string, error) {
+	return "j_site_create", req.Slug, nil
+}
+func (b *stubBackend) RevealSiteSecret(_ context.Context, _ string, _ site.SecretKind) (string, error) {
+	return "secret-val", nil
 }
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {

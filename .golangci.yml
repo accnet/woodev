@@ -38,7 +38,9 @@ linters:
             - "**/internal/store/**"
             - "**/internal/docker/**"
           deny:
-            - pkg: "github.com/accnet/woodev/internal/web"
+            - pkg: "github.com/accnet/woodev/internal/web$"
+              desc: "Domain/infra packages must not import internal/web."
+            - pkg: "github.com/accnet/woodev/internal/web/"
               desc: "Domain/infra packages must not import internal/web."
   exclusions:
     paths:

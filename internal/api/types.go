@@ -1,6 +1,9 @@
 package api
 
-import "github.com/accnet/woodev/internal/jobs"
+import (
+	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/site"
+)
 
 const (
 	APIVersion        = "v1"
@@ -92,4 +95,27 @@ type InitRequest struct {
 	DefaultRuntimeID string `json:"default_runtime_id,omitempty"`
 	AutoStart        bool   `json:"auto_start"`
 	SkipStackStart   bool   `json:"skip_stack_start,omitempty"`
+}
+
+// SitesResponse matches GET /api/v1/sites.
+type SitesResponse struct {
+	Sites []site.Site `json:"sites"`
+}
+
+// CreateSiteResponse matches 202 Accepted from POST /api/v1/sites.
+type CreateSiteResponse struct {
+	JobID  jobs.JobID `json:"job_id"`
+	Slug   string     `json:"slug"`
+	Status string     `json:"status"`
+}
+
+// RevealSecretRequest matches POST /api/v1/sites/{slug}/secrets/reveal.
+type RevealSecretRequest struct {
+	Kind site.SecretKind `json:"kind"`
+}
+
+// RevealSecretResponse returns a single revealed secret value (audit-logged).
+type RevealSecretResponse struct {
+	Kind  site.SecretKind `json:"kind"`
+	Value string          `json:"value"`
 }

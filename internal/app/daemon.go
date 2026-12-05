@@ -15,16 +15,21 @@ import (
 
 	"github.com/accnet/woodev/internal/api"
 	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/database"
+	"github.com/accnet/woodev/internal/dns"
 	"github.com/accnet/woodev/internal/docker"
 	"github.com/accnet/woodev/internal/events"
 	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/settings"
+	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/store"
 	"github.com/accnet/woodev/internal/web"
 	"github.com/accnet/woodev/internal/web/components"
+	"github.com/accnet/woodev/internal/webserver"
 )
 
 const DefaultPanelPort = 7070
@@ -55,6 +60,8 @@ type Daemon struct {
 	compose  docker.ComposeRunner
 	stackMgr *stack.Manager
 	watcher  *stack.Watcher
+	siteRepo *site.Repository
+	siteOrch *site.Orchestrator
 	web      *web.Server
 	api      *api.Server
 
@@ -119,15 +126,12 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		}
 	}
 
-	// 4. Event bus + Jobs engine + startup recovery
+	// 4. Event bus + Jobs engine (startup recovery runs after orchestrators are wired)
 	bus := events.NewBus(cfg.Logger, 128)
 	lockMgr := jobs.NewLockManager()
 	eng := jobs.NewEngine(st, bus, cfg.Logger, 4, lockMgr)
-	if _, recErr := eng.RecoverOnStartup(ctx, nil); recErr != nil {
-		cfg.Logger.Warn("job startup recovery reported error", slog.Any("err", recErr))
-	}
 
-	// 5. Settings, Docker client, Compose runner, Stack Manager & Watcher
+	// 5. Settings, Docker client, Compose runner, Stack Manager, Watcher & Site Orchestrator
 	settingsSvc := settings.NewService(st)
 	cfgLoaded, _ := settingsSvc.Load(ctx, cfg.Paths.Root)
 	dock := docker.NewClient("")
@@ -144,6 +148,40 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	}, "running")
 	stackMgr := stack.NewManager(cfg.Paths, dock, comp, eng, cfg.Logger)
 	stackMgr.Watcher = watcher
+
+	siteRepo := site.NewRepository(st)
+	dbMgr := database.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
+	poolMgr := runtime.NewPoolManager(cfg.Paths, cfgLoaded.ProjectName, dock)
+	webMgr := webserver.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
+	dnsMgr := dns.NewManager(cfgLoaded.ProjectName, dock)
+	siteOrch := site.NewOrchestrator(site.OrchestratorConfig{
+		Paths:   cfg.Paths,
+		Project: cfgLoaded.ProjectName,
+		Repo:    siteRepo,
+		Jobs:    eng,
+		Bus:     bus,
+		Docker:  dock,
+		DB:      dbMgr,
+		Pools:   poolMgr,
+		Web:     webMgr,
+		DNS:     dnsMgr,
+		Logger:  cfg.Logger,
+		ConfigProvider: func(c context.Context) site.RuntimeConfig {
+			loaded, err := settingsSvc.Load(c, cfg.Paths.Root)
+			if err != nil {
+				return site.RuntimeConfig{DefaultSuffix: ".localhost", DefaultRuntime: "php-8.3", HTTPPort: 8080, HTTPSPort: 8443}
+			}
+			return site.RuntimeConfig{
+				DefaultSuffix:  loaded.DomainSuffix,
+				DefaultRuntime: loaded.DefaultRuntimeID,
+				HTTPPort:       loaded.HTTPPort,
+				HTTPSPort:      loaded.HTTPSPort,
+			}
+		},
+	})
+	if _, recErr := eng.RecoverOnStartup(ctx, siteOrch.BuildRecoverySpec); recErr != nil {
+		cfg.Logger.Warn("job startup recovery reported error", slog.Any("err", recErr))
+	}
 
 	// 6. Web panel server (127.0.0.1:<port>)
 	webSrv := web.NewServer(cfg.Port, tok, cfg.Logger)
@@ -167,11 +205,14 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		compose:  comp,
 		stackMgr: stackMgr,
 		watcher:  watcher,
+		siteRepo: siteRepo,
+		siteOrch: siteOrch,
 		web:      webSrv,
 	}
 	webSrv.Stack = d
 	webSrv.Onboarding = d
 	webSrv.Settings = d
+	webSrv.Sites = siteOrch
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -692,6 +733,26 @@ func (d *Daemon) StartInitJob(ctx context.Context, req web.OnboardingInitRequest
 			},
 		},
 	})
+}
+
+// ListSites lists sites via the site orchestrator (SITE-03).
+func (d *Daemon) ListSites(ctx context.Context, filter site.ListFilter) ([]site.Site, error) {
+	return d.siteOrch.List(ctx, filter)
+}
+
+// GetSite retrieves a single site by slug (SITE-03).
+func (d *Daemon) GetSite(ctx context.Context, slug string) (*site.Site, error) {
+	return d.siteOrch.Get(ctx, slug)
+}
+
+// CreateSite submits a site.create job (SITE-03).
+func (d *Daemon) CreateSite(ctx context.Context, req site.CreateRequest, actor string) (jobs.JobID, string, error) {
+	return d.siteOrch.Create(ctx, req, actor)
+}
+
+// RevealSiteSecret retrieves a single site secret with audit logging (SITE-03).
+func (d *Daemon) RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error) {
+	return d.siteOrch.RevealSecret(ctx, slug, kind)
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {
