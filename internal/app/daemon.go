@@ -232,6 +232,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Onboarding = d
 	webSrv.Settings = d
 	webSrv.Sites = siteOrch
+	webSrv.SiteExtras = d
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -794,6 +795,24 @@ func (d *Daemon) GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfi
 // SetSiteWPConfig updates a site's WP_DEBUG and WP_ENVIRONMENT_TYPE constants via WP-CLI (WP-02).
 func (d *Daemon) SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error) {
 	return d.siteOrch.SetWPConfig(ctx, slug, desired)
+}
+
+// FixSitePermissions repairs ADR-004 ACLs for a site (FS-01 / SITE-06).
+func (d *Daemon) FixSitePermissions(ctx context.Context, slug string) error {
+	return d.siteOrch.FixPermissions(ctx, slug)
+}
+
+// WorkspaceRoot returns the configured workspace root path for UI display.
+func (d *Daemon) WorkspaceRoot() string {
+	return d.cfg.Paths.Root
+}
+
+// MailpitPort returns the configured Mailpit HTTP port.
+func (d *Daemon) MailpitPort(ctx context.Context) int {
+	if loaded, err := d.settings.Load(ctx, d.cfg.Paths.Root); err == nil && loaded.MailpitPort > 0 {
+		return loaded.MailpitPort
+	}
+	return 8025
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {

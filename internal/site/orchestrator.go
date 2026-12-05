@@ -642,6 +642,24 @@ func (o *Orchestrator) SetWPConfig(ctx context.Context, slug string, desired WPC
 	return applied, nil
 }
 
+// FixPermissions repairs ADR-004 POSIX ACLs on both host and container sides for a site (FS-01 / SITE-06).
+func (o *Orchestrator) FixPermissions(ctx context.Context, slug string) error {
+	s, err := o.cfg.Repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return err
+	}
+	phpCID := o.findRunningContainer(ctx, s.RuntimeID)
+	if err := FixPermissions(ctx, o.cfg.Paths, s.Slug, s.UID, o.cfg.Docker, phpCID); err != nil {
+		return err
+	}
+	o.cfg.Logger.Info("fixed site permissions",
+		slog.String("op", "site.fix_permissions"),
+		slog.String("site", slug),
+		slog.Int("uid", s.UID),
+	)
+	return nil
+}
+
 func (o *Orchestrator) collectActiveDomains(ctx context.Context, includeDomain, excludeDomain string) []string {
 	sites, err := o.cfg.Repo.List(ctx, ListFilter{})
 	seen := make(map[string]bool)

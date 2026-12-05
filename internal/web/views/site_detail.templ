@@ -1,0 +1,512 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/accnet/woodev/internal/site"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type SiteDetailPageProps struct {
+	Shell        components.ShellProps
+	Site         site.Site
+	Status       site.StatusView
+	ActiveTab    string // overview | php | database | mounts | logs | settings
+	SiteURL      string
+	AdminURL     string
+	MailpitURL   string
+	AdminUser    string
+	SiteDir      string
+	PublicDir    string
+	LogsDir      string
+	NginxCustom  string
+	PHPCustom    string
+	WPConfig     site.WPConfigState
+	WPConfigOK   bool
+	WPConfigErr  string
+	WPDebugSaved string
+	Busy         bool
+}
+
+templ SiteDetailPage(p SiteDetailPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@SiteDetailContent(p)
+	}
+}
+
+templ SiteDetailContent(p SiteDetailPageProps) {
+	<div id="site-detail-container" class="max-w-5xl mx-auto space-y-5">
+		<!-- Header -->
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div class="space-y-1">
+				<div class="flex items-center gap-2 text-[12px] text-[var(--text-muted)]">
+					<a href="/sites" class="hover:text-[var(--text-primary)]">Websites</a>
+					<span>/</span>
+					<span class="font-mono">{ p.Site.Slug }</span>
+				</div>
+				<div class="flex flex-wrap items-center gap-2.5">
+					<h1 class="text-[20px] font-semibold tracking-tight">{ p.Site.Name }</h1>
+					<span class="px-2 py-0.5 rounded text-[11px] font-medium uppercase tracking-wide bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+						{ kindFullLabel(p.Site.Kind) }
+					</span>
+					@components.StatusBadge(components.BadgeProps{
+						Tone:  p.Status.DisplayTone,
+						Label: p.Status.DisplayLabel,
+						Dot:   true,
+						Pulse: p.Busy,
+					})
+				</div>
+				<div class="text-[12.5px] font-mono text-[var(--text-secondary)]">
+					{ p.Site.Domain } · { p.Site.RuntimeID } · UID { fmt.Sprintf("%d", p.Site.UID) }
+				</div>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2 shrink-0">
+				if p.Site.Lifecycle == site.LifecycleReady {
+					<a
+						href={ templ.SafeURL(p.SiteURL) }
+						target="_blank"
+						rel="noopener noreferrer"
+						class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+					>
+						@components.Icon("external-link", 13)
+						<span>Open Site</span>
+					</a>
+					if p.Site.Kind != site.KindBlank {
+						<a
+							href={ templ.SafeURL(p.AdminURL) }
+							target="_blank"
+							rel="noopener noreferrer"
+							class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+						>
+							<span>WP Admin</span>
+						</a>
+					}
+				}
+				if p.MailpitURL != "" {
+					<a
+						href={ templ.SafeURL(p.MailpitURL) }
+						target="_blank"
+						rel="noopener noreferrer"
+						data-action-mailpit="true"
+						class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+					>
+						<span>Mailpit</span>
+					</a>
+				}
+				if p.Site.Lifecycle == site.LifecycleDisabled {
+					<button
+						type="button"
+						if p.Busy {
+							disabled
+						}
+						hx-post={ "/sites/" + p.Site.Slug + "/enable" }
+						hx-target="#site-detail-active-job"
+						hx-swap="innerHTML"
+						class="whitespace-nowrap inline-flex items-center h-8 px-3 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+					>
+						Enable
+					</button>
+				} else if p.Site.Lifecycle == site.LifecycleReady {
+					<button
+						type="button"
+						if p.Busy {
+							disabled
+						}
+						hx-post={ "/sites/" + p.Site.Slug + "/disable" }
+						hx-target="#site-detail-active-job"
+						hx-swap="innerHTML"
+						class="whitespace-nowrap inline-flex items-center h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+					>
+						Disable
+					</button>
+				}
+				<button
+					type="button"
+					data-action-delete-site="true"
+					if p.Busy {
+						disabled
+					}
+					hx-get={ "/sites/" + p.Site.Slug + "/delete-dialog" }
+					hx-target="#modal-root"
+					hx-swap="innerHTML"
+					class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)] disabled:opacity-50"
+				>
+					@components.Icon("trash-2", 13)
+					<span>Delete</span>
+				</button>
+			</div>
+		</div>
+
+		if p.Status.DependencyWarning != "" {
+			<div data-site-dependency-banner="true" role="alert" class="rounded-md border border-[var(--status-warn-fg)]/35 bg-[var(--status-warn-bg)] px-4 py-2.5 text-[13px] text-[var(--status-warn-fg)] flex items-center justify-between gap-3">
+				<div>
+					<span class="font-semibold">Shared stack warning: </span>
+					<span>{ p.Status.DependencyWarning }</span>
+					<span class="text-[12px] opacity-85"> (site configuration itself is intact)</span>
+				</div>
+				<a href="/services" class="shrink-0 whitespace-nowrap underline font-medium text-[12.5px]">Inspect Services</a>
+			</div>
+		}
+
+		<div id="site-detail-active-job"></div>
+
+		<!-- Tabs bar + panel -->
+		<div id="site-tabs-and-panel" class="space-y-5">
+			@SiteDetailTabsAndPanel(p)
+		</div>
+	</div>
+}
+
+templ SiteDetailTabsAndPanel(p SiteDetailPageProps) {
+	<nav aria-label="Site sections" class="border-b border-[var(--border-default)] flex items-center gap-1 overflow-x-auto">
+		@siteTabLink(p.Site.Slug, "overview", "Overview", p.ActiveTab == "overview")
+		@siteTabLink(p.Site.Slug, "php", "PHP", p.ActiveTab == "php")
+		@siteTabLink(p.Site.Slug, "database", "Database", p.ActiveTab == "database")
+		@siteTabLink(p.Site.Slug, "mounts", "Mounts", p.ActiveTab == "mounts")
+		@siteTabLink(p.Site.Slug, "logs", "Logs", p.ActiveTab == "logs")
+		@siteTabLink(p.Site.Slug, "settings", "Settings", p.ActiveTab == "settings")
+	</nav>
+
+	<div id="site-tab-panel">
+		@SiteDetailTabPanel(p)
+	</div>
+}
+
+templ siteTabLink(slug, tab, label string, active bool) {
+	<a
+		href={ templ.SafeURL(fmt.Sprintf("/sites/%s?tab=%s", slug, tab)) }
+		hx-get={ fmt.Sprintf("/sites/%s/tab/%s", slug, tab) }
+		hx-target="#site-tabs-and-panel"
+		hx-swap="innerHTML"
+		hx-push-url={ fmt.Sprintf("/sites/%s?tab=%s", slug, tab) }
+		data-site-tab={ tab }
+		if active {
+			aria-current="page"
+			class="px-3.5 py-2 text-[13px] font-medium border-b-2 border-[var(--accent)] text-[var(--accent)] whitespace-nowrap"
+		} else {
+			class="px-3.5 py-2 text-[13px] font-medium border-b-2 border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
+		}
+	>
+		{ label }
+	</a>
+}
+
+templ SiteDetailTabPanel(p SiteDetailPageProps) {
+	switch p.ActiveTab {
+		case "php":
+			@siteTabPHP(p)
+		case "database":
+			@siteTabDatabase(p)
+		case "mounts":
+			@siteTabMounts()
+		case "logs":
+			@siteTabLogs(p)
+		case "settings":
+			@siteTabSettings(p)
+		default:
+			@siteTabOverview(p)
+	}
+}
+
+templ siteTabOverview(p SiteDetailPageProps) {
+	<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+		<!-- URLs & Mailpit -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)]">
+				<h2 class="text-[14px] font-semibold">URLs &amp; Tools</h2>
+			</div>
+			<dl class="divide-y divide-[var(--border-default)] text-[13px]">
+				@kvCopyRow("Website URL", p.SiteURL, p.SiteURL, p.Site.Lifecycle == site.LifecycleReady)
+				if p.Site.Kind != site.KindBlank {
+					@kvCopyRow("WP Admin", p.AdminURL, p.AdminURL, p.Site.Lifecycle == site.LifecycleReady)
+				}
+				@kvCopyRow("Mailpit Inbox", p.MailpitURL, p.MailpitURL, true)
+			</dl>
+		</section>
+
+		<!-- Credentials (Audit-Logged Reveal) -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between">
+				<h2 class="text-[14px] font-semibold">Credentials &amp; Database</h2>
+				<span class="text-[11px] text-[var(--text-muted)]">Audit-logged reveal</span>
+			</div>
+			<dl class="divide-y divide-[var(--border-default)] text-[13px]">
+				if p.Site.Kind != site.KindBlank {
+					<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+						<dt class="text-[var(--text-secondary)]">WP Admin User</dt>
+						<dd class="font-mono text-[12.5px] flex items-center gap-2">
+							<span>{ defaultVal(p.AdminUser, "admin") }</span>
+							<button type="button" data-copy-text={ defaultVal(p.AdminUser, "admin") } class="px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy</button>
+						</dd>
+					</div>
+					<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+						<dt class="text-[var(--text-secondary)]">WP Admin Password</dt>
+						<dd id="secret-slot-wp_admin_password" class="font-mono text-[12.5px] flex items-center gap-2">
+							@SiteSecretSlot(p.Site.Slug, string(site.SecretWPAdminPassword), "")
+						</dd>
+					</div>
+				}
+				<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+					<dt class="text-[var(--text-secondary)]">MariaDB Host / DB</dt>
+					<dd class="font-mono text-[12.5px] text-[var(--text-primary)]">mariadb / { p.Site.DBName }</dd>
+				</div>
+				<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+					<dt class="text-[var(--text-secondary)]">MariaDB User</dt>
+					<dd class="font-mono text-[12.5px] flex items-center gap-2">
+						<span>{ p.Site.DBUser }</span>
+						<button type="button" data-copy-text={ p.Site.DBUser } class="px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy</button>
+					</dd>
+				</div>
+				<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+					<dt class="text-[var(--text-secondary)]">MariaDB Password</dt>
+					<dd id="secret-slot-db_password" class="font-mono text-[12.5px] flex items-center gap-2">
+						@SiteSecretSlot(p.Site.Slug, string(site.SecretDBPassword), "")
+					</dd>
+				</div>
+			</dl>
+		</section>
+
+		<!-- Paths & Permissions -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-3">
+				<div>
+					<h2 class="text-[14px] font-semibold">Paths &amp; Runtime</h2>
+					<p class="text-[11.5px] text-[var(--text-muted)]">ADR-004 POSIX ACL isolation (UID { fmt.Sprintf("%d", p.Site.UID) })</p>
+				</div>
+				<button
+					type="button"
+					id="fix-permissions-btn"
+					hx-post={ "/sites/" + p.Site.Slug + "/fix-permissions" }
+					hx-target="#fix-permissions-status"
+					hx-swap="innerHTML"
+					class="shrink-0 whitespace-nowrap h-7 px-2.5 rounded text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+				>
+					Fix Permissions
+				</button>
+			</div>
+			<div id="fix-permissions-status"></div>
+			<dl class="divide-y divide-[var(--border-default)] text-[12.5px]">
+				@kvCopyRow("Site Directory", p.SiteDir, "", false)
+				@kvCopyRow("Document Root", p.PublicDir, "", false)
+				@kvCopyRow("Logs Directory", p.LogsDir, "", false)
+				@kvCopyRow("Custom Nginx", p.NginxCustom, "", false)
+				@kvCopyRow("Custom PHP INI", p.PHPCustom, "", false)
+				<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+					<dt class="text-[var(--text-secondary)]">PHP Runtime / Redis DB</dt>
+					<dd class="font-mono text-[var(--text-primary)]">{ p.Site.RuntimeID } · Redis #{ fmt.Sprintf("%d", p.Site.RedisDB) }</dd>
+				</div>
+			</dl>
+		</section>
+
+		<!-- WP_DEBUG & Environment Controls (WP-02) -->
+		if p.Site.Kind != site.KindBlank {
+			@SiteWPDebugCard(p.Site.Slug, p.WPConfig, p.WPConfigOK, p.WPConfigErr, p.WPDebugSaved)
+		}
+	</div>
+}
+
+templ SiteSecretSlot(slug, kind, revealed string) {
+	if revealed != "" {
+		<code data-revealed-secret={ kind } class="text-[var(--text-primary)]">{ revealed }</code>
+		<button type="button" data-copy-text={ revealed } class="px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy</button>
+	} else {
+		<span class="text-[var(--text-muted)]">••••••••••••</span>
+		<button
+			type="button"
+			data-reveal-secret={ kind }
+			hx-post={ "/sites/" + slug + "/secrets/reveal" }
+			hx-vals={ fmt.Sprintf(`{"kind":%q}`, kind) }
+			hx-target={ "#secret-slot-" + kind }
+			hx-swap="innerHTML"
+			class="px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+		>
+			Reveal
+		</button>
+	}
+}
+
+templ SiteWPDebugCard(slug string, cfg site.WPConfigState, available bool, errMsg, savedMsg string) {
+	<section id="wp-debug-card" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+		<div class="px-4 py-3 border-b border-[var(--border-default)]">
+			<h2 class="text-[14px] font-semibold">WordPress Debug &amp; Environment</h2>
+			<p class="text-[11.5px] text-[var(--text-muted)]">Managed safely via WP-CLI <code class="font-mono">wp config set</code> (no regex edits).</p>
+		</div>
+		<form
+			hx-post={ "/sites/" + slug + "/wp-debug" }
+			hx-target="#wp-debug-card"
+			hx-swap="outerHTML"
+			class="p-4 space-y-3 text-[13px]"
+		>
+			if savedMsg != "" {
+				<div role="status" class="rounded border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] px-3 py-1.5 text-[12px] text-[var(--status-ok-fg)]">
+					{ savedMsg }
+				</div>
+			}
+			if errMsg != "" {
+				<div role="alert" class="rounded border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] px-3 py-1.5 text-[12px] text-[var(--status-err-fg)]">
+					{ errMsg }
+				</div>
+			}
+			<label class="flex items-center justify-between gap-3 py-1 cursor-pointer">
+				<div>
+					<div class="font-medium text-[var(--text-primary)] font-mono text-[12.5px]">WP_DEBUG</div>
+					<div class="text-[11.5px] text-[var(--text-muted)]">Enable WordPress debug mode</div>
+				</div>
+				<input type="checkbox" name="wp_debug" value="1" checked?={ cfg.WPDebug } disabled?={ !available } class="h-4 w-4 accent-[var(--accent)]"/>
+			</label>
+			<label class="flex items-center justify-between gap-3 py-1 cursor-pointer">
+				<div>
+					<div class="font-medium text-[var(--text-primary)] font-mono text-[12.5px]">WP_DEBUG_LOG</div>
+					<div class="text-[11.5px] text-[var(--text-muted)]">Log to <code class="font-mono">sites/{ slug }/logs/debug.log</code></div>
+				</div>
+				<input type="checkbox" name="wp_debug_log" value="1" checked?={ cfg.WPDebugLog } disabled?={ !available } class="h-4 w-4 accent-[var(--accent)]"/>
+			</label>
+			<label class="flex items-center justify-between gap-3 py-1 cursor-pointer">
+				<div>
+					<div class="font-medium text-[var(--text-primary)] font-mono text-[12.5px]">WP_DEBUG_DISPLAY</div>
+					<div class="text-[11.5px] text-[var(--text-muted)]">Render PHP notices directly in HTML output</div>
+				</div>
+				<input type="checkbox" name="wp_debug_display" value="1" checked?={ cfg.WPDebugDisplay } disabled?={ !available } class="h-4 w-4 accent-[var(--accent)]"/>
+			</label>
+			<div class="flex items-center justify-between gap-3 pt-1">
+				<label for="wp-env-type" class="font-mono text-[12.5px] font-medium text-[var(--text-primary)]">WP_ENVIRONMENT_TYPE</label>
+				<select
+					id="wp-env-type"
+					name="wp_env_type"
+					disabled?={ !available }
+					class="h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"
+				>
+					<option value="local" selected?={ cfg.WPEnvType == "" || cfg.WPEnvType == "local" }>local</option>
+					<option value="development" selected?={ cfg.WPEnvType == "development" }>development</option>
+					<option value="staging" selected?={ cfg.WPEnvType == "staging" }>staging</option>
+					<option value="production" selected?={ cfg.WPEnvType == "production" }>production</option>
+				</select>
+			</div>
+			<div class="pt-2 flex justify-end border-t border-[var(--border-default)]">
+				<button
+					type="submit"
+					id="save-wp-debug-btn"
+					disabled?={ !available }
+					class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+				>
+					Save WP Config
+				</button>
+			</div>
+		</form>
+	</section>
+}
+
+templ kvCopyRow(label, val, href string, linkable bool) {
+	<div class="px-4 py-2.5 flex items-center justify-between gap-3">
+		<dt class="text-[var(--text-secondary)] shrink-0">{ label }</dt>
+		<dd class="flex items-center gap-2 min-w-0">
+			if linkable && href != "" {
+				<a href={ templ.SafeURL(href) } target="_blank" rel="noopener noreferrer" class="font-mono text-[12.5px] text-[var(--accent)] hover:underline truncate" title={ val }>{ val }</a>
+			} else {
+				<span class="font-mono text-[12px] text-[var(--text-primary)] truncate" title={ val }>{ val }</span>
+			}
+			<button type="button" data-copy-text={ val } class="shrink-0 px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy</button>
+		</dd>
+	</div>
+}
+
+templ siteTabPHP(p SiteDetailPageProps) {
+	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4">
+		<div class="flex items-center justify-between">
+			<div>
+				<h2 class="text-[15px] font-semibold">PHP Runtime</h2>
+				<p class="text-[12.5px] text-[var(--text-secondary)]">Currently running on <code class="font-mono">{ p.Site.RuntimeID }</code> (custom overrides at <code class="font-mono">{ p.PHPCustom }</code>).</p>
+			</div>
+			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Multi-PHP in v1.0"})
+		</div>
+		<p class="text-[13px] text-[var(--text-muted)]">
+			Switching PHP versions per site (8.1–8.4), editing custom INI in-panel, and Xdebug toggle are scheduled for v1.0 (Phase P5 / P8).
+		</p>
+	</div>
+}
+
+templ siteTabDatabase(p SiteDetailPageProps) {
+	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4">
+		<div class="flex items-center justify-between">
+			<div>
+				<h2 class="text-[15px] font-semibold">Database ({ p.Site.DBName })</h2>
+				<p class="text-[12.5px] text-[var(--text-secondary)]">Dedicated MariaDB user <code class="font-mono">{ p.Site.DBUser }</code> on host <code class="font-mono">mariadb</code>.</p>
+			</div>
+			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Tools in v1.0"})
+		</div>
+		<p class="text-[13px] text-[var(--text-muted)]">
+			Interactive SQL import/export, database reset, and Adminer quick-launch are available in v1.0 (Phase P6). Pre-delete SQL export is already available in Delete Website.
+		</p>
+	</div>
+}
+
+templ siteTabMounts() {
+	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-3">
+		<div class="flex items-center justify-between">
+			<h2 class="text-[15px] font-semibold">External Plugin &amp; Theme Mounts</h2>
+			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Available in v1.0"})
+		</div>
+		<p class="text-[13px] text-[var(--text-muted)]">
+			Mapping external Git repositories into <code class="font-mono">wp-content/plugins</code> or <code class="font-mono">wp-content/themes</code> with safe unlink-on-delete is available in v1.0 (Phase P8).
+		</p>
+	</div>
+}
+
+templ siteTabLogs(p SiteDetailPageProps) {
+	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-3">
+		<div class="flex items-center justify-between">
+			<h2 class="text-[15px] font-semibold">Site Logs</h2>
+			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Live stream in Phase P4"})
+		</div>
+		<p class="text-[13px] text-[var(--text-secondary)]">
+			Per-site log files are written to <code class="font-mono">{ p.LogsDir }</code> (<code class="font-mono">nginx-access.log</code>, <code class="font-mono">nginx-error.log</code>, <code class="font-mono">php-error.log</code>, <code class="font-mono">debug.log</code>).
+		</p>
+		<p class="text-[12.5px] text-[var(--text-muted)]">
+			Realtime streaming, search, and download in the panel will be enabled in LOG-01 / LOG-02 (Phase P4).
+		</p>
+	</div>
+}
+
+templ siteTabSettings(p SiteDetailPageProps) {
+	<div class="space-y-5">
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-2 text-[13px]">
+			<h2 class="text-[15px] font-semibold">Site Metadata</h2>
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+				<div><span class="text-[var(--text-muted)]">Site ID: </span><code class="font-mono">{ p.Site.ID }</code></div>
+				<div><span class="text-[var(--text-muted)]">Created: </span><span>{ p.Site.CreatedAt }</span></div>
+				<div><span class="text-[var(--text-muted)]">HTTPS (Local CA): </span><span class="text-[var(--text-muted)]">Available in v1.0 (TLS-02)</span></div>
+				<div><span class="text-[var(--text-muted)]">Valkey Object Cache: </span><span class="text-[var(--text-muted)]">Available in v1.0 (RDS-02)</span></div>
+			</div>
+		</section>
+
+		<section class="rounded-md border border-[var(--status-err-fg)]/35 bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
+			<div>
+				<h2 class="text-[15px] font-semibold text-[var(--status-err-fg)]">Danger Zone</h2>
+				<p class="text-[12.5px] text-[var(--text-secondary)]">
+					Permanently delete this website, its database, Nginx vhost, and PHP-FPM pool. External repositories and backups remain untouched.
+				</p>
+			</div>
+			<button
+				type="button"
+				hx-get={ "/sites/" + p.Site.Slug + "/delete-dialog" }
+				hx-target="#modal-root"
+				hx-swap="innerHTML"
+				class="shrink-0 whitespace-nowrap h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--status-err-fg)] text-white hover:opacity-90"
+			>
+				Delete Website
+			</button>
+		</section>
+	</div>
+}
+
+func kindFullLabel(k site.Kind) string {
+	switch k {
+	case site.KindWooCommerce:
+		return "WooCommerce"
+	case site.KindBlank:
+		return "Blank PHP"
+	default:
+		return "WordPress"
+	}
+}

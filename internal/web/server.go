@@ -28,6 +28,7 @@ type Server struct {
 	Onboarding   OnboardingService
 	Settings     SettingsService
 	Sites        site.Service
+	SiteExtras   SiteDetailsExtras
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -92,6 +93,11 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /sites/new/job/{id}", s.handleSiteCreateJobPanel)
 	mux.HandleFunc("POST /sites", s.handleSiteCreateSubmit)
 	mux.HandleFunc("GET /sites/{slug}/delete-dialog", s.handleSiteDeleteDialog)
+	mux.HandleFunc("GET /sites/{slug}", s.handleSiteDetailPage)
+	mux.HandleFunc("GET /sites/{slug}/tab/{tab}", s.handleSiteDetailTab)
+	mux.HandleFunc("POST /sites/{slug}/secrets/reveal", s.handleSiteSecretReveal)
+	mux.HandleFunc("POST /sites/{slug}/wp-debug", s.handleSiteWPDebugSave)
+	mux.HandleFunc("POST /sites/{slug}/fix-permissions", s.handleSiteFixPermissions)
 	mux.HandleFunc("POST /sites/{slug}/enable", s.handleSiteToggle("enable"))
 	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))
 	mux.HandleFunc("POST /sites/{slug}/delete", s.handleSiteDelete)
