@@ -19,10 +19,10 @@ do_lint()     { do_generate; do_css; golangci-lint run ./...; }
 do_test()     {
   do_generate; do_css
   if command -v gcc >/dev/null 2>&1; then
-    go test -race ./... "$@"
+    go test -timeout 60s -race ./... "$@"
   else
     echo "[WARN] gcc not found on host; running go test without -race (install gcc for race detector)." >&2
-    CGO_ENABLED=0 go test ./... "$@"
+    CGO_ENABLED=0 go test -timeout 60s ./... "$@"
   fi
 }
 do_test_int() {
