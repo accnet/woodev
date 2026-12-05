@@ -247,7 +247,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration trong project test; failure: image pull lỗi, healthcheck fail → job failed với log container cuối.
 
 ### STK-03 · Observed state & health — M
-- **Deps:** STK-02 · **Status:** In progress (gemini) · **Objective:** Watcher Docker events + inspect định kỳ → `ServiceStatus{desired, observed, health, since, lastError}`; publish SSE; phát hiện Docker daemon down/up.
+- **Deps:** STK-02 · **Status:** Done · **Objective:** Watcher Docker events + inspect định kỳ → `ServiceStatus{desired, observed, health, since, lastError}`; publish SSE; phát hiện Docker daemon down/up.
 - **AC:** `docker stop woodev-nginx-1` bên ngoài → UI chuyển `stopped (unexpected)` trong ≤3s; Docker daemon restart → watcher tự nối lại.
 - **Tests:** integration kill container; unit state reducer.
 
@@ -258,7 +258,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright: restart php → thấy impact dialog → job progress → healthy.
 
 ### ONB-01 · Preflight checks — M
-- **Feature:** F01 · **Deps:** FND-13 · **Objective:** Danh sách check có ID, severity (blocker/warn/info), hint khắc phục: Docker tồn tại + chạy + quyền, Compose ≥ min, disk trống, workspace FS hỗ trợ ACL & không phải drvfs, ports, SELinux, systemd (autostart).
+- **Feature:** F01 · **Deps:** FND-13 · **Status:** In progress (gemini) · **Objective:** Danh sách check có ID, severity (blocker/warn/info), hint khắc phục: Docker tồn tại + chạy + quyền, Compose ≥ min, disk trống, workspace FS hỗ trợ ACL & không phải drvfs, ports, SELinux, systemd (autostart).
 - **AC:** `woodev doctor` in bảng check; API trả JSON cho UI.
 - **Tests:** unit mỗi check với fixture; integration trên máy dev (phải báo port 80 bận, warn).
 
