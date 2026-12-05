@@ -467,12 +467,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** REL-02, SPK-10 · **Status:** Done · **Objective:** Stream `mariadb-dump --single-transaction` qua exec → file gzip trong `backups/` hoặc download; progress; cancel.
 
 ### DB-11 · Import SQL — M
-- **Deps:** DB-10 · **Status:** In progress (gemini) · **Objective:** Upload/chọn file (.sql/.sql.gz), backup tự động trước import, import vào DB tạm rồi swap (nếu SPK-10 khả thi) hoặc restore backup khi lỗi; option search-replace domain sau import.
+- **Deps:** DB-10 · **Status:** Done · **Objective:** Upload/chọn file (.sql/.sql.gz), backup tự động trước import, import vào DB tạm rồi swap (nếu SPK-10 khả thi) hoặc restore backup khi lỗi; option search-replace domain sau import.
 - **AC:** Import file hỏng → DB về trạng thái trước, thông báo dòng lỗi.
 - **Tests:** integration với dump hỏng (kịch bản bắt buộc).
 
 ### DB-12 · Reset DB, size, connection info, publish port — S
-- **Deps:** DB-10 · **Objective:** Reset (backup trước, xác nhận gõ tên), dung lượng DB, connection info (trong network + từ host nếu publish), toggle publish MariaDB `127.0.0.1:<port>` (impact: recreate mariadb).
+- **Deps:** DB-10 · **Status:** In progress (gemini) · **Objective:** Reset (backup trước, xác nhận gõ tên), dung lượng DB, connection info (trong network + từ host nếu publish), toggle publish MariaDB `127.0.0.1:<port>` (impact: recreate mariadb).
 
 ### DB-13 · Adminer on-demand — S
 - **Deps:** DB-12 · **Objective:** Service adminer chỉ chạy khi mở, bind 127.0.0.1, tự dừng khi idle; mở với server/db/user điền sẵn (không truyền password qua URL).
