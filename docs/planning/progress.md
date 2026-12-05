@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P1 — Foundation** (10/13 task Done; còn FND-11, FND-12).
-- Đã xong: toàn bộ P0 + FND-01..10, FND-13.
-- Tiếp theo: FND-11 (SSE & Job Progress UI) → FND-12 (JSON API, Unix socket, CLI skeleton) → sang Phase P2.
+- Phase: **P1 — Foundation** (11/13 task Done; đang làm FND-12 — task cuối P1).
+- Đã xong: toàn bộ P0 + FND-01..11, FND-13.
+- Tiếp theo: hoàn tất FND-12 → đánh giá P1 Exit Criteria → sang Phase P2 (Onboarding & Shared Stack).
 
 ## Môi trường dev đã khảo sát
 
@@ -81,3 +81,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-09 | Done (gemini): internal/web localhost server + ADR-013 middleware (Host allowlist 421, Origin/WS 403, CSRF 403, HttpOnly session, /auth?token=), 16/16 tests PASS | docs/evidence/FND-09.md |
 | 2026-12-05 | FND-13 | Done (gemini): internal/platform detect AlmaLinux 9.8, WSL2 nat, Docker 29.9.1, Compose v5.6.0, ext4+ACL, ports 80/3306 busy (real host integration PASS 0.09s) | docs/evidence/FND-13.md |
 | 2026-12-05 | FND-10 | Done (gemini): templ design system + AppShell + woodev.js + /_components showcase; Playwright Light/Dark/A11y PASS (0 console errors, 0 failed reqs, 0 a11y issues) | docs/evidence/FND-10.md |
+| 2026-12-05 | FND-11 | Done (gemini): SSE /events (topic/job filter, 15s heartbeat, clean teardown), JobProgress + Activity drawer live sync, signed session surviving daemon restart; HTTP multi-client & Playwright 2-tab + restart reconnect PASS | docs/evidence/FND-11.md |

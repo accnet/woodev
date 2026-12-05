@@ -215,12 +215,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** templ render unit tests; Playwright visual smoke; a11y check cơ bản (axe).
 
 ### FND-11 · SSE & job progress UI — M
-- **Deps:** FND-10, FND-06 · **Status:** In progress (gemini) · **Objective:** Endpoint `/events` SSE (filter theo topic), component JobProgress (step list, %, log tail, cancel), Activity drawer skeleton dùng dữ liệu job thật.
+- **Deps:** FND-10, FND-06 · **Status:** Done · **Objective:** Endpoint `/events` SSE (filter theo topic), component JobProgress (step list, %, log tail, cancel), Activity drawer skeleton dùng dữ liệu job thật.
 - **AC:** Job demo dev-only (sleep steps) hiển thị realtime, reconnect SSE sau khi server restart; nhiều tab không lỗi.
 - **Tests:** integration HTTP SSE; Playwright xem progress.
 
 ### FND-12 · JSON API, Unix socket, CLI skeleton (ADR-006) — M
-- **Deps:** FND-07 · **Objective:** `woodev serve` (single-instance `flock`), `/api/v1` trên Unix socket 0600, client Go dùng bởi CLI cobra; `woodev version|status|open`; CLI tự start daemon nếu cần.
+- **Deps:** FND-07 · **Status:** In progress (gemini) · **Objective:** `woodev serve` (single-instance `flock`), `/api/v1` trên Unix socket 0600, client Go dùng bởi CLI cobra; `woodev version|status|open`; CLI tự start daemon nếu cần.
 - **AC:** Chạy `woodev serve` lần 2 → báo đã chạy + PID; CLI tương thích version check.
 - **Tests:** integration CLI ↔ daemon; socket permission test.
 
