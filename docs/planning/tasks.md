@@ -457,14 +457,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** RT-12 · **Status:** Done · **Objective:** `slowlog`, `request_slowlog_timeout` tùy chọn, error log per pool → LOG sources.
 
 ### CLI-02 · `woodev php` — S
-- **Deps:** RT-11 · **Status:** In progress (gemini) · **Objective:** `woodev php list|install|remove`, `woodev php set <slug> <version>`, `woodev php <slug> -- <args>`.
+- **Deps:** RT-11 · **Status:** Done · **Objective:** `woodev php list|install|remove`, `woodev php set <slug> <version>`, `woodev php <slug> -- <args>`.
 
 ---
 
 ## P6 — Data & Services
 
 ### DB-10 · Export SQL — S
-- **Deps:** REL-02, SPK-10 · **Objective:** Stream `mariadb-dump --single-transaction` qua exec → file gzip trong `backups/` hoặc download; progress; cancel.
+- **Deps:** REL-02, SPK-10 · **Status:** In progress (gemini) · **Objective:** Stream `mariadb-dump --single-transaction` qua exec → file gzip trong `backups/` hoặc download; progress; cancel.
 
 ### DB-11 · Import SQL — M
 - **Deps:** DB-10 · **Objective:** Upload/chọn file (.sql/.sql.gz), backup tự động trước import, import vào DB tạm rồi swap (nếu SPK-10 khả thi) hoặc restore backup khi lỗi; option search-replace domain sau import.
