@@ -165,12 +165,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** test import-graph; build reproducible (2 lần build cùng hash assets).
 
 ### FND-02 · Config paths, logging, errors — S
-- **Deps:** FND-01 · **Status:** In progress (gemini) · **Objective:** Chuẩn hóa đường dẫn (`~/WooDev` mặc định, override bằng flag/env), `slog` JSON ra file + text ra console, typed errors (`ErrNotFound`, `ErrConflict`, `ErrValidation{Field}`, `ErrPrecondition`, `ErrExternal{Tool}`) map sang HTTP/CLI exit code.
+- **Deps:** FND-01 · **Status:** Done · **Objective:** Chuẩn hóa đường dẫn (`~/WooDev` mặc định, override bằng flag/env), `slog` JSON ra file + text ra console, typed errors (`ErrNotFound`, `ErrConflict`, `ErrValidation{Field}`, `ErrPrecondition`, `ErrExternal{Tool}`) map sang HTTP/CLI exit code.
 - **AC:** Lỗi hiển thị cho người dùng có message + hint, log có `op`, `site`, `job_id`.
 - **Tests:** unit cho mapping lỗi.
 
 ### FND-03 · fsutil & execx — M
-- **Deps:** FND-02 · **Objective:** Primitive an toàn cho filesystem và process.
+- **Deps:** FND-02 · **Status:** In progress (gemini) · **Objective:** Primitive an toàn cho filesystem và process.
 - **Implementation:** `SafeJoin(root, rel)` (chặn `..`, absolute, symlink thoát root qua `EvalSymlinks`); `AtomicWrite` (temp + fsync + rename + fsync dir); `SafeRemoveAll(root, target)` (target phải nằm trong root sau resolve, không follow symlink, không vượt mount point — kiểm tra `st_dev`); ACL helpers (get/set default ACL qua `setfacl`/`getfacl` args tách biệt hoặc xattr trực tiếp); `execx.Run(ctx, name, args...)` với timeout, capture, không shell.
 - **AC:** Không API nào nhận chuỗi lệnh shell.
 - **Tests:** table tests path traversal, symlink ra ngoài, bind mount trong cây (dùng tmpfs nếu có quyền, nếu không mô phỏng `st_dev`), atomic write khi crash (kill giữa chừng không để file rỗng).
