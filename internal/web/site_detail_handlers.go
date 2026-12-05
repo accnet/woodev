@@ -17,6 +17,7 @@ import (
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/stack"
+	woodevtls "github.com/accnet/woodev/internal/tls"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/web/views"
 	"github.com/accnet/woodev/internal/wordpress"
@@ -62,6 +63,19 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 	}
 
 	siteURL := formatSiteURL(st.Domain, httpPort)
+	httpsPort := 8443
+	if s.Settings != nil {
+		if cfg, err := s.Settings.LoadSettings(ctx); err == nil && cfg.HTTPSPort > 0 {
+			httpsPort = cfg.HTTPSPort
+		}
+	}
+	if st.HTTPSEnabled {
+		if httpsPort == 443 {
+			siteURL = "https://" + st.Domain
+		} else {
+			siteURL = fmt.Sprintf("https://%s:%d", st.Domain, httpsPort)
+		}
+	}
 	mailpitPort := 8025
 	wsRoot := "~/WooDev"
 	var wpCfg site.WPConfigState
@@ -150,6 +164,13 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		mountImpact = s.Mounts.MountImpact(ctx)
 	}
 
+	var tlsStatus woodevtls.Status
+	if s.TLS != nil && normalizeSiteTab(tab) == "settings" {
+		if ts, tErr := s.TLS.GetTLSStatus(ctx); tErr == nil {
+			tlsStatus = ts
+		}
+	}
+
 	siteDir := filepath.Join(wsRoot, "sites", st.Slug)
 	return views.SiteDetailPageProps{
 		Shell: components.ShellProps{
@@ -187,6 +208,8 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		SiteMounts:        siteMounts,
 		SharedMounts:      sharedMounts,
 		MountImpact:       mountImpact,
+		TLSStatus:         tlsStatus,
+		HTTPSPort:         httpsPort,
 		LogSources:        logSources,
 		Busy:              st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
 	}, nil

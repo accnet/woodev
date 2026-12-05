@@ -38,6 +38,7 @@ type Server struct {
 	Backups      BackupsService
 	SiteManage   SiteManageService
 	Mounts       MountsService
+	TLS          TLSService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -132,6 +133,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/edit", s.handleSiteEditSubmit)
 	mux.HandleFunc("POST /sites/{slug}/mounts/attach", s.handleSiteMountAttach)
 	mux.HandleFunc("POST /sites/{slug}/mounts/{mountID}/detach", s.handleSiteMountDetach)
+	mux.HandleFunc("POST /sites/{slug}/https/toggle", s.handleSiteHTTPSToggle)
+	mux.HandleFunc("GET /tls/root-ca.crt", s.handleDownloadRootCA)
 	mux.HandleFunc("POST /stack/mariadb-publish", s.handleMariaDBPublishToggle)
 	mux.HandleFunc("POST /stack/adminer/stop", s.handleStopAdminer)
 

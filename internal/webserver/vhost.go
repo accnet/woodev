@@ -17,10 +17,11 @@ type VhostSpec struct {
 	Name         string
 	Domain       string
 	RuntimeID    string
-	HTTPPort     int
-	HTTPSPort    int
-	HTTPSEnabled bool
-	Enabled      bool
+	HTTPPort      int
+	HTTPSPort     int
+	HTTPSEnabled  bool
+	HTTPSRedirect bool   // TLS-02: optional 301 HTTP -> HTTPS redirect
+	Enabled       bool
 	GenericPHP   bool   // SITE-22: blank PHP vhost without WordPress-specific rewrites
 	MaxBodySize  string // default "64M"
 	ReadTimeout  int    // seconds, default 120
@@ -66,12 +67,31 @@ func RenderVhost(spec VhostSpec) ([]byte, error) {
 		return nil, core.ValidationError("runtime_id", fmt.Sprintf("invalid runtime ID %q", spec.RuntimeID), "", nil)
 	}
 
+	if spec.HTTPSEnabled && spec.HTTPSRedirect {
+		writeHTTPSRedirectServer(&b, spec)
+		b.WriteString("\n")
+		writeActiveServer(&b, spec, true)
+		return []byte(b.String()), nil
+	}
 	writeActiveServer(&b, spec, false)
 	if spec.HTTPSEnabled {
 		b.WriteString("\n")
 		writeActiveServer(&b, spec, true)
 	}
 	return []byte(b.String()), nil
+}
+
+func writeHTTPSRedirectServer(b *strings.Builder, spec VhostSpec) {
+	b.WriteString("server {\n")
+	fmt.Fprintf(b, "    listen %d;\n", spec.HTTPPort)
+	fmt.Fprintf(b, "    listen [::]:%d;\n", spec.HTTPPort)
+	fmt.Fprintf(b, "    server_name %s;\n", spec.Domain)
+	if spec.HTTPSPort == 443 {
+		fmt.Fprintf(b, "    return 301 https://%s$request_uri;\n", spec.Domain)
+	} else {
+		fmt.Fprintf(b, "    return 301 https://%s:%d$request_uri;\n", spec.Domain, spec.HTTPSPort)
+	}
+	b.WriteString("}\n")
 }
 
 func writeActiveServer(b *strings.Builder, spec VhostSpec, tls bool) {

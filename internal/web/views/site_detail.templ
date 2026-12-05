@@ -9,6 +9,7 @@ import (
 	"github.com/accnet/woodev/internal/mounts"
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
+	woodevtls "github.com/accnet/woodev/internal/tls"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/wordpress"
 )
@@ -41,6 +42,8 @@ type SiteDetailPageProps struct {
 	SiteMounts        []mounts.SiteAttachment
 	SharedMounts      []mounts.Mount
 	MountImpact       mounts.Impact
+	TLSStatus         woodevtls.Status
+	HTTPSPort         int
 	LogSources        []logs.Source
 	Busy              bool
 }
@@ -1013,12 +1016,96 @@ templ siteTabSettings(p SiteDetailPageProps) {
 			</section>
 		</div>
 
+		<!-- HTTPS / Local CA & Trust Helpers (TLS-01..03) -->
+		<section data-site-tls-card="true" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h2 class="text-[14px] font-semibold">HTTPS &amp; Local CA Certificate</h2>
+					<p class="text-[11.5px] text-[var(--text-muted)]">Per-site SAN certificate signed by WooDev Local CA (<code class="font-mono">state/ca</code>). Toggling updates Nginx TLS vhost, <code class="font-mono">FORCE_SSL_ADMIN</code>, and WordPress URLs.</p>
+				</div>
+				<div class="flex items-center gap-2">
+					if p.Site.HTTPSEnabled {
+						@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "HTTPS Enabled", Dot: true})
+					} else {
+						@components.StatusBadge(components.BadgeProps{Tone: "neutral", Label: "HTTP Only"})
+					}
+					if p.TLSStatus.LinuxTrusted {
+						@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Linux CA Trusted"})
+					} else {
+						@components.StatusBadge(components.BadgeProps{Tone: "warn", Label: "CA Not Yet Trusted"})
+					}
+				</div>
+			</div>
+			<div class="p-4 space-y-4 text-[13px]">
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/https/toggle" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="flex flex-wrap items-center justify-between gap-3"
+				>
+					if p.Site.HTTPSEnabled {
+						<input type="hidden" name="enable" value="0"/>
+						<div class="text-[12.5px] text-[var(--text-secondary)]">
+							Active HTTPS URL: <code class="font-mono text-[var(--text-primary)]">https://{ p.Site.Domain }:{ fmt.Sprintf("%d", defaultPortInt(p.HTTPSPort, 8443)) }</code>
+						</div>
+						<button type="submit" id="disable-https-btn" disabled?={ p.Busy } class="h-8 px-3.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50">
+							Disable HTTPS
+						</button>
+					} else {
+						<input type="hidden" name="enable" value="1"/>
+						<label class="flex items-center gap-2 text-[12.5px] text-[var(--text-secondary)] cursor-pointer">
+							<input type="checkbox" name="redirect_http" value="1" class="h-4 w-4 accent-[var(--accent)]"/>
+							<span>Redirect HTTP (:{ fmt.Sprintf("%d", defaultPortInt(p.Shell.HTTPPort, 8080)) }) &rarr; HTTPS (:{ fmt.Sprintf("%d", defaultPortInt(p.HTTPSPort, 8443)) })</span>
+						</label>
+						<button type="submit" id="enable-https-btn" disabled?={ p.Busy } class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50">
+							Enable HTTPS
+						</button>
+					}
+				</form>
+
+				if p.TLSStatus.CA.Exists {
+					<div class="pt-3 border-t border-[var(--border-default)] space-y-2.5 text-[12px]">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div class="text-[var(--text-secondary)]">
+								Local CA: <code class="font-mono text-[var(--text-primary)]">{ p.TLSStatus.CA.Subject }</code> · Expires <code class="font-mono">{ p.TLSStatus.CA.NotAfter }</code>
+							</div>
+							<a href="/tls/root-ca.crt" class="h-7 px-2.5 inline-flex items-center rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)]">
+								Download rootCA.crt
+							</a>
+						</div>
+						<details class="rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3 space-y-2">
+							<summary class="cursor-pointer font-medium text-[var(--text-primary)]">Trust Helper Commands (Linux / Windows WSL2 / Firefox — zero auto-sudo)</summary>
+							<div class="space-y-2.5 pt-2">
+								for _, cmd := range p.TLSStatus.Commands {
+									<div class="space-y-1">
+										<div class="flex items-center justify-between gap-2">
+											<span class="font-medium text-[var(--text-secondary)]">{ cmd.Platform }</span>
+											<button type="button" data-copy-text={ cmd.Command } class="px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy</button>
+										</div>
+										<pre class="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-default)] font-mono text-[11px] overflow-x-auto">{ cmd.Command }</pre>
+									</div>
+								}
+								<div class="text-[11.5px] text-[var(--text-muted)] pt-1">{ p.TLSStatus.FirefoxGuide }</div>
+							</div>
+						</details>
+					</div>
+				}
+			</div>
+		</section>
+
 		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-2 text-[13px]">
 			<h2 class="text-[15px] font-semibold">Site Metadata</h2>
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
 				<div><span class="text-[var(--text-muted)]">Site ID: </span><code class="font-mono">{ p.Site.ID }</code></div>
 				<div><span class="text-[var(--text-muted)]">Created: </span><span>{ p.Site.CreatedAt }</span></div>
-				<div><span class="text-[var(--text-muted)]">HTTPS (Local CA): </span><span class="text-[var(--text-muted)]">Available in v1.0 (TLS-02)</span></div>
+				<div>
+					<span class="text-[var(--text-muted)]">HTTPS (Local CA): </span>
+					if p.Site.HTTPSEnabled {
+						<span class="font-medium text-[var(--status-ok-fg)]">Enabled (:{ fmt.Sprintf("%d", defaultPortInt(p.HTTPSPort, 8443)) })</span>
+					} else {
+						<span class="text-[var(--text-muted)]">Disabled</span>
+					}
+				</div>
 				<div>
 					<span class="text-[var(--text-muted)]">Valkey Object Cache: </span>
 					if p.Site.RedisEnabled {

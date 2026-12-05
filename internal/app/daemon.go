@@ -33,6 +33,7 @@ import (
 	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/store"
 	"github.com/accnet/woodev/internal/terminal"
+	woodevtls "github.com/accnet/woodev/internal/tls"
 	"github.com/accnet/woodev/internal/web"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/webserver"
@@ -72,6 +73,7 @@ type Daemon struct {
 	backupRepo  *backup.Repository
 	backupMgr   *backup.Manager
 	mountsRepo  *mounts.Repository
+	tlsMgr      *woodevtls.Manager
 	adminerIdle *database.AdminerIdleController
 	watcher     *stack.Watcher
 	siteRepo  *site.Repository
@@ -182,6 +184,8 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	dbMgr := database.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	cacheMgr := cache.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	mountsRepo := mounts.NewRepository(st, cfg.Paths.SitesDir())
+	tlsMgr := woodevtls.NewManager(cfg.Paths.CADir())
+	_, _ = tlsMgr.EnsureRootCA()
 	poolMgr := runtime.NewPoolManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	webMgr := webserver.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	dnsMgr := dns.NewManager(cfgLoaded.ProjectName, dock)
@@ -263,6 +267,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		backupRepo: backupRepo,
 		backupMgr:  backupMgr,
 		mountsRepo: mountsRepo,
+		tlsMgr:     tlsMgr,
 		watcher:    watcher,
 		siteRepo:  siteRepo,
 		statusAgg: statusAgg,
@@ -296,6 +301,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Backups = d
 	webSrv.SiteManage = d
 	webSrv.Mounts = d
+	webSrv.TLS = d
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600

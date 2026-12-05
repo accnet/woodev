@@ -683,6 +683,11 @@ func (o *Orchestrator) RefreshSitePool(ctx context.Context, slug string) error {
 
 // RefreshVhostAndAliases re-renders and reloads Nginx vhost & Docker network aliases for an existing site (SITE-21/TLS-02).
 func (o *Orchestrator) RefreshVhostAndAliases(ctx context.Context, s *Site, excludeOldDomain string) error {
+	return o.RefreshVhostWithOptions(ctx, s, excludeOldDomain, false)
+}
+
+// RefreshVhostWithOptions re-renders and reloads Nginx vhost with optional HTTP->HTTPS redirect (TLS-02).
+func (o *Orchestrator) RefreshVhostWithOptions(ctx context.Context, s *Site, excludeOldDomain string, httpsRedirect bool) error {
 	if s == nil {
 		return nil
 	}
@@ -698,15 +703,16 @@ func (o *Orchestrator) RefreshVhostAndAliases(ctx context.Context, s *Site, excl
 	}
 	if o.cfg.Web != nil {
 		if err := o.cfg.Web.ApplyVhost(ctx, webserver.VhostSpec{
-			Slug:         s.Slug,
-			Name:         s.Name,
-			Domain:       s.Domain,
-			RuntimeID:    s.RuntimeID,
-			HTTPPort:     httpPort,
-			HTTPSPort:    httpsPort,
-			HTTPSEnabled: s.HTTPSEnabled,
-			Enabled:      s.Enabled && s.Lifecycle != LifecycleDisabled,
-			GenericPHP:   s.Kind == KindBlank,
+			Slug:          s.Slug,
+			Name:          s.Name,
+			Domain:        s.Domain,
+			RuntimeID:     s.RuntimeID,
+			HTTPPort:      httpPort,
+			HTTPSPort:     httpsPort,
+			HTTPSEnabled:  s.HTTPSEnabled,
+			HTTPSRedirect: httpsRedirect,
+			Enabled:       s.Enabled && s.Lifecycle != LifecycleDisabled,
+			GenericPHP:    s.Kind == KindBlank,
 		}); err != nil {
 			return err
 		}
