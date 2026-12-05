@@ -344,13 +344,13 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration; user site A không truy cập được DB site B.
 
 ### SITE-03 · Create site orchestration — L
-- **Feature:** F02 · **Deps:** RT-03, WEB-02, DB-01, FS-01, SITE-02 · **Status:** In progress (gemini) · **Objective:** Job `site.create`: validate → allocate → FS → DB → pool → vhost → alias → (WP install ở WP-01) → health check → `ready`; Undo đầy đủ; resume sau crash.
+- **Feature:** F02 · **Deps:** RT-03, WEB-02, DB-01, FS-01, SITE-02 · **Status:** Done · **Objective:** Job `site.create`: validate → allocate → FS → DB → pool → vhost → alias → (WP install ở WP-01) → health check → `ready`; Undo đầy đủ; resume sau crash.
 - **API/UI contracts:** `POST /api/v1/sites`, HTMX `POST /sites` trả job panel.
 - **AC:** Panel bị kill ở mỗi step → khởi động lại → hoặc hoàn tất hoặc rollback sạch (không file/DB/pool mồ côi); 3 site tạo đồng thời thành công.
 - **Tests:** integration matrix kill-at-step; concurrency test.
 
 ### WP-01 · WordPress install — M
-- **Feature:** F08 · **Deps:** SITE-03 · **Objective:** Step: core download (cache zip trong `cache/wp/<version>` để offline/nhanh), `wp config create` (DB, salts, `WP_ENVIRONMENT_TYPE=local`, `WP_HOME/SITEURL` có port), `wp core install` (admin user + password sinh ngẫu nhiên hiển thị 1 lần + lưu secret), chạy dưới UID site qua exec; chọn version.
+- **Feature:** F08 · **Deps:** SITE-03 · **Status:** In progress (gemini) · **Objective:** Step: core download (cache zip trong `cache/wp/<version>` để offline/nhanh), `wp config create` (DB, salts, `WP_ENVIRONMENT_TYPE=local`, `WP_HOME/SITEURL` có port), `wp core install` (admin user + password sinh ngẫu nhiên hiển thị 1 lần + lưu secret), chạy dưới UID site qua exec; chọn version.
 - **AC:** Login admin thành công; email gửi qua Mailpit (MAIL-01).
 - **Failure handling:** mất mạng khi tải → dùng cache nếu có, nếu không fail rõ ràng + rollback.
 
