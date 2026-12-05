@@ -205,7 +205,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** Docker daemon không chạy / mất kết nối giữa chừng → `ErrExternal{Docker}` + reconnect events với backoff.
 
 ### FND-09 · HTTP server & security middleware (ADR-013) — M
-- **Deps:** FND-02 · **Status:** In progress (gemini) · **Objective:** Server bind `127.0.0.1:<panel_port>`, graceful shutdown, middleware: request ID, structured log, recover, Host allowlist, Origin check (non-GET + WS), CSRF, session cookie, bootstrap token `/auth?token=`.
+- **Deps:** FND-02 · **Status:** Done · **Objective:** Server bind `127.0.0.1:<panel_port>`, graceful shutdown, middleware: request ID, structured log, recover, Host allowlist, Origin check (non-GET + WS), CSRF, session cookie, bootstrap token `/auth?token=`.
 - **AC:** Request Host lạ → 421/403; POST không CSRF → 403; WS Origin lạ → từ chối.
 - **Tests:** unit middleware table tests; test DNS-rebinding (Host: evil.com) bị chặn.
 
@@ -225,7 +225,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration CLI ↔ daemon; socket permission test.
 
 ### FND-13 · Platform detection — M
-- **Deps:** FND-08 · **Objective:** Detect OS/distro, WSL (version, networking mode), SELinux mode, systemd, Docker Engine/Compose version + quyền socket, FS của workspace (ext4/drvfs) + hỗ trợ ACL, port đang LISTEN (kèm process nếu đọc được).
+- **Deps:** FND-08 · **Status:** In progress (gemini) · **Objective:** Detect OS/distro, WSL (version, networking mode), SELinux mode, systemd, Docker Engine/Compose version + quyền socket, FS của workspace (ext4/drvfs) + hỗ trợ ACL, port đang LISTEN (kèm process nếu đọc được).
 - **AC:** Trên máy dev hiện tại báo đúng: AlmaLinux 9.8, WSL2, Docker 29.9.1, Compose 5.6.0, port 80/3306 bận.
 - **Tests:** unit với fixture `/proc`, `/etc/os-release`; integration trên máy thật.
 
