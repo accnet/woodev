@@ -472,10 +472,10 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration với dump hỏng (kịch bản bắt buộc).
 
 ### DB-12 · Reset DB, size, connection info, publish port — S
-- **Deps:** DB-10 · **Status:** In progress (gemini) · **Objective:** Reset (backup trước, xác nhận gõ tên), dung lượng DB, connection info (trong network + từ host nếu publish), toggle publish MariaDB `127.0.0.1:<port>` (impact: recreate mariadb).
+- **Deps:** DB-10 · **Status:** Done · **Objective:** Reset (backup trước, xác nhận gõ tên), dung lượng DB, connection info (trong network + từ host nếu publish), toggle publish MariaDB `127.0.0.1:<port>` (impact: recreate mariadb).
 
 ### DB-13 · Adminer on-demand — S
-- **Deps:** DB-12 · **Objective:** Service adminer chỉ chạy khi mở, bind 127.0.0.1, tự dừng khi idle; mở với server/db/user điền sẵn (không truyền password qua URL).
+- **Deps:** DB-12 · **Status:** In progress (gemini) · **Objective:** Service adminer chỉ chạy khi mở, bind 127.0.0.1, tự dừng khi idle; mở với server/db/user điền sẵn (không truyền password qua URL).
 
 ### DB-14 · Database tab UI — S
 - **Deps:** DB-11, DB-12 · **Objective:** Tab Database của site gom các action trên.
