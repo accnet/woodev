@@ -25,9 +25,9 @@ stateDiagram-v2
 ```
 
 **Phân tách trạng thái hiển thị (`FR-02.6`):**
-- `Lifecycle`: trạng thái mong muốn/vòng đời trong SQLite (`provisioning`, `ready`, `disabled`, `failed`, `deleting`).
-- `SiteHealth`: kết quả quan sát riêng của site (`ok`, `pool_missing`, `http_error`, `mount_missing`, `unknown`).
-- `DependencyWarning`: tổng hợp từ trạng thái shared services (ví dụ `database service stopped`, `nginx stopped`, `php-8.3 stopped`) — tuyệt đối không ghi đè `Lifecycle` thành `failed` khi chỉ do MariaDB đang dừng.
+- `Lifecycle` (`site.Lifecycle` trong `internal/site/model.go`): trạng thái mong muốn/vòng đời trong SQLite (`provisioning`, `ready`, `disabled`, `failed`, `deleting`). Hợp lệ hóa chuyển trạng thái qua `site.CanTransition(from, to)`.
+- `SiteHealth` (`site.Health` trong `internal/site/lifecycle.go`): kết quả quan sát riêng của site (`ok`, `pool_missing`, `http_error`, `disabled`, `unknown`).
+- `DependencyWarning` (`site.ComputeStatusView` trong `internal/site/lifecycle.go`): tổng hợp từ trạng thái shared services (ví dụ `degraded: database service stopped`, `web server (nginx) stopped`, `PHP runtime (php-8.3) stopped`) — tuyệt đối không ghi đè `Lifecycle` thành `failed` khi chỉ do MariaDB đang dừng. UI và orchestration dùng chung `site.Lifecycle`, `site.Health`, `site.StatusView` và các hằng `site.Step*`.
 
 ---
 
