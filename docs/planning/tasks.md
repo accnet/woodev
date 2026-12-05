@@ -376,11 +376,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright.
 
 ### SITE-07 · Enable / Disable — S
-- **Deps:** WP-02 · **Status:** In progress (gemini) · **Objective:** Disable = vhost trả trang disabled + pool removed (giải phóng tài nguyên); Enable ngược lại; dữ liệu không đổi.
+- **Deps:** WP-02 · **Status:** Done · **Objective:** Disable = vhost trả trang disabled + pool removed (giải phóng tài nguyên); Enable ngược lại; dữ liệu không đổi.
 - **Tests:** integration + Playwright toggle.
 
 ### SITE-08 · Delete site — M
-- **Deps:** WP-02 · **Objective:** Dialog gõ slug để xác nhận, option "export DB trước khi xóa" (mặc định bật khi có BKP; MVP: dump SQL nhanh vào `backups/`); job: disable → drop pool/vhost/alias → drop DB/user → `SafeRemoveAll(sites/<slug>)` → release allocations.
+- **Deps:** WP-02 · **Status:** In progress (gemini) · **Objective:** Dialog gõ slug để xác nhận, option "export DB trước khi xóa" (mặc định bật khi có BKP; MVP: dump SQL nhanh vào `backups/`); job: disable → drop pool/vhost/alias → drop DB/user → `SafeRemoveAll(sites/<slug>)` → release allocations.
 - **AC:** Repo/thư mục ngoài workspace không bị chạm (test với symlink + mount trỏ ra ngoài); file thuộc UID site xóa được (qua ACL hoặc helper container giới hạn đúng thư mục).
 - **Tests:** integration safety tests bắt buộc.
 
