@@ -286,7 +286,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration restart daemon; manual checklist reboot.
 
 ### SET-01 · Settings (subset MVP) — S
-- **Feature:** F12 · **Deps:** FND-11 · **Status:** In progress (gemini) · **Objective:** Trang Settings: ports (read-only sau khi có site, link tới migration ở P9), workspace/backup path (read-only), domain suffix, default PHP, auto-start, appearance, diagnostics (copy thông tin môi trường).
+- **Feature:** F12 · **Deps:** FND-11 · **Status:** Done · **Objective:** Trang Settings: ports (read-only sau khi có site, link tới migration ở P9), workspace/backup path (read-only), domain suffix, default PHP, auto-start, appearance, diagnostics (copy thông tin môi trường).
 - **AC:** Thay đổi cần restart service hiển thị impact trước khi lưu.
 
 ---
@@ -294,7 +294,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P3 — Site lifecycle (MVP)
 
 ### SITE-01 · Site model & allocations [contract] — M
-- **Feature:** F02 · **Deps:** STK-01 · **Status:** Todo
+- **Feature:** F02 · **Deps:** STK-01 · **Status:** In progress (gemini)
 - **Objective:** Aggregate `Site{ID, Slug, Domain, Kind(wp|woo|blank), RuntimeID, UID, DBName, DBUser, RedisDB, Enabled, Lifecycle, CreatedAt}`; validation slug (`^[a-z0-9][a-z0-9-]{1,40}$`), domain (suffix mặc định `.localhost`, cho phép `.test`; không trùng, không reserved, không phải `localhost` trần); cấp phát UID/DB name/user deterministic từ slug + ID; secrets lưu `site_secrets`.
 - **Contracts:** `site.Service` interface (Create/Get/List/Enable/Disable/Delete), DTO cho UI/API.
 - **AC:** Allocation unique dưới tạo đồng thời (transaction).
