@@ -380,7 +380,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration + Playwright toggle.
 
 ### SITE-08 · Delete site — M
-- **Deps:** WP-02 · **Status:** In progress (gemini) · **Objective:** Dialog gõ slug để xác nhận, option "export DB trước khi xóa" (mặc định bật khi có BKP; MVP: dump SQL nhanh vào `backups/`); job: disable → drop pool/vhost/alias → drop DB/user → `SafeRemoveAll(sites/<slug>)` → release allocations.
+- **Deps:** WP-02 · **Status:** Done · **Objective:** Dialog gõ slug để xác nhận, option "export DB trước khi xóa" (mặc định bật khi có BKP; MVP: dump SQL nhanh vào `backups/`); job: disable → drop pool/vhost/alias → drop DB/user → `SafeRemoveAll(sites/<slug>)` → release allocations.
 - **AC:** Repo/thư mục ngoài workspace không bị chạm (test với symlink + mount trỏ ra ngoài); file thuộc UID site xóa được (qua ACL hoặc helper container giới hạn đúng thư mục).
 - **Tests:** integration safety tests bắt buộc.
 
@@ -389,7 +389,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit build command per platform.
 
 ### SITE-10 · Site status aggregation — S
-- **Deps:** SITE-03, STK-03 · **Objective:** Health site = lifecycle + pool có tồn tại + HTTP probe định kỳ (nhẹ) + trạng thái dịch vụ phụ thuộc; UI phân biệt "site lỗi" và "MariaDB đang dừng".
+- **Deps:** SITE-03, STK-03 · **Status:** In progress (gemini) · **Objective:** Health site = lifecycle + pool có tồn tại + HTTP probe định kỳ (nhẹ) + trạng thái dịch vụ phụ thuộc; UI phân biệt "site lỗi" và "MariaDB đang dừng".
 - **Tests:** stop mariadb → mọi site hiển thị "degraded: database service stopped".
 
 ### E2E-01 · Playwright harness & MVP flows — M
