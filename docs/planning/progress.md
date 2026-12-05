@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P2 — Onboarding & Shared Stack** (STK-01..03, ONB-01..03 Done; đang làm STK-04).
-- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..03, ONB-01..03.
-- Tiếp theo: STK-04 → ONB-04 → ONB-05 → ONB-06 → SET-01 → sang Phase P3 (Site lifecycle).
+- Phase: **P2 — Onboarding & Shared Stack** (STK-01..04, ONB-01..03 Done; đang làm ONB-04).
+- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..04, ONB-01..03.
+- Tiếp theo: ONB-04 → ONB-05 → ONB-06 → SET-01 → sang Phase P3 (Site lifecycle).
 
 ## Môi trường dev đã khảo sát
 
@@ -89,3 +89,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | ONB-01 | Done (gemini): 9 preflight checks (`internal/platform/preflight.go`), `GET /api/v1/doctor`, `woodev doctor [--json]`; verified on real AlmaLinux 9.8 host (0 blockers, port 80/3306 warn) | docs/evidence/ONB-01.md |
 | 2026-12-05 | ONB-02 | Done (gemini): `platform.SuggestPorts` (8080/8443/8025/8081/7070 + non-colliding fallback), `CheckPortsBeforeStart` race guard wired into `stack.Manager.StartStack`; real loopback collision tests PASS | docs/evidence/ONB-02.md |
 | 2026-12-05 | ONB-03 | Done (gemini): `internal/settings` typed Config + SQLite store + idempotent `InitWorkspace` (0700/0750 perms, real ACL probe, `/mnt/*` rejected, existing secrets & user files preserved) | docs/evidence/ONB-03.md |
+| 2026-12-05 | STK-04 | Done (gemini): `/services` UI + ImpactAnalysisDialog listing affected sites + live SSE JobProgress; Playwright E2E + Light/Dark/Impact screenshots PASS (0 console errors, 0 failed reqs) | docs/evidence/STK-04.md |

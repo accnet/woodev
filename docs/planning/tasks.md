@@ -252,7 +252,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration kill container; unit state reducer.
 
 ### STK-04 · Services page — M
-- **Deps:** STK-03, FND-11 · **Status:** In progress (gemini) · **Objective:** Trang Services: bảng service (status, health, image, ports, uptime), action start/stop/restart với **impact analysis** (danh sách site bị ảnh hưởng) trước khi xác nhận; nút stack start/stop.
+- **Deps:** STK-03, FND-11 · **Status:** Done · **Objective:** Trang Services: bảng service (status, health, image, ports, uptime), action start/stop/restart với **impact analysis** (danh sách site bị ảnh hưởng) trước khi xác nhận; nút stack start/stop.
 - **Contracts:** `ui-contracts.md#services`.
 - **AC:** Đủ state loading/empty/error/disabled; thao tác đang chạy disable nút + hiển thị job.
 - **Tests:** Playwright: restart php → thấy impact dialog → job progress → healthy.
@@ -272,7 +272,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Chạy lại idempotent; workspace đã có dữ liệu không bị ghi đè; từ chối workspace trên `/mnt/*` với giải thích.
 
 ### ONB-04 · First-run wizard UI — M
-- **Deps:** ONB-03, FND-11 · **Objective:** Màn hình first-run: kết quả preflight, chọn workspace, ports (mặc định 8080/8443), domain suffix (mặc định `.localhost`, tùy chọn `.test`), PHP mặc định → submit chạy job "Initialize stack" (build image, up, health) với progress.
+- **Deps:** ONB-03, FND-11 · **Status:** In progress (gemini) · **Objective:** Màn hình first-run: kết quả preflight, chọn workspace, ports (mặc định 8080/8443), domain suffix (mặc định `.localhost`, tùy chọn `.test`), PHP mặc định → submit chạy job "Initialize stack" (build image, up, health) với progress.
 - **AC:** Blocker chặn tiếp tục kèm hint; refresh giữa chừng thấy job đang chạy; xong chuyển tới Websites (empty state có CTA tạo site).
 - **Tests:** Playwright full onboarding trên project test.
 
