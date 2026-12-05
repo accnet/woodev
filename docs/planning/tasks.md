@@ -263,12 +263,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit mỗi check với fixture; integration trên máy dev (phải báo port 80 bận, warn).
 
 ### ONB-02 · Port allocation & conflict resolution — S
-- **Deps:** ONB-01 · **Status:** In progress (gemini) · **Objective:** Đề xuất port HTTP/HTTPS/Mailpit/Adminer/panel: ưu tiên mặc định, nếu bận thì port trống kế tiếp từ danh sách ưu tiên (8080/8443…); kiểm tra lại ngay trước `up` (race).
+- **Deps:** ONB-01 · **Status:** Done · **Objective:** Đề xuất port HTTP/HTTPS/Mailpit/Adminer/panel: ưu tiên mặc định, nếu bận thì port trống kế tiếp từ danh sách ưu tiên (8080/8443…); kiểm tra lại ngay trước `up` (race).
 - **AC:** Mặc định 8080/8443 (quyết định 2026-12-05); nếu bận thì đề xuất port trống kế tiếp; người dùng chỉnh được; port bị chiếm giữa chừng → job báo lỗi rõ process đang giữ.
 - **Tests:** unit với listener giả; integration mở socket chiếm port rồi start stack.
 
 ### ONB-03 · Workspace init — S
-- **Deps:** ONB-02, FND-04 · **Objective:** Tạo cấu trúc `~/WooDev/{sites,backups,state,generated,cache}` quyền 0700/0750 phù hợp, kiểm tra ACL thực tế (tạo file test, set default ACL), ghi settings.
+- **Deps:** ONB-02, FND-04 · **Status:** In progress (gemini) · **Objective:** Tạo cấu trúc `~/WooDev/{sites,backups,state,generated,cache}` quyền 0700/0750 phù hợp, kiểm tra ACL thực tế (tạo file test, set default ACL), ghi settings.
 - **AC:** Chạy lại idempotent; workspace đã có dữ liệu không bị ghi đè; từ chối workspace trên `/mnt/*` với giải thích.
 
 ### ONB-04 · First-run wizard UI — M

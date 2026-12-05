@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P2 — Onboarding & Shared Stack** (STK-01..03, ONB-01 Done; đang làm ONB-02).
-- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..03, ONB-01.
-- Tiếp theo: ONB-02 → ONB-03 → STK-04, ONB-04/05/06, SET-01.
+- Phase: **P2 — Onboarding & Shared Stack** (STK-01..03, ONB-01..02 Done; đang làm ONB-03).
+- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..03, ONB-01, ONB-02.
+- Tiếp theo: ONB-03 → STK-04, ONB-04/05/06, SET-01.
 
 ## Môi trường dev đã khảo sát
 
@@ -87,3 +87,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | STK-02 | Done (gemini): `stack.Manager` lifecycle jobs (`stack/service start|stop|restart`), canonical locks, failure log tail capture, fixed `php-fpm -F` & `jobs.Engine` `ranUndo==0` status; real 5-container Docker integration PASS (15.52s) | docs/evidence/STK-02.md |
 | 2026-12-05 | STK-03 | Done (gemini): `stack.Watcher` + pure health reducers (`ServiceStatus`, `ReduceStackHealth`), SSE `ServiceStatusChanged`, auto-reconnect; real external `docker stop` detected in 5ms (`stopped (unexpected)`) PASS | docs/evidence/STK-03.md |
 | 2026-12-05 | ONB-01 | Done (gemini): 9 preflight checks (`internal/platform/preflight.go`), `GET /api/v1/doctor`, `woodev doctor [--json]`; verified on real AlmaLinux 9.8 host (0 blockers, port 80/3306 warn) | docs/evidence/ONB-01.md |
+| 2026-12-05 | ONB-02 | Done (gemini): `platform.SuggestPorts` (8080/8443/8025/8081/7070 + non-colliding fallback), `CheckPortsBeforeStart` race guard wired into `stack.Manager.StartStack`; real loopback collision tests PASS | docs/evidence/ONB-02.md |
