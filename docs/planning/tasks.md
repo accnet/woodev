@@ -551,30 +551,30 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** TLS-01 · **Status:** Done · **Objective:** UI hiển thị trạng thái trust; sinh lệnh cài CA cho Linux distro/Windows (WSL), hướng dẫn Firefox.
 
 ### XDB-01 · Xdebug toggle per site — M
-- **Feature:** F04/F08 · **Deps:** SPK-03, RT-11 · **Status:** In progress (gemini) · **Objective:** Theo ADR-011: bật/tắt debug per site, `client_host` đúng cho WSL (Windows IDE vs IDE trong WSL), hiển thị path mapping và snippet `launch.json`.
+- **Feature:** F04/F08 · **Deps:** SPK-03, RT-11 · **Status:** Done · **Objective:** Theo ADR-011: bật/tắt debug per site, `client_host` đúng cho WSL (Windows IDE vs IDE trong WSL), hiển thị path mapping và snippet `launch.json`.
 - **Tests:** integration kết nối DBGp tới listener test.
 
 ### NET-01 · LAN access / bind address — S
-- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Opt-in publish `0.0.0.0` với cảnh báo; panel vẫn chỉ localhost.
+- **Deps:** REL-02 · **Status:** Done · **Objective:** Opt-in publish `0.0.0.0` với cảnh báo; panel vẫn chỉ localhost.
 
 ### SET-02 · Settings còn lại — S
-- **Deps:** SET-01 · **Status:** In progress (gemini) · **Objective:** Default IDE, default site config, diagnostics bundle (zip log + env info, loại secrets).
+- **Deps:** SET-01 · **Status:** Done · **Objective:** Default IDE, default site config, diagnostics bundle (zip log + env info, loại secrets).
 
 ---
 
 ## P9 — Hardening & v1.0
 
 ### HRD-01 · Drift detection & repair — M
-- **Deps:** v0.1 · **Objective:** So hash artifact/compose/config observed với desired; UI liệt kê drift + "Repair" (re-render qua pipeline).
+- **Deps:** v0.1 · **Status:** In progress (gemini) · **Objective:** So hash artifact/compose/config observed với desired; UI liệt kê drift + "Repair" (re-render qua pipeline).
 
 ### HRD-02 · Service recovery — S
-- **Deps:** STK-03 · **Objective:** Phát hiện crash loop, hiển thị log cuối, action recovery có hướng dẫn (vd: rollback config gần nhất).
+- **Deps:** STK-03 · **Status:** In progress (gemini) · **Objective:** Phát hiện crash loop, hiển thị log cuối, action recovery có hướng dẫn (vd: rollback config gần nhất).
 
 ### HRD-03 · CPU/RAM monitoring — S
-- **Deps:** STK-03 · **Objective:** Stats per service (Engine stats stream, lấy mẫu thưa), hiển thị trên Services.
+- **Deps:** STK-03 · **Status:** In progress (gemini) · **Objective:** Stats per service (Engine stats stream, lấy mẫu thưa), hiển thị trên Services.
 
 ### HRD-04 · Port change migration — M
-- **Deps:** BKP-02 · **Objective:** Đổi HTTP/HTTPS port: backup DB mọi site → search-replace → recreate nginx → verify.
+- **Deps:** BKP-02 · **Status:** In progress (gemini) · **Objective:** Đổi HTTP/HTTPS port: backup DB mọi site → search-replace → recreate nginx → verify.
 
 ### HRD-05 · Full mandatory scenarios suite — L
 - **Deps:** P5–P8 · **Objective:** Toàn bộ 17 kịch bản bắt buộc + concurrency + failure injection chạy tự động (trừ reboot: manual checklist có ghi kết quả).
