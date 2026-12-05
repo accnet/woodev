@@ -363,12 +363,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** WP gửi email reset password hiện trong Mailpit.
 
 ### SITE-04 · Create site form — M
-- **Deps:** SITE-02, FND-10 · **Status:** In progress (gemini) · **Objective:** Form đơn giản (tên site → slug/domain tự gợi ý, loại WP/Woo), advanced mở rộng (WP version, PHP runtime, admin user/email, debug on); validate inline qua HTMX; submit → job progress inline, không block UI.
+- **Deps:** SITE-02, FND-10 · **Status:** Done · **Objective:** Form đơn giản (tên site → slug/domain tự gợi ý, loại WP/Woo), advanced mở rộng (WP version, PHP runtime, admin user/email, debug on); validate inline qua HTMX; submit → job progress inline, không block UI.
 - **AC:** Theo `ui-contracts.md#create-site`; lỗi server hiển thị theo field.
 - **Tests:** Playwright happy + validation + job fail hiển thị lỗi và rollback.
 
 ### SITE-05 · Websites list — M
-- **Deps:** SITE-02, FND-10 · **Objective:** Trang mặc định: DataTable (name, domain, PHP, status, shared-service health, created), search, filter (status, PHP), sort, quick actions (open, admin, folder, IDE, enable/disable, delete), empty state, cập nhật realtime qua SSE.
+- **Deps:** SITE-02, FND-10 · **Status:** In progress (gemini) · **Objective:** Trang mặc định: DataTable (name, domain, PHP, status, shared-service health, created), search, filter (status, PHP), sort, quick actions (open, admin, folder, IDE, enable/disable, delete), empty state, cập nhật realtime qua SSE.
 - **Tests:** Playwright với 0/1/20 site; keyboard navigation.
 
 ### SITE-06 · Site details — Overview — M
