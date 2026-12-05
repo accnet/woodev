@@ -34,6 +34,7 @@ type Server struct {
 	Terminal     TerminalService
 	Runtimes     RuntimesService
 	Database     DatabaseService
+	WPTools      WPToolsService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -118,6 +119,12 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/db/adminer", s.handleSiteOpenAdminer)
 	mux.HandleFunc("POST /sites/{slug}/redis/toggle", s.handleSiteRedisToggle)
 	mux.HandleFunc("POST /sites/{slug}/redis/flush", s.handleSiteRedisFlush)
+	mux.HandleFunc("POST /sites/{slug}/wp-tools/clear-cache", s.handleSiteWPClearCache)
+	mux.HandleFunc("POST /sites/{slug}/wp-tools/plugins/disable", s.handleSiteWPPluginsToggle(true))
+	mux.HandleFunc("POST /sites/{slug}/wp-tools/plugins/restore", s.handleSiteWPPluginsToggle(false))
+	mux.HandleFunc("POST /sites/{slug}/wp-tools/theme/default", s.handleSiteWPThemeRecovery(false))
+	mux.HandleFunc("POST /sites/{slug}/wp-tools/theme/restore", s.handleSiteWPThemeRecovery(true))
+	mux.HandleFunc("POST /sites/{slug}/wp-tools/reset-admin-password", s.handleSiteWPResetAdminPassword)
 	mux.HandleFunc("POST /stack/mariadb-publish", s.handleMariaDBPublishToggle)
 	mux.HandleFunc("POST /stack/adminer/stop", s.handleStopAdminer)
 

@@ -1,0 +1,183 @@
+package views
+
+import (
+	"github.com/accnet/woodev/internal/web/components"
+	"github.com/accnet/woodev/internal/wordpress"
+)
+
+// WPToolsCardProps configures the Site Overview WP Tools & Recovery card (WP-10).
+type WPToolsCardProps struct {
+	Slug            string
+	Status          wordpress.RecoveryStatus
+	Ready           bool
+	StatusMessage   string
+	ErrorMessage    string
+	RevealedNewPass string
+}
+
+templ SiteWPToolsCard(p WPToolsCardProps) {
+	<section id="wp-tools-recovery-card" data-wp-tools-card="true" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden lg:col-span-2">
+		<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+			<div>
+				<h2 class="text-[14px] font-semibold">WordPress Tools &amp; Recovery</h2>
+				<p class="text-[11.5px] text-[var(--text-muted)]">Cache clearing and reversible recovery actions (every action supports 1-click Undo or creates a pre-change DB backup).</p>
+			</div>
+			<div class="flex items-center gap-2">
+				if p.Status.PluginsDisabled {
+					@components.StatusBadge(components.BadgeProps{Tone: "warn", Label: "Plugins Disabled (Recovery)", Dot: true})
+				}
+				if p.Status.PreviousTheme != "" {
+					@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Default Theme Active"})
+				}
+			</div>
+		</div>
+
+		<div class="p-4 space-y-4">
+			if p.StatusMessage != "" {
+				<div role="status" data-wp-tools-status="ok" class="rounded-md border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] px-3.5 py-2 text-[12.5px] text-[var(--status-ok-fg)]">
+					{ p.StatusMessage }
+				</div>
+			}
+			if p.ErrorMessage != "" {
+				<div role="alert" data-wp-tools-status="err" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] px-3.5 py-2 text-[12.5px] text-[var(--status-err-fg)]">
+					{ p.ErrorMessage }
+				</div>
+			}
+			if p.RevealedNewPass != "" {
+				<div data-wp-new-password-box="true" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+					<div class="flex items-center gap-2">
+						<span class="text-[var(--text-secondary)]">New WP Admin Password:</span>
+						<code data-wp-new-password="true" class="font-mono font-semibold text-[var(--text-primary)] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)]">{ p.RevealedNewPass }</code>
+					</div>
+					<button
+						type="button"
+						data-copy-text={ p.RevealedNewPass }
+						class="h-7 px-2.5 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
+					>
+						Copy Password
+					</button>
+				</div>
+			}
+
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+				<!-- 1. Clear All Caches -->
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 flex items-start justify-between gap-3">
+					<div class="space-y-1 min-w-0">
+						<div class="text-[13px] font-medium text-[var(--text-primary)]">Clear All Caches</div>
+						<p class="text-[11.5px] text-[var(--text-muted)]">Flushes Valkey DB (if enabled), WP object cache, transients, and permalink rewrite rules.</p>
+					</div>
+					<button
+						type="button"
+						id="wp-clear-cache-btn"
+						disabled?={ !p.Ready }
+						hx-post={ "/sites/" + p.Slug + "/wp-tools/clear-cache" }
+						hx-target="#wp-tools-recovery-card"
+						hx-swap="outerHTML"
+						class="shrink-0 whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+					>
+						Clear Caches
+					</button>
+				</div>
+
+				<!-- 2. Disable / Restore All Plugins -->
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 flex items-start justify-between gap-3">
+					<div class="space-y-1 min-w-0">
+						<div class="text-[13px] font-medium text-[var(--text-primary)]">Plugin Recovery</div>
+						if p.Status.PluginsDisabled {
+							<p class="text-[11.5px] text-[var(--text-muted)]">Original plugins are safely stored in <code class="font-mono">plugins.woodev-disabled</code>.</p>
+						} else {
+							<p class="text-[11.5px] text-[var(--text-muted)]">Temporarily moves <code class="font-mono">wp-content/plugins</code> aside to recover from fatal plugin errors (1-click undo).</p>
+						}
+					</div>
+					if p.Status.PluginsDisabled {
+						<button
+							type="button"
+							id="wp-restore-plugins-btn"
+							hx-post={ "/sites/" + p.Slug + "/wp-tools/plugins/restore" }
+							hx-target="#wp-tools-recovery-card"
+							hx-swap="outerHTML"
+							class="shrink-0 whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+						>
+							Restore Plugins
+						</button>
+					} else {
+						<button
+							type="button"
+							id="wp-disable-plugins-btn"
+							hx-post={ "/sites/" + p.Slug + "/wp-tools/plugins/disable" }
+							hx-target="#wp-tools-recovery-card"
+							hx-swap="outerHTML"
+							class="shrink-0 whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+						>
+							Disable All Plugins
+						</button>
+					}
+				</div>
+
+				<!-- 3. Switch to Default Theme / Restore Previous Theme -->
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 flex items-start justify-between gap-3">
+					<div class="space-y-1 min-w-0">
+						<div class="text-[13px] font-medium text-[var(--text-primary)]">Theme Recovery</div>
+						if p.Status.PreviousTheme != "" {
+							<p class="text-[11.5px] text-[var(--text-muted)]">Active: <code class="font-mono">{ p.Status.ActiveTheme }</code> · Previous: <code class="font-mono">{ p.Status.PreviousTheme }</code>.</p>
+						} else if p.Status.ActiveTheme != "" {
+							<p class="text-[11.5px] text-[var(--text-muted)]">Active theme: <code class="font-mono">{ p.Status.ActiveTheme }</code>. Switch to a core default theme with 1-click undo.</p>
+						} else {
+							<p class="text-[11.5px] text-[var(--text-muted)]">Activate an installed core default theme (remembers previous theme to restore).</p>
+						}
+					</div>
+					<div class="flex items-center gap-1.5 shrink-0">
+						if p.Status.PreviousTheme != "" {
+							<button
+								type="button"
+								id="wp-restore-theme-btn"
+								disabled?={ !p.Ready }
+								hx-post={ "/sites/" + p.Slug + "/wp-tools/theme/restore" }
+								hx-target="#wp-tools-recovery-card"
+								hx-swap="outerHTML"
+								class="whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+							>
+								Restore Theme
+							</button>
+						} else {
+							<button
+								type="button"
+								id="wp-default-theme-btn"
+								disabled?={ !p.Ready }
+								hx-post={ "/sites/" + p.Slug + "/wp-tools/theme/default" }
+								hx-target="#wp-tools-recovery-card"
+								hx-swap="outerHTML"
+								class="whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+							>
+								Default Theme
+							</button>
+						}
+					</div>
+				</div>
+
+				<!-- 4. Reset WP Admin Password -->
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 flex items-start justify-between gap-3">
+					<div class="space-y-1 min-w-0">
+						<div class="text-[13px] font-medium text-[var(--text-primary)]">Reset Admin Password</div>
+						<p class="text-[11.5px] text-[var(--text-muted)]">Saves a pre-reset DB backup, generates a new password, and syncs stored credentials.</p>
+					</div>
+					<button
+						type="button"
+						id="wp-reset-password-btn"
+						disabled?={ !p.Ready }
+						hx-post={ "/sites/" + p.Slug + "/wp-tools/reset-admin-password" }
+						hx-target="#wp-tools-recovery-card"
+						hx-swap="outerHTML"
+						class="shrink-0 whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+					>
+						Reset Password
+					</button>
+				</div>
+			</div>
+
+			<div class="pt-1 border-t border-[var(--border-default)] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
+				<span>CLI shortcuts: <code class="font-mono text-[var(--text-primary)]">woodev wp { p.Slug } -- --info</code> · <code class="font-mono text-[var(--text-primary)]">woodev composer { p.Slug } -- --version</code></span>
+			</div>
+		</div>
+	</section>
+}

@@ -9,6 +9,7 @@ import (
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/web/components"
+	"github.com/accnet/woodev/internal/wordpress"
 )
 
 type SiteDetailPageProps struct {
@@ -28,7 +29,8 @@ type SiteDetailPageProps struct {
 	WPConfig     site.WPConfigState
 	WPConfigOK   bool
 	WPConfigErr  string
-	WPDebugSaved      string
+	WPDebugSaved string
+	WPRecovery   wordpress.RecoveryStatus
 	InstalledRuntimes []runtime.Record
 	PHPSettings       runtime.PoolSettings
 	PHPSettingsSaved  string
@@ -364,6 +366,11 @@ templ siteTabOverview(p SiteDetailPageProps) {
 		<!-- WP_DEBUG & Environment Controls (WP-02) -->
 		if p.Site.Kind != site.KindBlank {
 			@SiteWPDebugCard(p.Site.Slug, p.WPConfig, p.WPConfigOK, p.WPConfigErr, p.WPDebugSaved)
+			@SiteWPToolsCard(WPToolsCardProps{
+				Slug:   p.Site.Slug,
+				Status: p.WPRecovery,
+				Ready:  p.Site.Lifecycle == site.LifecycleReady && !p.Busy,
+			})
 		}
 	</div>
 }
@@ -942,7 +949,14 @@ templ siteTabSettings(p SiteDetailPageProps) {
 				<div><span class="text-[var(--text-muted)]">Site ID: </span><code class="font-mono">{ p.Site.ID }</code></div>
 				<div><span class="text-[var(--text-muted)]">Created: </span><span>{ p.Site.CreatedAt }</span></div>
 				<div><span class="text-[var(--text-muted)]">HTTPS (Local CA): </span><span class="text-[var(--text-muted)]">Available in v1.0 (TLS-02)</span></div>
-				<div><span class="text-[var(--text-muted)]">Valkey Object Cache: </span><span class="text-[var(--text-muted)]">Available in v1.0 (RDS-02)</span></div>
+				<div>
+					<span class="text-[var(--text-muted)]">Valkey Object Cache: </span>
+					if p.Site.RedisEnabled {
+						<span class="font-medium text-[var(--status-ok-fg)]">Enabled (DB #{ fmt.Sprintf("%d", p.Site.RedisDB) })</span>
+					} else {
+						<span class="text-[var(--text-muted)]">Disabled (manage in Database tab)</span>
+					}
+				</div>
 			</div>
 		</section>
 

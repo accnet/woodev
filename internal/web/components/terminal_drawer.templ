@@ -94,13 +94,13 @@ templ TerminalDrawer(p TerminalDrawerProps) {
 			</div>
 		</div>
 
-		<!-- Optional WP-CLI Quick Hints Strip (shown when active tab is in wp mode) -->
+		<!-- Optional WP-CLI & Composer Quick Hints Strip (shown when active tab is in wp mode) -->
 		<div
 			data-term-wp-hints="true"
 			class="hidden px-2.5 py-1 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] flex items-center gap-1.5 text-[11px] overflow-x-auto shrink-0"
 		>
-			<span class="text-[var(--text-muted)] font-medium shrink-0">WP-CLI:</span>
-			for _, cmd := range []string{"wp option get home", "wp plugin list", "wp user list", "wp cache flush", "wp --info"} {
+			<span class="text-[var(--text-muted)] font-medium shrink-0">WP-CLI / Composer:</span>
+			for _, cmd := range []string{"wp option get home", "wp plugin list", "wp user list", "wp cache flush", "composer --version", "composer dump-autoload"} {
 				<button
 					type="button"
 					data-term-insert-cmd={ cmd }

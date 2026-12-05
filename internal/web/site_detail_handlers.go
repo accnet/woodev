@@ -18,6 +18,7 @@ import (
 	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/web/views"
+	"github.com/accnet/woodev/internal/wordpress"
 )
 
 // SiteDetailsExtras provides optional WP-CLI config, FixPermissions, Launcher, and workspace path metadata for Site Details (SITE-06/SITE-09).
@@ -126,6 +127,13 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		}
 	}
 
+	var wpRecovery wordpress.RecoveryStatus
+	if s.WPTools != nil && st.Kind != site.KindBlank && normalizeSiteTab(tab) == "overview" {
+		if rs, rErr := s.WPTools.GetSiteWPRecoveryStatus(ctx, st.Slug); rErr == nil {
+			wpRecovery = rs
+		}
+	}
+
 	siteDir := filepath.Join(wsRoot, "sites", st.Slug)
 	return views.SiteDetailPageProps{
 		Shell: components.ShellProps{
@@ -155,6 +163,7 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		WPConfig:          wpCfg,
 		WPConfigOK:        wpCfgOK,
 		WPConfigErr:       wpCfgErr,
+		WPRecovery:        wpRecovery,
 		InstalledRuntimes: installedRuntimes,
 		PHPSettings:       phpSettings,
 		DBInfo:            dbInfo,

@@ -46,6 +46,28 @@ func TestBuildWPExecArgsNonRootAndDiscrete(t *testing.T) {
 	}
 }
 
+func TestBuildComposerExecArgsNonRootAndDiscrete(t *testing.T) {
+	if _, err := buildComposerExecArgs("cid123", &site.Site{Slug: "demo", UID: 0}, false, []string{"--version"}); err == nil {
+		t.Fatal("expected error for UID 0 (root)")
+	}
+	args, err := buildComposerExecArgs("cid123", &site.Site{Slug: "demo", UID: 20007}, false, []string{"--version"})
+	if err != nil {
+		t.Fatalf("buildComposerExecArgs: %v", err)
+	}
+	want := []string{
+		"exec", "-i",
+		"--user", "20007:20007",
+		"--workdir", "/srv/sites/demo/public",
+		"-e", "HOME=/srv/sites/demo/tmp",
+		"-e", "COMPOSER_HOME=/srv/sites/demo/tmp/.composer",
+		"cid123",
+		"composer", "--version",
+	}
+	if !slices.Equal(args, want) {
+		t.Fatalf("args=%v\nwant=%v", args, want)
+	}
+}
+
 func TestResolveLogSourceID(t *testing.T) {
 	sources := []logs.Source{
 		{ID: "daemon:woodev", Group: "daemon", Kind: logs.SourceFile, Target: "woodev"},

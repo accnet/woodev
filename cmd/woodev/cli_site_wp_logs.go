@@ -374,6 +374,71 @@ func newWPCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Comma
 	return wpCmd
 }
 
+func newComposerCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Command {
+	composerCmd := &cobra.Command{
+		Use:   "composer <slug> -- <composer args...>",
+		Short: "Run Composer inside a website's PHP container strictly as the non-root site UID",
+		Args:  cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			slug := strings.TrimSpace(args[0])
+			composerArgs := args[1:]
+			if len(composerArgs) == 0 {
+				composerArgs = []string{"--version"}
+			}
+			paths, sock, err := resolveSocket()
+			if err != nil {
+				return err
+			}
+			cli, _, err := ensureDaemonClient(cmd.Context(), paths, sock, *panelPortFlag, true)
+			if err != nil {
+				return err
+			}
+			st, err := cli.GetSite(cmd.Context(), slug)
+			if err != nil {
+				return err
+			}
+			if st.Lifecycle != site.LifecycleReady {
+				return core.PreconditionError(
+					fmt.Sprintf("website %q is %s (must be ready to run Composer)", slug, st.Lifecycle),
+					"Enable the website first with `woodev site enable "+slug+"`.",
+					nil,
+				)
+			}
+			statusResp, err := cli.Status(cmd.Context())
+			if err != nil {
+				return err
+			}
+			project := statusResp.ProjectName
+			if project == "" {
+				project = "woodev"
+			}
+			cid, err := findRunningRuntimeContainer(cmd.Context(), project, st.RuntimeID)
+			if err != nil {
+				return err
+			}
+			hasTTY := isTerminalFile(os.Stdin) && isTerminalFile(os.Stdout)
+			execArgs, err := buildComposerExecArgs(cid, st, hasTTY, composerArgs)
+			if err != nil {
+				return err
+			}
+
+			c := exec.CommandContext(cmd.Context(), "docker", execArgs...)
+			c.Stdin = cmd.InOrStdin()
+			c.Stdout = cmd.OutOrStdout()
+			c.Stderr = cmd.ErrOrStderr()
+			if err := c.Run(); err != nil {
+				var exitErr *exec.ExitError
+				if errors.As(err, &exitErr) {
+					os.Exit(exitErr.ExitCode())
+				}
+				return core.ExternalError("docker", "failed to execute Composer in site container", "Ensure Docker and the site's PHP runtime container are running.", err)
+			}
+			return nil
+		},
+	}
+	return composerCmd
+}
+
 func newLogsCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Command {
 	var (
 		sourceFlag string
@@ -484,6 +549,41 @@ func buildWPExecArgs(containerID string, s *site.Site, hasTTY bool, wpArgs []str
 		"wp",
 	)
 	args = append(args, wpArgs...)
+	return args, nil
+}
+
+// buildComposerExecArgs constructs shell-free discrete `docker exec` arguments for Composer under non-root site UID:GID (WP-10).
+func buildComposerExecArgs(containerID string, s *site.Site, hasTTY bool, composerArgs []string) ([]string, error) {
+	if strings.TrimSpace(containerID) == "" {
+		return nil, core.ValidationError("container", "empty runtime container ID", "", nil)
+	}
+	if s == nil || strings.TrimSpace(s.Slug) == "" {
+		return nil, core.ValidationError("site", "invalid site specification", "", nil)
+	}
+	if s.UID < minSiteUID || s.UID > maxSiteUID {
+		return nil, core.PreconditionError(
+			fmt.Sprintf("refusing to exec Composer with out-of-range UID %d (must be %d..%d)", s.UID, minSiteUID, maxSiteUID),
+			"Composer never runs as root inside runtime containers.",
+			nil,
+		)
+	}
+	userSpec := fmt.Sprintf("%d:%d", s.UID, s.UID)
+	workDir := fmt.Sprintf("/srv/sites/%s/public", s.Slug)
+	homeDir := fmt.Sprintf("/srv/sites/%s/tmp", s.Slug)
+
+	args := []string{"exec", "-i"}
+	if hasTTY {
+		args = append(args, "-t")
+	}
+	args = append(args,
+		"--user", userSpec,
+		"--workdir", workDir,
+		"-e", "HOME="+homeDir,
+		"-e", "COMPOSER_HOME="+homeDir+"/.composer",
+		containerID,
+		"composer",
+	)
+	args = append(args, composerArgs...)
 	return args, nil
 }
 
