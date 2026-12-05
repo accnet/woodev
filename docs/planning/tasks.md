@@ -234,7 +234,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P2 — Onboarding & Shared Stack
 
 ### STK-01 · Stack spec & compose generation [contract] — M
-- **Feature:** F03 · **Deps:** FND-08, SPK-07 · **Status:** In progress (gemini)
+- **Feature:** F03 · **Deps:** FND-08, SPK-07 · **Status:** Done
 - **Objective:** Model desired state stack (services: nginx, php-<profile>…, mariadb, redis, mailpit; adminer optional) → render `generated/compose/compose.yaml` deterministic + hash.
 - **Implementation:** network `woodev_net`, volumes `woodev_mariadb`, `woodev_redis`; labels; healthchecks; `restart: unless-stopped`; port publish theo settings; mount `workspace/sites` → `/srv/sites`, `generated/nginx` → nginx conf dir (thư mục, không file đơn); image tags pinned.
 - **Contracts:** `stack.Spec`, `stack.Render(Spec) ([]byte, Hash)`.
@@ -242,7 +242,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** golden files cho 4 cấu hình; validate bằng compose CLI thật.
 
 ### STK-02 · Stack lifecycle jobs — M
-- **Deps:** STK-01, FND-07 · **Objective:** Job `stack.start|stop|restart`, `service.start|stop|restart <name>` dưới lock `stack`/`runtime`, chờ health (`--wait` hoặc poll), timeout.
+- **Deps:** STK-01, FND-07 · **Status:** In progress (gemini) · **Objective:** Job `stack.start|stop|restart`, `service.start|stop|restart <name>` dưới lock `stack`/`runtime`, chờ health (`--wait` hoặc poll), timeout.
 - **AC:** Start lần 2 idempotent; stop không xóa volume; restart 1 service không recreate service khác.
 - **Tests:** integration trong project test; failure: image pull lỗi, healthcheck fail → job failed với log container cuối.
 
