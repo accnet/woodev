@@ -74,3 +74,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-02 | Done (gemini): internal/core (Paths precedence, dual slog + secret redaction, typed errors HTTP/CLI mapping) + fix .gitignore cmd/woodev | docs/evidence/FND-02.md |
 | 2026-12-05 | FND-03 | Done (gemini): internal/fsutil (SafeJoin, AtomicWrite + crash test, SafeRemoveAll + mount boundary, POSIX ACL) & internal/execx (no-shell, timeout) | docs/evidence/FND-03.md |
 | 2026-12-05 | FND-04 | Done (gemini): internal/store (modernc sqlite WAL 0600, 1 writer + 4 readers, schema v1 11 bảng, pre-migration backup, corrupt DB detection) | docs/evidence/FND-04.md |
+| 2026-12-05 | FND-05 | Done (gemini): internal/events (typed pub/sub bus, slow subscriber non-blocking + drop warn, concurrent tests) | docs/evidence/FND-05.md |

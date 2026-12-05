@@ -183,11 +183,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** migration test từ DB rỗng; test concurrent read khi write; test backup file tạo ra.
 
 ### FND-05 · Events pub/sub — S
-- **Deps:** FND-04 · **Status:** In progress (gemini) · **Objective:** Bus in-process typed (`JobUpdated`, `SiteStatusChanged`, `ServiceStatusChanged`, `LogLine`), subscriber chậm không block publisher (buffer + drop với cảnh báo).
+- **Deps:** FND-04 · **Status:** Done · **Objective:** Bus in-process typed (`JobUpdated`, `SiteStatusChanged`, `ServiceStatusChanged`, `LogLine`), subscriber chậm không block publisher (buffer + drop với cảnh báo).
 - **Tests:** `-race`, subscriber chậm.
 
 ### FND-06 · Job engine core (ADR-007) — L
-- **Deps:** FND-05 · **Objective:** Chạy operation dạng step có tiến độ, persist, cancel.
+- **Deps:** FND-05 · **Status:** In progress (gemini) · **Objective:** Chạy operation dạng step có tiến độ, persist, cancel.
 - **Implementation:** `Job{ID, Type, Target, Status, Steps}`, `Step{Name, Do, Undo, Resumable, Weight}`; worker pool; `context` cancel/timeout per step; progress % theo weight; log từng step vào `job_steps.output` (giới hạn kích thước); publish event.
 - **Contracts:** `jobs.Submit(ctx, Spec) (JobID, error)`, `jobs.Cancel(id)`, `jobs.Get(id)`; contract trong `contracts/lifecycle.md`.
 - **AC:** Step fail → Undo các step đã xong theo thứ tự ngược; Undo fail → job `failed_rollback` với chi tiết, không nuốt lỗi.
