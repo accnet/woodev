@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P1 — Foundation** (11/13 task Done; đang làm FND-12 — task cuối P1).
-- Đã xong: toàn bộ P0 + FND-01..11, FND-13.
-- Tiếp theo: hoàn tất FND-12 → đánh giá P1 Exit Criteria → sang Phase P2 (Onboarding & Shared Stack).
+- Phase: **P2 — Onboarding & Shared Stack** (P0 16/16 Done, P1 13/13 Done; đang bắt đầu STK-01).
+- Đã xong: toàn bộ P0 (ENV-01, SPK-01..11, DOC-01..04) + toàn bộ P1 (FND-01..13).
+- Tiếp theo: STK-01 → STK-02 → STK-03 → ONB-01/02/03 → STK-04, ONB-04/05/06, SET-01.
 
 ## Môi trường dev đã khảo sát
 
@@ -82,3 +82,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-13 | Done (gemini): internal/platform detect AlmaLinux 9.8, WSL2 nat, Docker 29.9.1, Compose v5.6.0, ext4+ACL, ports 80/3306 busy (real host integration PASS 0.09s) | docs/evidence/FND-13.md |
 | 2026-12-05 | FND-10 | Done (gemini): templ design system + AppShell + woodev.js + /_components showcase; Playwright Light/Dark/A11y PASS (0 console errors, 0 failed reqs, 0 a11y issues) | docs/evidence/FND-10.md |
 | 2026-12-05 | FND-11 | Done (gemini): SSE /events (topic/job filter, 15s heartbeat, clean teardown), JobProgress + Activity drawer live sync, signed session surviving daemon restart; HTTP multi-client & Playwright 2-tab + restart reconnect PASS | docs/evidence/FND-11.md |
+| 2026-12-05 | FND-12 | Done (gemini): Unix socket 0600 /api/v1, single-instance flock with PID conflict (exit 4), Daemon composition root, CLI `woodev serve|version|status|open` + auto-start — **Phase P1 Done (13/13)** | docs/evidence/FND-12.md |

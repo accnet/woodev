@@ -220,7 +220,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration HTTP SSE; Playwright xem progress.
 
 ### FND-12 · JSON API, Unix socket, CLI skeleton (ADR-006) — M
-- **Deps:** FND-07 · **Status:** In progress (gemini) · **Objective:** `woodev serve` (single-instance `flock`), `/api/v1` trên Unix socket 0600, client Go dùng bởi CLI cobra; `woodev version|status|open`; CLI tự start daemon nếu cần.
+- **Deps:** FND-07 · **Status:** Done · **Objective:** `woodev serve` (single-instance `flock`), `/api/v1` trên Unix socket 0600, client Go dùng bởi CLI cobra; `woodev version|status|open`; CLI tự start daemon nếu cần.
 - **AC:** Chạy `woodev serve` lần 2 → báo đã chạy + PID; CLI tương thích version check.
 - **Tests:** integration CLI ↔ daemon; socket permission test.
 
@@ -234,7 +234,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P2 — Onboarding & Shared Stack
 
 ### STK-01 · Stack spec & compose generation [contract] — M
-- **Feature:** F03 · **Deps:** FND-08, SPK-07 · **Status:** Todo
+- **Feature:** F03 · **Deps:** FND-08, SPK-07 · **Status:** In progress (gemini)
 - **Objective:** Model desired state stack (services: nginx, php-<profile>…, mariadb, redis, mailpit; adminer optional) → render `generated/compose/compose.yaml` deterministic + hash.
 - **Implementation:** network `woodev_net`, volumes `woodev_mariadb`, `woodev_redis`; labels; healthchecks; `restart: unless-stopped`; port publish theo settings; mount `workspace/sites` → `/srv/sites`, `generated/nginx` → nginx conf dir (thư mục, không file đơn); image tags pinned.
 - **Contracts:** `stack.Spec`, `stack.Render(Spec) ([]byte, Hash)`.
