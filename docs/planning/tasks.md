@@ -316,11 +316,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration build + `php -m` chứa đủ extension.
 
 ### RT-02 · FPM pool & site ini renderer — S
-- **Deps:** RT-01, SITE-01 · **Status:** In progress (gemini) · **Objective:** Render pool `<slug>.conf`: `user`, `listen` (theo SPK-02), `pm=ondemand`, `pm.max_children`, `pm.process_idle_timeout`, `php_admin_value[error_log]`, `open_basedir`, `upload_tmp_dir`, `sys_temp_dir`, memory/upload/time; `include` custom ini.
+- **Deps:** RT-01, SITE-01 · **Status:** Done · **Objective:** Render pool `<slug>.conf`: `user`, `listen` (theo SPK-02), `pm=ondemand`, `pm.max_children`, `pm.process_idle_timeout`, `php_admin_value[error_log]`, `open_basedir`, `upload_tmp_dir`, `sys_temp_dir`, memory/upload/time; `include` custom ini.
 - **Tests:** golden files; `php-fpm -t` trong container với output render.
 
 ### RT-03 · Pool apply pipeline — M
-- **Deps:** RT-02, FND-07 · **Objective:** Step `ApplyPool` / `RemovePool` dưới lock `runtime`: render staging → user sync → `php-fpm -t` → swap → `USR2` → probe → rollback nếu fail.
+- **Deps:** RT-02, FND-07 · **Status:** In progress (gemini) · **Objective:** Step `ApplyPool` / `RemovePool` dưới lock `runtime`: render staging → user sync → `php-fpm -t` → swap → `USR2` → probe → rollback nếu fail.
 - **AC:** Pool lỗi cố ý → site khác trên runtime không downtime quá reload; file cũ được khôi phục.
 - **Tests:** integration + failure injection (config lỗi, container stop giữa chừng).
 
