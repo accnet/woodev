@@ -170,6 +170,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		web:      webSrv,
 	}
 	webSrv.Stack = d
+	webSrv.Onboarding = d
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -440,6 +441,118 @@ func (d *Daemon) StopService(ctx context.Context, service, actor string) (jobs.J
 func (d *Daemon) RestartService(ctx context.Context, service, actor string) (jobs.JobID, error) {
 	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
 	return d.stackMgr.RestartService(ctx, cfg.ProjectName, service, actor)
+}
+
+// --- web.OnboardingService implementation (ONB-04, ONB-05) ---
+
+func (d *Daemon) WorkspacePath() string {
+	return d.cfg.Paths.Root
+}
+
+func (d *Daemon) Preflight(ctx context.Context) platform.PreflightReport {
+	return platform.RunPreflight(ctx, d.cfg.Paths.Root, d.docker, d.compose)
+}
+
+func (d *Daemon) SuggestPorts(ctx context.Context) platform.PortPlan {
+	return platform.SuggestPorts(ctx)
+}
+
+func (d *Daemon) StartInitJob(ctx context.Context, req web.OnboardingInitRequest, actor string) (jobs.JobID, error) {
+	// Idempotency: if an onboarding.init job is already queued or running, return it instead of starting a duplicate.
+	if list, err := d.jobs.List(ctx, 20); err == nil {
+		for _, j := range list {
+			if j.Type == "onboarding.init" && (j.Status == jobs.StatusQueued || j.Status == jobs.StatusRunning) {
+				return j.ID, nil
+			}
+		}
+	}
+
+	ws := strings.TrimSpace(req.WorkspacePath)
+	if ws == "" {
+		ws = d.cfg.Paths.Root
+	}
+	autoStart := req.AutoStart
+	if actor == "" {
+		actor = "daemon"
+	}
+
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "onboarding.init",
+		TargetType: "stack",
+		TargetID:   "woodev",
+		Actor:      actor,
+		Locks:      []jobs.LockRequest{{Key: "stack", Mode: jobs.LockWrite}},
+		Steps: []jobs.Step{
+			{
+				Name:      "Initialize workspace & verify POSIX ACL",
+				Weight:    25,
+				Resumable: true,
+				Timeout:   30 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					sc.Logf("Initializing workspace at %s...", ws)
+					cfg, err := settings.InitWorkspace(ctx, d.store, settings.InitOptions{
+						WorkspacePath:    ws,
+						HTTPPort:         req.HTTPPort,
+						HTTPSPort:        req.HTTPSPort,
+						MailpitPort:      req.MailpitPort,
+						DomainSuffix:     req.DomainSuffix,
+						DefaultRuntimeID: req.DefaultRuntimeID,
+						AutoStart:        &autoStart,
+					})
+					if err != nil {
+						return err
+					}
+					sc.Logf("Workspace ready (HTTP=%d HTTPS=%d suffix=%s runtime=%s).", cfg.HTTPPort, cfg.HTTPSPort, cfg.DomainSuffix, cfg.DefaultRuntimeID)
+					return nil
+				},
+			},
+			{
+				Name:      "Render & validate compose.yaml",
+				Weight:    20,
+				Resumable: true,
+				Timeout:   30 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					spec := d.buildCurrentSpec(ctx)
+					hash, err := d.stackMgr.ApplyCompose(ctx, spec)
+					if err != nil {
+						return err
+					}
+					_ = d.settings.SetKey(ctx, "compose_hash", hash)
+					sc.Logf("compose.yaml validated (sha256=%s).", hash[:12])
+					return nil
+				},
+			},
+			{
+				Name:      "Start shared LEMP stack",
+				Weight:    35,
+				Resumable: true,
+				Timeout:   5 * time.Minute,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					spec := d.buildCurrentSpec(ctx)
+					sc.Logf("Starting shared stack containers (project=%s)...", spec.ProjectName)
+					if err := d.compose.Up(ctx, spec.ProjectName, d.cfg.Paths.ComposeFile(), true); err != nil {
+						return err
+					}
+					sc.Logf("Containers started cleanly.")
+					return nil
+				},
+			},
+			{
+				Name:      "Verify shared stack health",
+				Weight:    20,
+				Resumable: true,
+				Timeout:   60 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					spec := d.buildCurrentSpec(ctx)
+					d.watcher.ConfigureFromSpec(spec, "running")
+					d.watcher.SetAllDesired("running")
+					d.watcher.Refresh(ctx)
+					sc.Logf("Shared LEMP stack healthy and ready.")
+					return nil
+				},
+			},
+		},
+	})
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {

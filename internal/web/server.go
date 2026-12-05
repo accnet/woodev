@@ -24,6 +24,7 @@ type Server struct {
 	Bus          *events.Bus
 	Jobs         JobService
 	Stack        StackService
+	Onboarding   OnboardingService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -75,6 +76,13 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /jobs/{id}", s.handleJobDetail)
 	mux.HandleFunc("POST /jobs/{id}/cancel", s.handleJobCancel)
 
+	// Register First-Run Onboarding & Root Redirect endpoints (ONB-04).
+	mux.HandleFunc("GET /{$}", s.handleRootRedirect)
+	mux.HandleFunc("GET /onboarding", s.handleOnboardingPage)
+	mux.HandleFunc("GET /onboarding/preflight", s.handleOnboardingPreflight)
+	mux.HandleFunc("POST /onboarding/init", s.handleOnboardingInit)
+	mux.HandleFunc("GET /onboarding/status-cta", s.handleOnboardingStatusCTA)
+	mux.HandleFunc("GET /sites", s.handleSitesPlaceholder)
 	// Register Shared Stack Services UI endpoints (STK-04).
 	mux.HandleFunc("GET /services", s.handleServicesPage)
 	mux.HandleFunc("GET /services/table", s.handleServicesTable)

@@ -1,0 +1,349 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type OnboardingFormValues struct {
+	WorkspacePath    string
+	HTTPPort         int
+	HTTPSPort        int
+	MailpitPort      int
+	DomainSuffix     string
+	DefaultRuntimeID string
+	AutoStart        bool
+	FieldErrors      map[string]string
+	FormError        string
+}
+
+type OnboardingPageProps struct {
+	Shell       components.ShellProps
+	Report      platform.PreflightReport
+	Form        OnboardingFormValues
+	ActiveJob   *components.JobProgressProps
+	Initialized bool
+}
+
+templ OnboardingPage(p OnboardingPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		<div class="max-w-4xl mx-auto space-y-6">
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div>
+					<h1 class="text-[22px] font-semibold tracking-tight">Welcome to WooDev</h1>
+					<p class="text-[13.5px] text-[var(--text-secondary)]">
+						Verify host prerequisites and initialize your shared LEMP development workspace.
+					</p>
+				</div>
+				<button
+					type="button"
+					hx-get="/onboarding/preflight"
+					hx-target="#onboarding-preflight"
+					hx-swap="outerHTML"
+					class="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+				>
+					@components.Icon("rotate-cw", 14)
+					<span>Re-run Checks</span>
+				</button>
+			</div>
+
+			@OnboardingPreflightList(p.Report)
+
+			<div id="onboarding-work-area">
+				if p.ActiveJob != nil {
+					@OnboardingJobPanel(*p.ActiveJob)
+				} else if p.Initialized {
+					<div class="rounded-md border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] p-4 flex flex-wrap items-center justify-between gap-4">
+						<div>
+							<div class="font-semibold text-[14px] text-[var(--status-ok-fg)]">Workspace & Shared Stack Initialized</div>
+							<p class="text-[12.5px] text-[var(--text-secondary)] mt-0.5">Your shared LEMP stack is configured and ready for WordPress / WooCommerce sites.</p>
+						</div>
+						<a href="/sites" class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+							<span>Go to Websites</span>
+						</a>
+					</div>
+				} else {
+					@OnboardingForm(p.Form, p.Report.HasBlockers)
+				}
+			</div>
+		</div>
+	}
+}
+
+templ OnboardingPreflightList(rep platform.PreflightReport) {
+	<section id="onboarding-preflight" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+		<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between">
+			<div>
+				<h2 class="text-[14px] font-semibold">1. Host Preflight Checks</h2>
+				<p class="text-[12px] text-[var(--text-muted)]">
+					{ rep.Platform.DistroPretty } ({ rep.Platform.Arch })
+					if rep.Platform.IsWSL {
+						· WSL{ fmt.Sprintf("%d", rep.Platform.WSLVersion) }
+					}
+				</p>
+			</div>
+			if rep.HasBlockers {
+				@components.StatusBadge(components.BadgeProps{Tone: "err", Label: "Action required", Dot: true})
+			} else if rep.HasWarnings {
+				@components.StatusBadge(components.BadgeProps{Tone: "warn", Label: "Ready with warnings", Dot: true})
+			} else {
+				@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "All checks passed", Dot: true})
+			}
+		</div>
+		<ul class="divide-y divide-[var(--border-default)]">
+			for _, c := range rep.Checks {
+				<li data-preflight-id={ c.ID } data-preflight-severity={ string(c.Severity) } class="px-4 py-2.5 flex items-start justify-between gap-3">
+					<div class="min-w-0">
+						<div class="flex items-center gap-2">
+							<span class="font-medium text-[13px] text-[var(--text-primary)]">{ c.Title }</span>
+							<span class="font-mono text-[11px] text-[var(--text-muted)]">{ c.ID }</span>
+						</div>
+						<div class="text-[12.5px] text-[var(--text-secondary)] mt-0.5">{ c.Summary }</div>
+						if c.Hint != "" {
+							<div class="text-[12px] text-[var(--text-muted)] mt-0.5">Hint: { c.Hint }</div>
+						}
+					</div>
+					<div class="shrink-0 pt-0.5">
+						@components.StatusBadge(components.BadgeProps{
+							Tone:  preflightTone(c.Severity),
+							Label: string(c.Severity),
+							Dot:   true,
+						})
+					</div>
+				</li>
+			}
+		</ul>
+	</section>
+}
+
+templ OnboardingForm(f OnboardingFormValues, hasBlockers bool) {
+	<form
+		id="onboarding-form"
+		hx-post="/onboarding/init"
+		hx-target="#onboarding-work-area"
+		hx-swap="innerHTML"
+		class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
+	>
+		<div class="px-4 py-3 border-b border-[var(--border-default)]">
+			<h2 class="text-[14px] font-semibold">2. Workspace & Stack Configuration</h2>
+			<p class="text-[12px] text-[var(--text-muted)]">WooDev runs alongside existing host services (default 8080/8443, .localhost zero-config).</p>
+		</div>
+
+		<div class="p-4 space-y-4">
+			if hasBlockers {
+				@components.ErrorBanner(
+					"Resolve preflight blockers before initializing",
+					"Fix all items marked [blocker] above, then click Re-run Checks to enable stack initialization.",
+					"",
+					nil,
+				)
+			}
+			if f.FormError != "" {
+				@components.ErrorBanner("Configuration error", f.FormError, "", nil)
+			}
+
+			@components.Field(components.FieldProps{
+				ID:       "workspace_path",
+				Label:    "Workspace Directory",
+				Hint:     "Must reside on Linux ext4/xfs with POSIX ACL support (never /mnt/*).",
+				Error:    f.FieldErrors["workspace_path"],
+				Required: true,
+			}) {
+				@components.Input(components.InputProps{
+					ID:       "workspace_path",
+					Name:     "workspace_path",
+					Value:    f.WorkspacePath,
+					Required: true,
+					Mono:     true,
+					Invalid:  f.FieldErrors["workspace_path"] != "",
+				})
+			}
+
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+				@components.Field(components.FieldProps{
+					ID:       "http_port",
+					Label:    "HTTP Port",
+					Hint:     "Default 8080 (coexists with host port 80).",
+					Error:    f.FieldErrors["http_port"],
+					Required: true,
+				}) {
+					@components.Input(components.InputProps{
+						ID:       "http_port",
+						Name:     "http_port",
+						Type:     "number",
+						Value:    fmt.Sprintf("%d", f.HTTPPort),
+						Required: true,
+						Mono:     true,
+						Invalid:  f.FieldErrors["http_port"] != "",
+					})
+				}
+				@components.Field(components.FieldProps{
+					ID:       "https_port",
+					Label:    "HTTPS Port",
+					Hint:     "Default 8443 (local TLS).",
+					Error:    f.FieldErrors["https_port"],
+					Required: true,
+				}) {
+					@components.Input(components.InputProps{
+						ID:       "https_port",
+						Name:     "https_port",
+						Type:     "number",
+						Value:    fmt.Sprintf("%d", f.HTTPSPort),
+						Required: true,
+						Mono:     true,
+						Invalid:  f.FieldErrors["https_port"] != "",
+					})
+				}
+				@components.Field(components.FieldProps{
+					ID:       "mailpit_port",
+					Label:    "Mailpit UI Port",
+					Hint:     "Local email inbox (127.0.0.1).",
+					Error:    f.FieldErrors["mailpit_port"],
+					Required: true,
+				}) {
+					@components.Input(components.InputProps{
+						ID:       "mailpit_port",
+						Name:     "mailpit_port",
+						Type:     "number",
+						Value:    fmt.Sprintf("%d", f.MailpitPort),
+						Required: true,
+						Mono:     true,
+						Invalid:  f.FieldErrors["mailpit_port"] != "",
+					})
+				}
+			</div>
+
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+				@components.Field(components.FieldProps{
+					ID:    "domain_suffix",
+					Label: "Default Domain Suffix",
+					Hint:  ".localhost works zero-config; .test uses the hosts helper.",
+					Error: f.FieldErrors["domain_suffix"],
+				}) {
+					@components.Select(components.SelectProps{
+						ID:       "domain_suffix",
+						Name:     "domain_suffix",
+						Selected: f.DomainSuffix,
+						Invalid:  f.FieldErrors["domain_suffix"] != "",
+						Options: []components.SelectOption{
+							{Value: ".localhost", Label: ".localhost (Recommended · zero-config)"},
+							{Value: ".test", Label: ".test (Optional · hosts helper)"},
+						},
+					})
+				}
+				@components.Field(components.FieldProps{
+					ID:    "default_runtime_id",
+					Label: "Default PHP Runtime",
+					Hint:  "Shared PHP-FPM runtime for new websites.",
+					Error: f.FieldErrors["default_runtime_id"],
+				}) {
+					@components.Select(components.SelectProps{
+						ID:       "default_runtime_id",
+						Name:     "default_runtime_id",
+						Selected: f.DefaultRuntimeID,
+						Invalid:  f.FieldErrors["default_runtime_id"] != "",
+						Options: []components.SelectOption{
+							{Value: "php-8.3", Label: "PHP 8.3 (Recommended)"},
+						},
+					})
+				}
+			</div>
+
+			@components.Toggle(components.ToggleProps{
+				ID:          "auto_start",
+				Name:        "auto_start",
+				Label:       "Auto-start WooDev daemon & stack on login",
+				Description: "Installs a user-level systemd service when systemd is active.",
+				Checked:     f.AutoStart,
+			})
+		</div>
+
+		<div class="px-4 py-3 bg-[var(--bg-subtle)] border-t border-[var(--border-default)] flex items-center justify-end gap-3">
+			<button
+				id="onboarding-submit-btn"
+				type="submit"
+				if hasBlockers {
+					disabled
+				}
+				hx-disabled-elt="this"
+				class="inline-flex items-center gap-2 h-9 px-4 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
+			>
+				@components.Icon("play", 14)
+				<span>Initialize Shared Stack</span>
+			</button>
+		</div>
+	</form>
+}
+
+templ OnboardingJobPanel(job components.JobProgressProps) {
+	<div id="onboarding-job-panel" class="space-y-4">
+		@components.JobProgress(job)
+		<div
+			id="onboarding-complete-cta"
+			hx-get="/onboarding/status-cta"
+			hx-trigger="woodev:jobs-refresh from:body delay:150ms"
+			hx-swap="outerHTML"
+		>
+			if job.Status == "succeeded" {
+				@OnboardingCompleteBanner()
+			}
+		</div>
+	</div>
+}
+
+templ OnboardingCompleteBanner() {
+	<div id="onboarding-complete-cta" class="rounded-md border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] p-4 flex flex-wrap items-center justify-between gap-4">
+		<div>
+			<div class="font-semibold text-[14px] text-[var(--status-ok-fg)]">Shared Stack Ready</div>
+			<p class="text-[12.5px] text-[var(--text-secondary)] mt-0.5">Initialization succeeded. You can now create your first WordPress or WooCommerce website.</p>
+		</div>
+		<a id="onboarding-go-sites" href="/sites" class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+			<span>Continue to Websites</span>
+		</a>
+	</div>
+}
+
+templ WebsitesPlaceholderPage(shell components.ShellProps) {
+	@components.AppShell(shell, components.JobsDemoDrawerInit()) {
+		<div class="max-w-6xl mx-auto space-y-5">
+			<div class="flex items-center justify-between gap-4">
+				<div>
+					<h1 class="text-[20px] font-semibold tracking-tight">Websites</h1>
+					<p class="text-[13px] text-[var(--text-secondary)]">Local WordPress and WooCommerce sites running on your shared LEMP stack.</p>
+				</div>
+				<a href="/sites/new" class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+					@components.Icon("plus", 14)
+					<span>Create Website</span>
+				</a>
+			</div>
+			@components.EmptyState(
+				"globe",
+				"No websites yet",
+				"Create your first WordPress or WooCommerce site with automatic Nginx vhost, isolated PHP-FPM pool, and MariaDB database.",
+				createWebsiteCTA(),
+			)
+		</div>
+	}
+}
+
+templ createWebsiteCTA() {
+	<a href="/sites/new" class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
+		@components.Icon("plus", 14)
+		<span>Create Website</span>
+	</a>
+}
+
+func preflightTone(sev platform.Severity) string {
+	switch sev {
+	case platform.SeverityOK:
+		return "ok"
+	case platform.SeverityWarn:
+		return "warn"
+	case platform.SeverityBlocker:
+		return "err"
+	default:
+		return "info"
+	}
+}
