@@ -76,3 +76,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-04 | Done (gemini): internal/store (modernc sqlite WAL 0600, 1 writer + 4 readers, schema v1 11 bảng, pre-migration backup, corrupt DB detection) | docs/evidence/FND-04.md |
 | 2026-12-05 | FND-05 | Done (gemini): internal/events (typed pub/sub bus, slow subscriber non-blocking + drop warn, concurrent tests) | docs/evidence/FND-05.md |
 | 2026-12-05 | FND-06 | Done (gemini): internal/jobs core (worker pool, SQLite persist, weighted %, 64 KiB output cap, SSE JobUpdated, reverse Undo & failed_rollback) | docs/evidence/FND-06.md |
+| 2026-12-05 | FND-07 | Done (gemini): internal/jobs LockManager (stack→runtime→site, 50 random jobs 0 deadlock) & RecoverOnStartup (subprocess SIGKILL resume + rollback PASS) | docs/evidence/FND-07.md |

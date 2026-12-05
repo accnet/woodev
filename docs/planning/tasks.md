@@ -194,12 +194,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit với step giả: success, fail giữa, cancel, timeout, Undo lỗi; `-race`.
 
 ### FND-07 · Keyed locks & crash recovery — M
-- **Deps:** FND-06 · **Status:** In progress (gemini) · **Objective:** Lock `stack`/`runtime:<id>`/`site:<id>` thứ tự cố định; khởi động lại → job `running` thành `interrupted` → resume hoặc rollback.
+- **Deps:** FND-06 · **Status:** Done · **Objective:** Lock `stack`/`runtime:<id>`/`site:<id>` thứ tự cố định; khởi động lại → job `running` thành `interrupted` → resume hoặc rollback.
 - **AC:** 2 job cùng site chạy tuần tự; job khác site chạy song song; stack-W chặn mọi job site.
 - **Tests:** concurrency test 50 job ngẫu nhiên không deadlock (timeout test); test kill process giữa step (subprocess test) → recovery đúng.
 
 ### FND-08 · Docker adapter — L
-- **Deps:** FND-03 · **Objective:** Interface `docker.Engine` (Ping, Version, Inspect, List by label, Events, Logs stream, Stats, Exec (attach/TTY, user, workdir, env, stdin), Build stream, Network connect/disconnect, Volume list) + `compose.Runner` (Up/Down/Ps/Config với project + file, args tách biệt).
+- **Deps:** FND-03 · **Status:** In progress (gemini) · **Objective:** Interface `docker.Engine` (Ping, Version, Inspect, List by label, Events, Logs stream, Stats, Exec (attach/TTY, user, workdir, env, stdin), Build stream, Network connect/disconnect, Volume list) + `compose.Runner` (Up/Down/Ps/Config với project + file, args tách biệt).
 - **AC:** Mọi list/cleanup lọc theo label `dev.woodev.managed=true` + project; không có hàm prune toàn cục.
 - **Tests:** integration với Docker thật (busybox): exec user uid, stream logs, events, compose up/down trong project test ngẫu nhiên; unit với fake.
 - **Failure handling:** Docker daemon không chạy / mất kết nối giữa chừng → `ErrExternal{Docker}` + reconnect events với backoff.
