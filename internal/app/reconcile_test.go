@@ -89,3 +89,70 @@ func TestStartupReconcileDetectsComposeDriftAndHonorsAutoStart(t *testing.T) {
 		t.Fatalf("expected no drift and no stack start when AutoStart=false, got %+v", rep2)
 	}
 }
+
+func TestStoppedStackPersistsDesiredStateAcrossRestartWithoutFalseRecoveryAlerts(t *testing.T) {
+	ctx := context.Background()
+	ws := t.TempDir()
+	paths := core.Paths{Root: ws}
+	st, err := store.Open(ctx, paths.DBPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+
+	autoFalse := false
+	if _, err := settings.InitWorkspace(ctx, st, settings.InitOptions{
+		WorkspacePath: ws,
+		AutoStart:     &autoFalse,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	bus := events.NewBus(nil, 32)
+	eng := jobs.NewEngine(st, bus, nil, 2, jobs.NewLockManager())
+	defer eng.Close()
+
+	fe := &docker.FakeEngine{} // 0 running containers
+	comp := noopComposeRunner{}
+	watcher := stack.NewWatcher("woodev", fe, bus, nil)
+	mgr := stack.NewManager(paths, fe, comp, eng, nil)
+	mgr.Watcher = watcher
+
+	d := &Daemon{
+		cfg:      DaemonConfig{Paths: paths, Port: 7070},
+		logger:   slog.New(slog.DiscardHandler),
+		store:    st,
+		settings: settings.NewService(st),
+		bus:      bus,
+		jobs:     eng,
+		docker:   fe,
+		compose:  comp,
+		stackMgr: mgr,
+		watcher:  watcher,
+	}
+	mgr.OnDesiredStateChanged = d.persistDesiredState
+
+	// User intentionally stops the stack via StopStack.
+	stopID, err := mgr.StopStack(ctx, "woodev", "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := eng.Wait(ctx, stopID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate daemon restart with a brand-new Watcher hydrated from SQLite.
+	watcherAfterRestart := stack.NewWatcher("woodev", fe, bus, nil)
+	d.watcher = watcherAfterRestart
+	mgr.Watcher = watcherAfterRestart
+	d.ReconcileOnStartup(ctx)
+
+	snap := watcherAfterRestart.Snapshot()
+	if snap.StackHealth != "stopped" {
+		t.Fatalf("expected StackHealth=stopped after intentional stack.stop + restart, got %q", snap.StackHealth)
+	}
+	alerts := d.DetectServiceRecoveryAlerts(ctx)
+	if len(alerts) != 0 {
+		t.Fatalf("expected 0 false-alarm recovery alerts when stack is intentionally stopped, got %d: %+v", len(alerts), alerts)
+	}
+}

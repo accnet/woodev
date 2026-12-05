@@ -160,7 +160,8 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	dock := docker.NewClient("")
 	comp := docker.NewComposeRunner()
 	watcher := stack.NewWatcher(cfgLoaded.ProjectName, dock, bus, cfg.Logger)
-	watcher.ConfigureFromSpec(stack.Spec{
+	initDesired, initPerSvc := loadPersistedDesiredState(ctx, st)
+	applyWatcherDesiredState(watcher, stack.Spec{
 		ProjectName:  cfgLoaded.ProjectName,
 		WorkspaceDir: cfg.Paths.Root,
 		HTTPPort:     cfgLoaded.HTTPPort,
@@ -168,7 +169,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		MailpitPort:  cfgLoaded.MailpitPort,
 		AdminerPort:  cfgLoaded.AdminerPort,
 		LANAccess:    cfgLoaded.LANAccess,
-	}, "running")
+	}, initDesired, initPerSvc)
 	stackMgr := stack.NewManager(cfg.Paths, dock, comp, eng, cfg.Logger)
 	stackMgr.Watcher = watcher
 
@@ -288,6 +289,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		Docker:  dock,
 		Stack:   d,
 	})
+	stackMgr.OnDesiredStateChanged = d.persistDesiredState
 	d.adminerIdle = database.NewAdminerIdleController(database.DefaultAdminerIdleTimeout, func(stopCtx context.Context) {
 		d.logger.Info("stopping idle on-demand adminer container", slog.String("op", "adminer.idle_stop"))
 		_ = d.StopAdminer(stopCtx)
@@ -866,6 +868,7 @@ func (d *Daemon) StartInitJob(ctx context.Context, req web.OnboardingInitRequest
 					d.watcher.ConfigureFromSpec(spec, "running")
 					d.watcher.SetAllDesired("running")
 					d.watcher.Refresh(ctx)
+					d.persistDesiredState(ctx, "", "running")
 					sc.Logf("Shared LEMP stack healthy and ready.")
 					return nil
 				},

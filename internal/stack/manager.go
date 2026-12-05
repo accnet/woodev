@@ -30,8 +30,9 @@ type Manager struct {
 	Jobs          JobSubmitter
 	Watcher       *Watcher
 	Logger        *slog.Logger
-	HealthTimeout time.Duration
-	PreStartCheck func(ctx context.Context, spec Spec) error
+	HealthTimeout         time.Duration
+	PreStartCheck         func(ctx context.Context, spec Spec) error
+	OnDesiredStateChanged func(ctx context.Context, service, state string)
 }
 
 // NewManager constructs a stack lifecycle manager.
@@ -156,6 +157,9 @@ func (m *Manager) StartStack(ctx context.Context, raw Spec, actor string) (jobs.
 						m.Watcher.SetAllDesired("running")
 						m.Watcher.Refresh(ctx)
 					}
+					if m.OnDesiredStateChanged != nil {
+						m.OnDesiredStateChanged(ctx, "", "running")
+					}
 					return nil
 				},
 			},
@@ -190,6 +194,9 @@ func (m *Manager) StopStack(ctx context.Context, project, actor string) (jobs.Jo
 					}
 					if m.Watcher != nil {
 						m.Watcher.Refresh(ctx)
+					}
+					if m.OnDesiredStateChanged != nil {
+						m.OnDesiredStateChanged(ctx, "", "stopped")
 					}
 					sc.Logf("All containers stopped cleanly.")
 					return nil
@@ -235,6 +242,13 @@ func (m *Manager) RestartStack(ctx context.Context, project, actor string) (jobs
 						return err
 					}
 					sc.Logf("All services healthy after restart.")
+					if m.Watcher != nil {
+						m.Watcher.SetAllDesired("running")
+						m.Watcher.Refresh(ctx)
+					}
+					if m.OnDesiredStateChanged != nil {
+						m.OnDesiredStateChanged(ctx, "", "running")
+					}
 					return nil
 				},
 			},
@@ -293,6 +307,9 @@ func (m *Manager) StartService(ctx context.Context, project, service, actor stri
 						m.Watcher.SetServiceDesired(service, "running")
 						m.Watcher.Refresh(ctx)
 					}
+					if m.OnDesiredStateChanged != nil {
+						m.OnDesiredStateChanged(ctx, service, "running")
+					}
 					return nil
 				},
 			},
@@ -328,6 +345,9 @@ func (m *Manager) StopService(ctx context.Context, project, service, actor strin
 					err := m.Compose.Stop(ctx, project, m.Paths.ComposeFile(), service)
 					if m.Watcher != nil {
 						m.Watcher.Refresh(ctx)
+					}
+					if err == nil && m.OnDesiredStateChanged != nil {
+						m.OnDesiredStateChanged(ctx, service, "stopped")
 					}
 					return err
 				},
@@ -375,6 +395,13 @@ func (m *Manager) RestartService(ctx context.Context, project, service, actor st
 						return err
 					}
 					sc.Logf("Service %s is healthy after restart.", service)
+					if m.Watcher != nil {
+						m.Watcher.SetServiceDesired(service, "running")
+						m.Watcher.Refresh(ctx)
+					}
+					if m.OnDesiredStateChanged != nil {
+						m.OnDesiredStateChanged(ctx, service, "running")
+					}
 					return nil
 				},
 			},

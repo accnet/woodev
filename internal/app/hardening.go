@@ -151,6 +151,12 @@ func (d *Daemon) RepairDrift(ctx context.Context, actor string) (jobs.JobID, err
 					if err := d.compose.Up(stepCtx, spec.ProjectName, d.cfg.Paths.ComposeFile(), true); err != nil {
 						return err
 					}
+					if d.watcher != nil {
+						d.watcher.ConfigureFromSpec(spec, "running")
+						d.watcher.SetAllDesired("running")
+						d.watcher.Refresh(stepCtx)
+					}
+					d.persistDesiredState(stepCtx, "", "running")
 					return nil
 				},
 			},
