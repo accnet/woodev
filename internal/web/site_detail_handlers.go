@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/accnet/woodev/internal/cache"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/logs"
@@ -115,9 +116,13 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		InternalPort: 3306,
 		Stats:        database.DBStats{DBName: st.DBName, HumanSize: "0 B"},
 	}
+	redisStats := cache.DBStats{RedisDB: st.RedisDB, UsedMemoryText: "0B"}
 	if s.Database != nil && normalizeSiteTab(tab) == "database" {
 		if info, dErr := s.Database.GetSiteDBInfo(ctx, st.Slug); dErr == nil {
 			dbInfo = info
+		}
+		if rs, rErr := s.Database.GetSiteRedisStats(ctx, st.Slug); rErr == nil {
+			redisStats = rs
 		}
 	}
 
@@ -153,6 +158,7 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		InstalledRuntimes: installedRuntimes,
 		PHPSettings:       phpSettings,
 		DBInfo:            dbInfo,
+		RedisStats:        redisStats,
 		LogSources:        logSources,
 		Busy:              st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
 	}, nil

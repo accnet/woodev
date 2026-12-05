@@ -439,3 +439,23 @@ func (r *Repository) GetRuntimeConfigJSON(ctx context.Context, runtimeID string)
 	}
 	return raw
 }
+
+// SetRedisEnabled persists `sites.redis_enabled` (RDS-02).
+func (r *Repository) SetRedisEnabled(ctx context.Context, siteID string, enabled bool) error {
+	val := 0
+	if enabled {
+		val = 1
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	res, err := r.store.Writer().ExecContext(ctx,
+		`UPDATE sites SET redis_enabled = ?, updated_at = ? WHERE id = ?`,
+		val, now, siteID,
+	)
+	if err != nil {
+		return core.ExternalError("sqlite", "failed to update sites.redis_enabled", "", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return core.NotFoundError("site not found", "", nil)
+	}
+	return nil
+}

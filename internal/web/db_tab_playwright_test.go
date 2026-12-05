@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/accnet/woodev/internal/cache"
 	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/site"
@@ -61,6 +62,20 @@ func (s *stubDatabaseService) OpenAdminerForSite(_ context.Context, _ string) (s
 	return database.AdminerURL(8081, s.info.DBUser, s.info.DBName), nil
 }
 func (s *stubDatabaseService) StopAdminer(_ context.Context) error { return nil }
+func (s *stubDatabaseService) EnableSiteRedis(_ context.Context, slug, _ string) (jobs.JobID, error) {
+	id := jobs.JobID("j_rds_en_" + slug)
+	s.jobSvc.seed(&jobs.Job{ID: id, Type: "site.redis_enable", TargetID: slug, Status: jobs.StatusSucceeded, ProgressPct: 100})
+	return id, nil
+}
+func (s *stubDatabaseService) DisableSiteRedis(_ context.Context, slug, _ string) (jobs.JobID, error) {
+	id := jobs.JobID("j_rds_dis_" + slug)
+	s.jobSvc.seed(&jobs.Job{ID: id, Type: "site.redis_disable", TargetID: slug, Status: jobs.StatusSucceeded, ProgressPct: 100})
+	return id, nil
+}
+func (s *stubDatabaseService) FlushSiteRedis(_ context.Context, _ string) error { return nil }
+func (s *stubDatabaseService) GetSiteRedisStats(_ context.Context, _ string) (cache.DBStats, error) {
+	return cache.DBStats{RedisDB: 1, KeyCount: 42, UsedMemoryText: "1.20M", Connected: true}, nil
+}
 
 func TestDatabaseTabUIPlaywright(t *testing.T) {
 	nodePath := resolvePlaywrightNodePath(t)

@@ -3,6 +3,7 @@ package views
 import (
 	"fmt"
 
+	"github.com/accnet/woodev/internal/cache"
 	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/runtime"
@@ -33,6 +34,7 @@ type SiteDetailPageProps struct {
 	PHPSettingsSaved  string
 	PHPSettingsErr    string
 	DBInfo            database.SiteDBInfo
+	RedisStats        cache.DBStats
 	LogSources        []logs.Source
 	Busy              bool
 }
@@ -695,6 +697,63 @@ templ siteTabDatabase(p SiteDetailPageProps) {
 				</div>
 			</div>
 		</section>
+
+		<!-- Redis / Valkey Object Cache (RDS-02) -->
+		if p.Site.Kind != site.KindBlank {
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden" data-site-redis-card="true">
+				<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-3">
+					<div class="flex items-center gap-2.5">
+						<div>
+							<h2 class="text-[14px] font-semibold">Redis Object Cache (Valkey DB #{ fmt.Sprintf("%d", p.Site.RedisDB) })</h2>
+							<p class="text-[12px] text-[var(--text-muted)]">Isolated per-site ACL user &amp; key prefix (<code class="font-mono">{ p.Site.Slug }:</code>). Clearing cache never affects other websites.</p>
+						</div>
+					</div>
+					<div class="flex flex-wrap items-center gap-2">
+						if p.Site.RedisEnabled {
+							@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Enabled", Dot: true})
+							<button
+								type="button"
+								id="flush-redis-btn"
+								hx-post={ "/sites/" + p.Site.Slug + "/redis/flush" }
+								hx-target="#site-detail-active-job"
+								hx-swap="innerHTML"
+								class="h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] whitespace-nowrap"
+							>
+								Clear Cache (FLUSHDB)
+							</button>
+							<form hx-post={ "/sites/" + p.Site.Slug + "/redis/toggle" } hx-target="#site-detail-active-job" hx-swap="innerHTML">
+								<input type="hidden" name="enable" value="0"/>
+								<button type="submit" id="disable-redis-btn" class="h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--status-err-fg)]/35 text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)] whitespace-nowrap">
+									Disable
+								</button>
+							</form>
+						} else {
+							@components.StatusBadge(components.BadgeProps{Tone: "muted", Label: "Disabled"})
+							<form hx-post={ "/sites/" + p.Site.Slug + "/redis/toggle" } hx-target="#site-detail-active-job" hx-swap="innerHTML">
+								<input type="hidden" name="enable" value="1"/>
+								<button type="submit" id="enable-redis-btn" class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] whitespace-nowrap">
+									Enable Object Cache
+								</button>
+							</form>
+						}
+					</div>
+				</div>
+				<div class="p-4 grid grid-cols-3 gap-3 text-[12.5px]">
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-2.5">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Logical DB</div>
+						<div class="font-mono font-semibold text-[15px] mt-0.5">db{ fmt.Sprintf("%d", p.Site.RedisDB) }</div>
+					</div>
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-2.5">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Cached Keys</div>
+						<div class="font-mono font-semibold text-[15px] mt-0.5">{ fmt.Sprintf("%d", p.RedisStats.KeyCount) }</div>
+					</div>
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-2.5">
+						<div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Valkey Memory</div>
+						<div class="font-mono font-semibold text-[15px] mt-0.5">{ nonEmptyOr(p.RedisStats.UsedMemoryText, "0B") }</div>
+					</div>
+				</div>
+			</section>
+		}
 
 		<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 			<!-- Import SQL -->

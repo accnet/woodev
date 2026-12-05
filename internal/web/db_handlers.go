@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/accnet/woodev/internal/cache"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/fsutil"
@@ -28,6 +29,10 @@ type DatabaseService interface {
 	SetPublishMariaDBPort(ctx context.Context, port int, actor string) (jobs.JobID, error)
 	OpenAdminerForSite(ctx context.Context, slug string) (string, error)
 	StopAdminer(ctx context.Context) error
+	EnableSiteRedis(ctx context.Context, slug, actor string) (jobs.JobID, error)
+	DisableSiteRedis(ctx context.Context, slug, actor string) (jobs.JobID, error)
+	FlushSiteRedis(ctx context.Context, slug string) error
+	GetSiteRedisStats(ctx context.Context, slug string) (cache.DBStats, error)
 }
 
 // handleSiteDBExportDownload streams a live gzip SQL dump directly to the browser (DB-10).
@@ -223,4 +228,47 @@ func (s *Server) handleStopAdminer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = fmt.Fprint(w, `<div role="status" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] px-4 py-2.5 text-[12.5px]">Adminer stopped cleanly.</div>`)
+}
+
+// handleSiteRedisToggle enables or disables per-site WordPress Redis Object Cache (RDS-02).
+func (s *Server) handleSiteRedisToggle(w http.ResponseWriter, r *http.Request) {
+	if s.Database == nil {
+		http.Error(w, "cache service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	slug := r.PathValue("slug")
+	_ = r.ParseForm()
+	enable := r.FormValue("enable") == "1"
+	var (
+		jobID jobs.JobID
+		err   error
+	)
+	if enable {
+		jobID, err = s.Database.EnableSiteRedis(r.Context(), slug, "web")
+	} else {
+		jobID, err = s.Database.DisableSiteRedis(r.Context(), slug, "web")
+	}
+	if err != nil {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(core.HTTPStatus(err))
+		_, _ = fmt.Fprintf(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">%s</div>`, err.Error())
+		return
+	}
+	s.renderJobProgressFragment(w, r, jobID)
+}
+
+// handleSiteRedisFlush executes FLUSHDB strictly on the site's isolated logical Valkey DB (RDS-02 / RDS-03).
+func (s *Server) handleSiteRedisFlush(w http.ResponseWriter, r *http.Request) {
+	if s.Database == nil {
+		http.Error(w, "cache service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	slug := r.PathValue("slug")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.Database.FlushSiteRedis(r.Context(), slug); err != nil {
+		w.WriteHeader(core.HTTPStatus(err))
+		_, _ = fmt.Fprintf(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">%s</div>`, err.Error())
+		return
+	}
+	_, _ = fmt.Fprintf(w, `<div role="status" class="rounded-md border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] px-4 py-2.5 text-[12.5px]">Cleared Redis Object Cache for %s (isolated FLUSHDB; other sites untouched).</div>`, slug)
 }

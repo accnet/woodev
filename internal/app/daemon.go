@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/accnet/woodev/internal/api"
+	"github.com/accnet/woodev/internal/cache"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/dns"
@@ -65,6 +66,7 @@ type Daemon struct {
 	stackMgr    *stack.Manager
 	runtimeMgr  *runtime.Manager
 	dbMgr       *database.Manager
+	cacheMgr    *cache.Manager
 	adminerIdle *database.AdminerIdleController
 	watcher     *stack.Watcher
 	siteRepo  *site.Repository
@@ -173,6 +175,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		},
 	)
 	dbMgr := database.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
+	cacheMgr := cache.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	poolMgr := runtime.NewPoolManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	webMgr := webserver.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	dnsMgr := dns.NewManager(cfgLoaded.ProjectName, dock)
@@ -243,6 +246,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		compose:  comp,
 		stackMgr:  stackMgr,
 		dbMgr:     dbMgr,
+		cacheMgr:  cacheMgr,
 		watcher:   watcher,
 		siteRepo:  siteRepo,
 		statusAgg: statusAgg,
@@ -1248,6 +1252,235 @@ func (d *Daemon) StopAdminer(ctx context.Context) error {
 		return err
 	}
 	return d.SyncComposeAndRemoveService(ctx, "adminer")
+}
+
+// --- Redis / Valkey Object Cache Operations (RDS-01 / RDS-02 / RDS-03) ---
+
+func (d *Daemon) syncAllRedisACLs(ctx context.Context) error {
+	sites, err := d.siteRepo.List(ctx, site.ListFilter{})
+	if err != nil {
+		return err
+	}
+	entries := make([]cache.SiteACLEntry, 0, len(sites))
+	for _, s := range sites {
+		pass, err := d.siteRepo.GetSecret(ctx, s.ID, site.SecretRedisPassword)
+		if err != nil || strings.TrimSpace(pass) == "" {
+			continue
+		}
+		entries = append(entries, cache.SiteACLEntry{
+			Slug:     s.Slug,
+			RedisDB:  s.RedisDB,
+			Password: strings.TrimSpace(pass),
+		})
+	}
+	return d.cacheMgr.SyncACLs(ctx, entries)
+}
+
+func (d *Daemon) EnableSiteRedis(ctx context.Context, slug, actor string) (jobs.JobID, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	if s.Kind == site.KindBlank {
+		return "", core.PreconditionError("Redis Object Cache requires a WordPress or WooCommerce site", "", nil)
+	}
+	if s.Lifecycle != site.LifecycleReady {
+		return "", core.PreconditionError(fmt.Sprintf("site %q must be ready to enable Redis Object Cache", slug), "", nil)
+	}
+	if actor == "" {
+		actor = "daemon"
+	}
+	redisPass, err := d.siteRepo.GetSecret(ctx, s.ID, site.SecretRedisPassword)
+	if err != nil || strings.TrimSpace(redisPass) == "" {
+		return "", core.PreconditionError("Redis password secret missing for site", "", err)
+	}
+	redisUser := cache.UsernameForSlug(s.Slug)
+	redisPrefix := cache.KeyPrefixForSlug(s.Slug)
+	authArrayExpr := fmt.Sprintf("['%s', '%s']", redisUser, strings.TrimSpace(redisPass))
+
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "site.redis_enable",
+		TargetType: "site",
+		TargetID:   s.Slug,
+		Actor:      actor,
+		Locks: []jobs.LockRequest{
+			{Key: "stack", Mode: jobs.LockRead},
+			{Key: "runtime:" + s.RuntimeID, Mode: jobs.LockRead},
+			{Key: "site:" + s.Slug, Mode: jobs.LockWrite},
+		},
+		Steps: []jobs.Step{
+			{
+				Name:      "sync_valkey_acl",
+				Weight:    20,
+				Resumable: true,
+				Timeout:   30 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					if err := d.syncAllRedisACLs(ctx); err != nil {
+						return err
+					}
+					sc.Logf("Synced Valkey per-site ACL for %s (user=%s, db=%d, prefix=%s) via live ACL LOAD", s.Slug, redisUser, s.RedisDB, redisPrefix)
+					return nil
+				},
+			},
+			{
+				Name:      "configure_wp_redis_constants",
+				Weight:    30,
+				Resumable: true,
+				Timeout:   45 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					cmds := [][]string{
+						{"config", "set", "WP_REDIS_HOST", "redis"},
+						{"config", "set", "WP_REDIS_PORT", "6379", "--raw"},
+						{"config", "set", "WP_REDIS_DATABASE", fmt.Sprintf("%d", s.RedisDB), "--raw"},
+						{"config", "set", "WP_REDIS_PREFIX", redisPrefix},
+						{"config", "set", "WP_REDIS_PASSWORD", authArrayExpr, "--raw"},
+						{"config", "set", "WP_CACHE", "true", "--raw"},
+					}
+					for _, args := range cmds {
+						if err := d.runSiteWPCLI(ctx, s, args...); err != nil {
+							return err
+						}
+					}
+					sc.Logf("Configured WP_REDIS_* constants in wp-config.php for %s", s.Slug)
+					return nil
+				},
+				Undo: func(ctx context.Context, _ *jobs.StepContext) error {
+					_ = d.runSiteWPCLI(ctx, s, "config", "set", "WP_CACHE", "false", "--raw")
+					return nil
+				},
+			},
+			{
+				Name:      "install_enable_redis_plugin",
+				Weight:    40,
+				Resumable: true,
+				Timeout:   3 * time.Minute,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					if err := d.runSiteWPCLI(ctx, s, "plugin", "is-installed", "redis-cache"); err != nil {
+						sc.Logf("Installing wordpress.org plugin redis-cache as non-root UID %d...", s.UID)
+						if err := d.runSiteWPCLI(ctx, s, "plugin", "install", "redis-cache", "--activate"); err != nil {
+							return err
+						}
+					} else {
+						if err := d.runSiteWPCLI(ctx, s, "plugin", "activate", "redis-cache"); err != nil {
+							return err
+						}
+					}
+					if err := d.runSiteWPCLI(ctx, s, "redis", "enable"); err != nil {
+						return err
+					}
+					// Restore group/ACL mask on per-site tmp cache dir created by WP-CLI.
+					d.fixSiteTmpACLMask(ctx, s)
+					sc.Logf("Enabled WordPress Redis Object Cache drop-in for %s", s.Slug)
+					return nil
+				},
+				Undo: func(ctx context.Context, _ *jobs.StepContext) error {
+					_ = d.runSiteWPCLI(ctx, s, "redis", "disable")
+					return nil
+				},
+			},
+			{
+				Name:      "persist_redis_enabled",
+				Weight:    10,
+				Resumable: true,
+				Timeout:   15 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					if err := d.siteRepo.SetRedisEnabled(ctx, s.ID, true); err != nil {
+						return err
+					}
+					sc.Logf("Redis Object Cache active for %s (DB %d)", s.Slug, s.RedisDB)
+					return nil
+				},
+			},
+		},
+	})
+}
+
+func (d *Daemon) DisableSiteRedis(ctx context.Context, slug, actor string) (jobs.JobID, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	if actor == "" {
+		actor = "daemon"
+	}
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "site.redis_disable",
+		TargetType: "site",
+		TargetID:   s.Slug,
+		Actor:      actor,
+		Locks: []jobs.LockRequest{
+			{Key: "stack", Mode: jobs.LockRead},
+			{Key: "runtime:" + s.RuntimeID, Mode: jobs.LockRead},
+			{Key: "site:" + s.Slug, Mode: jobs.LockWrite},
+		},
+		Steps: []jobs.Step{
+			{
+				Name:      "disable_wp_redis_dropin",
+				Weight:    60,
+				Resumable: true,
+				Timeout:   60 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					if s.Kind != site.KindBlank && s.Lifecycle == site.LifecycleReady {
+						_ = d.runSiteWPCLI(ctx, s, "redis", "disable")
+						_ = d.runSiteWPCLI(ctx, s, "plugin", "deactivate", "redis-cache")
+						_ = d.runSiteWPCLI(ctx, s, "config", "set", "WP_CACHE", "false", "--raw")
+						for _, k := range []string{"WP_REDIS_HOST", "WP_REDIS_PORT", "WP_REDIS_DATABASE", "WP_REDIS_PREFIX", "WP_REDIS_PASSWORD"} {
+							_ = d.runSiteWPCLI(ctx, s, "config", "delete", k)
+						}
+					}
+					sc.Logf("Disabled WordPress Redis Object Cache drop-in and constants for %s", s.Slug)
+					return nil
+				},
+			},
+			{
+				Name:      "flush_site_redis_db_and_persist",
+				Weight:    40,
+				Resumable: true,
+				Timeout:   30 * time.Second,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					_ = d.cacheMgr.FlushSiteDB(ctx, s.RedisDB)
+					if err := d.siteRepo.SetRedisEnabled(ctx, s.ID, false); err != nil {
+						return err
+					}
+					sc.Logf("Flushed DB %d and marked Redis Object Cache disabled for %s", s.RedisDB, s.Slug)
+					return nil
+				},
+			},
+		},
+	})
+}
+
+func (d *Daemon) FlushSiteRedis(ctx context.Context, slug string) error {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return err
+	}
+	return d.cacheMgr.FlushSiteDB(ctx, s.RedisDB)
+}
+
+func (d *Daemon) GetSiteRedisStats(ctx context.Context, slug string) (cache.DBStats, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return cache.DBStats{}, err
+	}
+	return d.cacheMgr.SiteDBStats(ctx, s.RedisDB)
+}
+
+func (d *Daemon) fixSiteTmpACLMask(ctx context.Context, s *site.Site) {
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	list, err := d.docker.ListContainers(ctx, cfg.ProjectName)
+	if err != nil {
+		return
+	}
+	for _, c := range list {
+		if c.Labels[docker.ServiceLabelKey] == s.RuntimeID && c.State == "running" {
+			_, _ = d.docker.Exec(ctx, c.ID, docker.ExecConfig{
+				User: fmt.Sprintf("%d:%d", s.UID, s.UID),
+				Cmd:  []string{"chmod", "-R", "g+rwX", fmt.Sprintf("/srv/sites/%s/tmp", s.Slug)},
+			})
+			return
+		}
+	}
 }
 
 func (d *Daemon) ImportSiteDB(ctx context.Context, slug, srcPath, oldDomain string, cleanupSrc bool, actor string) (jobs.JobID, error) {
