@@ -41,6 +41,7 @@ type Backend interface {
 	CreateSite(ctx context.Context, req site.CreateRequest, actor string) (jobs.JobID, string, error)
 	EnableSite(ctx context.Context, slug, actor string) (jobs.JobID, error)
 	DisableSite(ctx context.Context, slug, actor string) (jobs.JobID, error)
+	DeleteSite(ctx context.Context, slug string, exportDB bool, actor string) (jobs.JobID, error)
 	RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error)
 	GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error)
 	SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error)
@@ -81,6 +82,7 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("GET /api/v1/sites", s.handleListSites)
 	mux.HandleFunc("POST /api/v1/sites", s.handleCreateSite)
 	mux.HandleFunc("GET /api/v1/sites/{slug}", s.handleGetSite)
+	mux.HandleFunc("DELETE /api/v1/sites/{slug}", s.handleDeleteSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/enable", s.handleEnableSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/disable", s.handleDisableSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/secrets/reveal", s.handleRevealSiteSecret)
@@ -334,6 +336,17 @@ func (s *Server) handleEnableSite(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleDisableSite(w http.ResponseWriter, r *http.Request) {
 	id, err := s.Backend.DisableSite(r.Context(), r.PathValue("slug"), "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleDeleteSite(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	exportDB := r.URL.Query().Get("export_db") == "true" || r.URL.Query().Get("export_db") == "1"
+	id, err := s.Backend.DeleteSite(r.Context(), slug, exportDB, "cli")
 	if err != nil {
 		WriteError(w, err)
 		return

@@ -78,6 +78,9 @@ func (b *stubBackend) EnableSite(context.Context, string, string) (jobs.JobID, e
 func (b *stubBackend) DisableSite(context.Context, string, string) (jobs.JobID, error) {
 	return "j_site_disable", nil
 }
+func (b *stubBackend) DeleteSite(context.Context, string, bool, string) (jobs.JobID, error) {
+	return "j_site_delete", nil
+}
 func (b *stubBackend) RevealSiteSecret(_ context.Context, _ string, _ site.SecretKind) (string, error) {
 	return "secret-val", nil
 }

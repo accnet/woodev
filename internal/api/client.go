@@ -205,6 +205,17 @@ func (c *Client) DisableSite(ctx context.Context, slug string) (jobs.JobID, erro
 	return out.JobID, err
 }
 
+// DeleteSite submits a site.delete job via DELETE /api/v1/sites/{slug}.
+func (c *Client) DeleteSite(ctx context.Context, slug string, exportDB bool) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	path := "/api/v1/sites/" + slug
+	if exportDB {
+		path += "?export_db=true"
+	}
+	err := c.doJSON(ctx, http.MethodDelete, path, nil, &out)
+	return out.JobID, err
+}
+
 // RevealSiteSecret fetches a single audit-logged secret for a site.
 func (c *Client) RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error) {
 	var out RevealSecretResponse

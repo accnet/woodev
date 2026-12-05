@@ -228,6 +228,16 @@ func (o *Orchestrator) BuildRecoverySpec(j jobs.Job) (jobs.Spec, bool) {
 			return jobs.Spec{}, false
 		}
 		return spec, true
+	case "site.delete":
+		var params deleteJobParams
+		if err := json.Unmarshal([]byte(j.ParamsJSON), &params); err != nil {
+			return jobs.Spec{}, false
+		}
+		spec, err := o.buildDeleteSpec(params, "daemon")
+		if err != nil {
+			return jobs.Spec{}, false
+		}
+		return spec, true
 	default:
 		return jobs.Spec{}, false
 	}
@@ -577,11 +587,6 @@ func (o *Orchestrator) RevealSecret(ctx context.Context, slug string, kind Secre
 		slog.String("kind", string(kind)),
 	)
 	return val, nil
-}
-
-// Delete deletes a site safely (implemented in SITE-08).
-func (o *Orchestrator) Delete(_ context.Context, _ string, _ bool, _ string) (jobs.JobID, error) {
-	return "", core.PreconditionError("site delete is not yet implemented", "Implemented in SITE-08.", nil)
 }
 
 // GetWPConfig reads a site's WP_DEBUG/WP_ENVIRONMENT_TYPE constants via WP-CLI (WP-02).

@@ -95,3 +95,42 @@ func (s *Server) handleSiteToggle(action string) http.HandlerFunc {
 		}).Render(r.Context(), w)
 	}
 }
+
+func (s *Server) handleSiteDelete(w http.ResponseWriter, r *http.Request) {
+	if s.Sites == nil {
+		http.Error(w, "site service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	slug := r.PathValue("slug")
+	_ = r.ParseForm()
+	confirm := strings.TrimSpace(r.FormValue("confirm_slug"))
+	if confirm == "" {
+		confirm = strings.TrimSpace(r.FormValue("confirm_text"))
+	}
+	if confirm != slug {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_ = components.ErrorBanner(
+			"Confirmation required",
+			"Type the exact site slug \""+slug+"\" to confirm permanent deletion.",
+			"",
+			nil,
+		).Render(r.Context(), w)
+		return
+	}
+	exportDB := r.FormValue("export_db") == "on" || r.FormValue("export_db") == "true" || r.FormValue("export_db") == "1"
+	id, err := s.Sites.Delete(r.Context(), slug, exportDB, "web")
+	if err != nil {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(core.HTTPStatus(err))
+		_ = components.ErrorBanner("Site deletion failed", err.Error(), "", nil).Render(r.Context(), w)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("HX-Trigger", `{"woodev:jobs-refresh":true,"woodev:sites-refresh":true}`)
+	_ = components.JobProgress(components.JobProgressProps{
+		JobID:  string(id),
+		Title:  "site.delete · " + slug,
+		Status: "queued",
+	}).Render(r.Context(), w)
+}

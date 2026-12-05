@@ -764,6 +764,11 @@ func (d *Daemon) DisableSite(ctx context.Context, slug, actor string) (jobs.JobI
 	return d.siteOrch.Disable(ctx, slug, actor)
 }
 
+// DeleteSite submits a site.delete job (SITE-08).
+func (d *Daemon) DeleteSite(ctx context.Context, slug string, exportDB bool, actor string) (jobs.JobID, error) {
+	return d.siteOrch.Delete(ctx, slug, exportDB, actor)
+}
+
 // RevealSiteSecret retrieves a single site secret with audit logging (SITE-03).
 func (d *Daemon) RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error) {
 	return d.siteOrch.RevealSecret(ctx, slug, kind)
