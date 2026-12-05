@@ -544,6 +544,26 @@ func (c *Client) BuildImage(ctx context.Context, tarContext io.Reader, tag strin
 	return nil
 }
 
+func (c *Client) ImageExists(ctx context.Context, ref string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://docker/images/"+url.PathEscape(ref)+"/json", nil)
+	if err != nil {
+		return false, err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return false, core.ExternalError("docker", "failed to inspect image", "Check Docker daemon status.", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode == http.StatusNotFound {
+		return false, nil
+	}
+	if resp.StatusCode >= 300 {
+		return false, core.ExternalError("docker", fmt.Sprintf("docker image inspect returned HTTP %d", resp.StatusCode), "", nil)
+	}
+	return true, nil
+}
+
 func (c *Client) NetworkDisconnect(ctx context.Context, networkName, containerID string) error {
 	return c.doJSON(ctx, http.MethodPost, "/networks/"+url.PathEscape(networkName)+"/disconnect", map[string]any{
 		"Container": containerID,

@@ -125,6 +125,7 @@ type Engine interface {
 	ExecResize(ctx context.Context, execID string, height, width int) error
 	ExecInspect(ctx context.Context, execID string) (ExecState, error)
 	BuildImage(ctx context.Context, tarContext io.Reader, tag string, labels map[string]string, onProgress func(line string)) error
+	ImageExists(ctx context.Context, ref string) (bool, error)
 	NetworkDisconnect(ctx context.Context, networkName, containerID string) error
 	NetworkConnect(ctx context.Context, networkName, containerID string, aliases []string) error
 	ListVolumes(ctx context.Context, project string) ([]VolumeInfo, error)

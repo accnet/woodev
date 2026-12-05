@@ -13,6 +13,9 @@ type FakeEngine struct {
 	Containers []ContainerSummary
 	Details    map[string]ContainerDetail
 	Logs       map[string]string
+	Images     map[string]bool
+	BuildErr   error
+	BuildCalls int
 	ExecFn     func(ctx context.Context, containerID string, cfg ExecConfig) (ExecResult, error)
 	Killed     []string
 }
@@ -87,7 +90,24 @@ func (f *FakeEngine) ExecInspect(ctx context.Context, execID string) (ExecState,
 	return ExecState{Running: false, ExitCode: 0}, f.PingErr
 }
 func (f *FakeEngine) BuildImage(ctx context.Context, tarContext io.Reader, tag string, labels map[string]string, onProgress func(line string)) error {
+	f.BuildCalls++
+	if onProgress != nil {
+		onProgress("Step 1/1 : building " + tag)
+	}
+	if f.BuildErr != nil {
+		return f.BuildErr
+	}
+	if f.Images == nil {
+		f.Images = make(map[string]bool)
+	}
+	f.Images[tag] = true
 	return f.PingErr
+}
+func (f *FakeEngine) ImageExists(ctx context.Context, ref string) (bool, error) {
+	if f.PingErr != nil {
+		return false, f.PingErr
+	}
+	return f.Images[ref], nil
 }
 func (f *FakeEngine) NetworkDisconnect(ctx context.Context, networkName, containerID string) error {
 	return f.PingErr
