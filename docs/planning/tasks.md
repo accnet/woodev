@@ -454,10 +454,10 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright.
 
 ### RT-14 · Pool logging & slowlog — S
-- **Deps:** RT-12 · **Status:** In progress (gemini) · **Objective:** `slowlog`, `request_slowlog_timeout` tùy chọn, error log per pool → LOG sources.
+- **Deps:** RT-12 · **Status:** Done · **Objective:** `slowlog`, `request_slowlog_timeout` tùy chọn, error log per pool → LOG sources.
 
 ### CLI-02 · `woodev php` — S
-- **Deps:** RT-11 · **Objective:** `woodev php list|install|remove`, `woodev php set <slug> <version>`, `woodev php <slug> -- <args>`.
+- **Deps:** RT-11 · **Status:** In progress (gemini) · **Objective:** `woodev php list|install|remove`, `woodev php set <slug> <version>`, `woodev php <slug> -- <args>`.
 
 ---
 
