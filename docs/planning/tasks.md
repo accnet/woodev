@@ -385,7 +385,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration safety tests bắt buộc.
 
 ### SITE-09 · Open folder / IDE — S
-- **Deps:** SITE-06, FND-13 · **Status:** In progress (gemini) · **Objective:** Open site/admin (browser), folder (`xdg-open` hoặc WSL: `explorer.exe` với đường dẫn `\\wsl.localhost\<distro>\…`), IDE (`code` mặc định, cấu hình được) — exec args tách biệt; nếu không có tool → hiển thị đường dẫn + copy.
+- **Deps:** SITE-06, FND-13 · **Status:** Done · **Objective:** Open site/admin (browser), folder (`xdg-open` hoặc WSL: `explorer.exe` với đường dẫn `\\wsl.localhost\<distro>\…`), IDE (`code` mặc định, cấu hình được) — exec args tách biệt; nếu không có tool → hiển thị đường dẫn + copy.
 - **Tests:** unit build command per platform.
 
 ### SITE-10 · Site status aggregation — S
@@ -393,7 +393,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** stop mariadb → mọi site hiển thị "degraded: database service stopped".
 
 ### E2E-01 · Playwright harness & MVP flows — M
-- **Deps:** WP-02, SITE-04…08 · **Objective:** Harness khởi động daemon với workspace/project test, port ngẫu nhiên; flows: onboarding, tạo WP, tạo Woo, disable/enable, delete, xem logs; screenshot light/dark để review UI.
+- **Deps:** WP-02, SITE-04…08 · **Status:** In progress (gemini) · **Objective:** Harness khởi động daemon với workspace/project test, port ngẫu nhiên; flows: onboarding, tạo WP, tạo Woo, disable/enable, delete, xem logs; screenshot light/dark để review UI.
 - **AC:** Chạy được bằng `make e2e`; screenshot lưu vào `test-results/` và được review (ghi nhận lỗi UI vào progress).
 
 ---
