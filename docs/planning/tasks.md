@@ -418,11 +418,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration WS client.
 
 ### TERM-02 · Terminal UI — S
-- **Deps:** TERM-01, FND-10 · **Status:** In progress (gemini) · **Objective:** xterm.js trong bottom drawer, nhiều tab, nút "WP-CLI" mở terminal với gợi ý `wp`, copy/paste, theme theo appearance.
+- **Deps:** TERM-01, FND-10 · **Status:** Done · **Objective:** xterm.js trong bottom drawer, nhiều tab, nút "WP-CLI" mở terminal với gợi ý `wp`, copy/paste, theme theo appearance.
 - **Tests:** Playwright gõ `wp option get home`.
 
 ### CLI-01 · CLI site/wp/logs — S
-- **Feature:** F13 · **Deps:** SITE-08, LOG-01, TERM-01 · **Objective:** `woodev site list|create|enable|disable|delete`, `woodev wp <slug> -- <args>` (exec dưới UID site, TTY nếu có), `woodev logs <slug|service> [-f]`; output table/JSON.
+- **Feature:** F13 · **Deps:** SITE-08, LOG-01, TERM-01 · **Status:** In progress (gemini) · **Objective:** `woodev site list|create|enable|disable|delete`, `woodev wp <slug> -- <args>` (exec dưới UID site, TTY nếu có), `woodev logs <slug|service> [-f]`; output table/JSON.
 - **Tests:** integration CLI.
 
 ### REL-01 · MVP failure-scenario suite — L
