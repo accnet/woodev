@@ -187,14 +187,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** `-race`, subscriber chậm.
 
 ### FND-06 · Job engine core (ADR-007) — L
-- **Deps:** FND-05 · **Status:** In progress (gemini) · **Objective:** Chạy operation dạng step có tiến độ, persist, cancel.
+- **Deps:** FND-05 · **Status:** Done · **Objective:** Chạy operation dạng step có tiến độ, persist, cancel.
 - **Implementation:** `Job{ID, Type, Target, Status, Steps}`, `Step{Name, Do, Undo, Resumable, Weight}`; worker pool; `context` cancel/timeout per step; progress % theo weight; log từng step vào `job_steps.output` (giới hạn kích thước); publish event.
 - **Contracts:** `jobs.Submit(ctx, Spec) (JobID, error)`, `jobs.Cancel(id)`, `jobs.Get(id)`; contract trong `contracts/lifecycle.md`.
 - **AC:** Step fail → Undo các step đã xong theo thứ tự ngược; Undo fail → job `failed_rollback` với chi tiết, không nuốt lỗi.
 - **Tests:** unit với step giả: success, fail giữa, cancel, timeout, Undo lỗi; `-race`.
 
 ### FND-07 · Keyed locks & crash recovery — M
-- **Deps:** FND-06 · **Objective:** Lock `stack`/`runtime:<id>`/`site:<id>` thứ tự cố định; khởi động lại → job `running` thành `interrupted` → resume hoặc rollback.
+- **Deps:** FND-06 · **Status:** In progress (gemini) · **Objective:** Lock `stack`/`runtime:<id>`/`site:<id>` thứ tự cố định; khởi động lại → job `running` thành `interrupted` → resume hoặc rollback.
 - **AC:** 2 job cùng site chạy tuần tự; job khác site chạy song song; stack-W chặn mọi job site.
 - **Tests:** concurrency test 50 job ngẫu nhiên không deadlock (timeout test); test kill process giữa step (subprocess test) → recovery đúng.
 
