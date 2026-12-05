@@ -485,14 +485,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration quyền user.
 
 ### RDS-02 · Object cache toggle, flush, stats — M
-- **Deps:** RDS-01 · **Status:** In progress (gemini) · **Objective:** Bật: cài plugin Redis Object Cache + constants + `wp redis enable`; tắt ngược lại; Clear cache = FLUSHDB DB của site; memory/keys per DB.
+- **Deps:** RDS-01 · **Status:** Done · **Objective:** Bật: cài plugin Redis Object Cache + constants + `wp redis enable`; tắt ngược lại; Clear cache = FLUSHDB DB của site; memory/keys per DB.
 - **Tests:** integration.
 
 ### RDS-03 · Cache isolation tests — S
-- **Deps:** RDS-02 · **Objective:** Kịch bản bắt buộc "clear cache không ảnh hưởng website khác" (từ panel, từ WP admin, từ WP-CLI `wp cache flush`).
+- **Deps:** RDS-02 · **Status:** Done · **Objective:** Kịch bản bắt buộc "clear cache không ảnh hưởng website khác" (từ panel, từ WP admin, từ WP-CLI `wp cache flush`).
 
 ### WP-10 · WP tools & recovery — M
-- **Deps:** REL-02 · **Objective:** Clear cache (object + transient + rewrite flush), recovery: tắt toàn bộ plugin (rename thư mục có thể hoàn tác), chuyển theme mặc định, reset mật khẩu admin, Composer trong terminal/CLI.
+- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Clear cache (object + transient + rewrite flush), recovery: tắt toàn bộ plugin (rename thư mục có thể hoàn tác), chuyển theme mặc định, reset mật khẩu admin, Composer trong terminal/CLI.
 - **AC:** Mọi recovery action có hoàn tác hoặc backup.
 
 ---
