@@ -86,6 +86,11 @@ type InstallRuntimeRequest struct {
 	PHPVersion string `json:"php_version"`
 }
 
+// SwitchSiteRuntimeRequest matches PATCH /api/v1/sites/{slug}/runtime.
+type SwitchSiteRuntimeRequest struct {
+	RuntimeID string `json:"runtime_id"`
+}
+
 // JobsResponse matches GET /api/v1/jobs.
 type JobsResponse struct {
 	Jobs []jobs.Job `json:"jobs"`

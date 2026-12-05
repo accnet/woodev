@@ -361,3 +361,43 @@ func randomHex(numBytes int) string {
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
 }
+
+// CheckRuntimeReady verifies that targetRuntimeID exists in `runtimes` and has status='ready'.
+func (r *Repository) CheckRuntimeReady(ctx context.Context, runtimeID string) error {
+	var status string
+	err := r.store.Reader().QueryRowContext(ctx, `SELECT status FROM runtimes WHERE id = ?`, runtimeID).Scan(&status)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return core.PreconditionError(
+				fmt.Sprintf("PHP runtime %q is not installed", runtimeID),
+				"Install it first via `woodev php install` or the Runtimes page.",
+				err,
+			)
+		}
+		return core.ExternalError("sqlite", "failed to inspect runtime", "", err)
+	}
+	if status != "ready" {
+		return core.PreconditionError(
+			fmt.Sprintf("PHP runtime %q is %q (must be ready)", runtimeID, status),
+			"Wait for runtime installation to finish.",
+			nil,
+		)
+	}
+	return nil
+}
+
+// UpdateRuntimeID atomically updates a site's active PHP runtime_id in SQLite (RT-11).
+func (r *Repository) UpdateRuntimeID(ctx context.Context, siteID, runtimeID string) error {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	res, err := r.store.Writer().ExecContext(ctx,
+		`UPDATE sites SET runtime_id = ?, updated_at = ? WHERE id = ?`,
+		runtimeID, now, siteID,
+	)
+	if err != nil {
+		return core.ExternalError("sqlite", "failed to update site runtime_id", "", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return core.NotFoundError("site not found", "", nil)
+	}
+	return nil
+}

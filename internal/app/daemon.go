@@ -968,6 +968,10 @@ func (d *Daemon) SetDefaultRuntime(ctx context.Context, runtimeID string) error 
 	return d.runtimeMgr.SetDefault(ctx, runtimeID)
 }
 
+func (d *Daemon) SwitchSiteRuntime(ctx context.Context, slug, runtimeID, actor string) (jobs.JobID, error) {
+	return d.siteOrch.SwitchRuntime(ctx, slug, runtimeID, actor)
+}
+
 // RetryJob resubmits a failed/cancelled/rolled-back job (LOG-03).
 func (d *Daemon) RetryJob(ctx context.Context, id jobs.JobID, actor string) (jobs.JobID, error) {
 	return d.jobs.Retry(ctx, id, d.siteOrch.BuildRecoverySpec, actor)

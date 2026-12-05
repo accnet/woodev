@@ -362,6 +362,13 @@ func (c *Client) SetDefaultRuntime(ctx context.Context, runtimeID string) error 
 	return c.doJSON(ctx, http.MethodPost, "/api/v1/runtimes/"+url.PathEscape(runtimeID)+"/default", nil, nil)
 }
 
+// SwitchSiteRuntime submits a `site.switch_runtime` job via PATCH /api/v1/sites/{slug}/runtime.
+func (c *Client) SwitchSiteRuntime(ctx context.Context, slug, runtimeID string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/sites/"+url.PathEscape(slug)+"/runtime", SwitchSiteRuntimeRequest{RuntimeID: runtimeID}, &out)
+	return out.JobID, err
+}
+
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).
 func CheckVersionCompat(cliVersion, daemonVersion string) string {
 	cv := strings.TrimSpace(cliVersion)

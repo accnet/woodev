@@ -223,7 +223,7 @@ func waitJobDone(t *testing.T, ctx context.Context, d *Daemon, jobID jobs.JobID,
 		switch j.Status {
 		case jobs.StatusSucceeded:
 			return
-		case jobs.StatusFailed, jobs.StatusCancelled:
+		case jobs.StatusFailed, jobs.StatusCancelled, jobs.StatusRolledBack:
 			t.Fatalf("job %s (%s) ended with %s: %s", j.ID, j.Type, j.Status, j.ErrorMessage)
 		}
 		time.Sleep(250 * time.Millisecond)

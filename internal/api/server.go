@@ -55,6 +55,7 @@ type Backend interface {
 	InstallRuntime(ctx context.Context, phpVersion, actor string) (jobs.JobID, error)
 	RemoveRuntime(ctx context.Context, runtimeID, actor string) (jobs.JobID, error)
 	SetDefaultRuntime(ctx context.Context, runtimeID string) error
+	SwitchSiteRuntime(ctx context.Context, slug, runtimeID, actor string) (jobs.JobID, error)
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -98,6 +99,7 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("POST /api/v1/sites/{slug}/secrets/reveal", s.handleRevealSiteSecret)
 	mux.HandleFunc("GET /api/v1/sites/{slug}/wp-config", s.handleGetSiteWPConfig)
 	mux.HandleFunc("PATCH /api/v1/sites/{slug}/wp-config", s.handleSetSiteWPConfig)
+	mux.HandleFunc("PATCH /api/v1/sites/{slug}/runtime", s.handleSwitchSiteRuntime)
 	mux.HandleFunc("GET /api/v1/logs/sources", s.handleListLogSources)
 	mux.HandleFunc("GET /api/v1/logs/stream", s.handleStreamLogs)
 	mux.HandleFunc("GET /api/v1/runtimes", s.handleListRuntimes)
@@ -517,6 +519,20 @@ func (s *Server) handleSetDefaultRuntime(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleSwitchSiteRuntime(w http.ResponseWriter, r *http.Request) {
+	var req SwitchSiteRuntimeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	id, err := s.Backend.SwitchSiteRuntime(r.Context(), r.PathValue("slug"), req.RuntimeID, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

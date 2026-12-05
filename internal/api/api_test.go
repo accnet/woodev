@@ -116,6 +116,9 @@ func (b *stubBackend) RemoveRuntime(context.Context, string, string) (jobs.JobID
 func (b *stubBackend) SetDefaultRuntime(context.Context, string) error {
 	return nil
 }
+func (b *stubBackend) SwitchSiteRuntime(context.Context, string, string, string) (jobs.JobID, error) {
+	return "job_switch_rt", nil
+}
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "woodev.sock")
