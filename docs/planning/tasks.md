@@ -294,14 +294,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P3 — Site lifecycle (MVP)
 
 ### SITE-01 · Site model & allocations [contract] — M
-- **Feature:** F02 · **Deps:** STK-01 · **Status:** In progress (gemini)
+- **Feature:** F02 · **Deps:** STK-01 · **Status:** Done
 - **Objective:** Aggregate `Site{ID, Slug, Domain, Kind(wp|woo|blank), RuntimeID, UID, DBName, DBUser, RedisDB, Enabled, Lifecycle, CreatedAt}`; validation slug (`^[a-z0-9][a-z0-9-]{1,40}$`), domain (suffix mặc định `.localhost`, cho phép `.test`; không trùng, không reserved, không phải `localhost` trần); cấp phát UID/DB name/user deterministic từ slug + ID; secrets lưu `site_secrets`.
 - **Contracts:** `site.Service` interface (Create/Get/List/Enable/Disable/Delete), DTO cho UI/API.
 - **AC:** Allocation unique dưới tạo đồng thời (transaction).
 - **Tests:** unit validation; concurrent allocation test.
 
 ### SITE-02 · Site lifecycle contract [contract] — S
-- **Deps:** SITE-01, DOC-04 · **Objective:** Định nghĩa state machine `provisioning → ready ⇄ disabled`, `failed`, `deleting`; health hiển thị tách: `site status` vs `shared service status`; danh sách step create/enable/disable/delete với Undo.
+- **Deps:** SITE-01, DOC-04 · **Status:** In progress (gemini) · **Objective:** Định nghĩa state machine `provisioning → ready ⇄ disabled`, `failed`, `deleting`; health hiển thị tách: `site status` vs `shared service status`; danh sách step create/enable/disable/delete với Undo.
 - **AC:** `contracts/lifecycle.md` cập nhật; UI tasks và orchestration tasks dùng chung enum.
 
 ### FS-01 · Site directory & permissions — M
