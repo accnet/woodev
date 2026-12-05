@@ -464,10 +464,10 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P6 — Data & Services
 
 ### DB-10 · Export SQL — S
-- **Deps:** REL-02, SPK-10 · **Status:** In progress (gemini) · **Objective:** Stream `mariadb-dump --single-transaction` qua exec → file gzip trong `backups/` hoặc download; progress; cancel.
+- **Deps:** REL-02, SPK-10 · **Status:** Done · **Objective:** Stream `mariadb-dump --single-transaction` qua exec → file gzip trong `backups/` hoặc download; progress; cancel.
 
 ### DB-11 · Import SQL — M
-- **Deps:** DB-10 · **Objective:** Upload/chọn file (.sql/.sql.gz), backup tự động trước import, import vào DB tạm rồi swap (nếu SPK-10 khả thi) hoặc restore backup khi lỗi; option search-replace domain sau import.
+- **Deps:** DB-10 · **Status:** In progress (gemini) · **Objective:** Upload/chọn file (.sql/.sql.gz), backup tự động trước import, import vào DB tạm rồi swap (nếu SPK-10 khả thi) hoặc restore backup khi lỗi; option search-replace domain sau import.
 - **AC:** Import file hỏng → DB về trạng thái trước, thông báo dòng lỗi.
 - **Tests:** integration với dump hỏng (kịch bản bắt buộc).
 
