@@ -39,6 +39,8 @@ type Backend interface {
 	ListSites(ctx context.Context, filter site.ListFilter) ([]site.Site, error)
 	GetSite(ctx context.Context, slug string) (*site.Site, error)
 	CreateSite(ctx context.Context, req site.CreateRequest, actor string) (jobs.JobID, string, error)
+	EnableSite(ctx context.Context, slug, actor string) (jobs.JobID, error)
+	DisableSite(ctx context.Context, slug, actor string) (jobs.JobID, error)
 	RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error)
 	GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error)
 	SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error)
@@ -79,6 +81,8 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("GET /api/v1/sites", s.handleListSites)
 	mux.HandleFunc("POST /api/v1/sites", s.handleCreateSite)
 	mux.HandleFunc("GET /api/v1/sites/{slug}", s.handleGetSite)
+	mux.HandleFunc("POST /api/v1/sites/{slug}/enable", s.handleEnableSite)
+	mux.HandleFunc("POST /api/v1/sites/{slug}/disable", s.handleDisableSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/secrets/reveal", s.handleRevealSiteSecret)
 	mux.HandleFunc("GET /api/v1/sites/{slug}/wp-config", s.handleGetSiteWPConfig)
 	mux.HandleFunc("PATCH /api/v1/sites/{slug}/wp-config", s.handleSetSiteWPConfig)
@@ -317,6 +321,24 @@ func (s *Server) handleGetSite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) handleEnableSite(w http.ResponseWriter, r *http.Request) {
+	id, err := s.Backend.EnableSite(r.Context(), r.PathValue("slug"), "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleDisableSite(w http.ResponseWriter, r *http.Request) {
+	id, err := s.Backend.DisableSite(r.Context(), r.PathValue("slug"), "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
 }
 
 func (s *Server) handleRevealSiteSecret(w http.ResponseWriter, r *http.Request) {

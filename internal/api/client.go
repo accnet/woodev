@@ -191,6 +191,20 @@ func (c *Client) CreateSite(ctx context.Context, req site.CreateRequest) (Create
 	return out, err
 }
 
+// EnableSite submits a site.enable job via POST /api/v1/sites/{slug}/enable.
+func (c *Client) EnableSite(ctx context.Context, slug string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/sites/"+slug+"/enable", nil, &out)
+	return out.JobID, err
+}
+
+// DisableSite submits a site.disable job via POST /api/v1/sites/{slug}/disable.
+func (c *Client) DisableSite(ctx context.Context, slug string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/sites/"+slug+"/disable", nil, &out)
+	return out.JobID, err
+}
+
 // RevealSiteSecret fetches a single audit-logged secret for a site.
 func (c *Client) RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error) {
 	var out RevealSecretResponse

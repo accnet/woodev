@@ -208,6 +208,26 @@ func (o *Orchestrator) BuildRecoverySpec(j jobs.Job) (jobs.Spec, bool) {
 			return jobs.Spec{}, false
 		}
 		return spec, true
+	case "site.disable":
+		var params toggleJobParams
+		if err := json.Unmarshal([]byte(j.ParamsJSON), &params); err != nil {
+			return jobs.Spec{}, false
+		}
+		spec, err := o.buildDisableSpec(params, "daemon")
+		if err != nil {
+			return jobs.Spec{}, false
+		}
+		return spec, true
+	case "site.enable":
+		var params toggleJobParams
+		if err := json.Unmarshal([]byte(j.ParamsJSON), &params); err != nil {
+			return jobs.Spec{}, false
+		}
+		spec, err := o.buildEnableSpec(params, "daemon")
+		if err != nil {
+			return jobs.Spec{}, false
+		}
+		return spec, true
 	default:
 		return jobs.Spec{}, false
 	}
@@ -557,16 +577,6 @@ func (o *Orchestrator) RevealSecret(ctx context.Context, slug string, kind Secre
 		slog.String("kind", string(kind)),
 	)
 	return val, nil
-}
-
-// Enable re-enables a disabled site (implemented in SITE-07).
-func (o *Orchestrator) Enable(_ context.Context, _, _ string) (jobs.JobID, error) {
-	return "", core.PreconditionError("site enable is not yet implemented", "Implemented in SITE-07.", nil)
-}
-
-// Disable disables a ready site without removing data (implemented in SITE-07).
-func (o *Orchestrator) Disable(_ context.Context, _, _ string) (jobs.JobID, error) {
-	return "", core.PreconditionError("site disable is not yet implemented", "Implemented in SITE-07.", nil)
 }
 
 // Delete deletes a site safely (implemented in SITE-08).

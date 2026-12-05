@@ -72,6 +72,12 @@ func (b *stubBackend) GetSite(_ context.Context, slug string) (*site.Site, error
 func (b *stubBackend) CreateSite(_ context.Context, req site.CreateRequest, _ string) (jobs.JobID, string, error) {
 	return "j_site_create", req.Slug, nil
 }
+func (b *stubBackend) EnableSite(context.Context, string, string) (jobs.JobID, error) {
+	return "j_site_enable", nil
+}
+func (b *stubBackend) DisableSite(context.Context, string, string) (jobs.JobID, error) {
+	return "j_site_disable", nil
+}
 func (b *stubBackend) RevealSiteSecret(_ context.Context, _ string, _ site.SecretKind) (string, error) {
 	return "secret-val", nil
 }

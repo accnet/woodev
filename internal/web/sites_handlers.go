@@ -61,3 +61,37 @@ func (s *Server) handleSiteCreateSubmit(w http.ResponseWriter, r *http.Request) 
 		Status: "queued",
 	}).Render(r.Context(), w)
 }
+
+func (s *Server) handleSiteToggle(action string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.Sites == nil {
+			http.Error(w, "site service unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		slug := r.PathValue("slug")
+		var (
+			idStr string
+			err   error
+		)
+		if action == "enable" {
+			id, e := s.Sites.Enable(r.Context(), slug, "web")
+			idStr, err = string(id), e
+		} else {
+			id, e := s.Sites.Disable(r.Context(), slug, "web")
+			idStr, err = string(id), e
+		}
+		if err != nil {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(core.HTTPStatus(err))
+			_ = components.ErrorBanner("Site action failed", err.Error(), "", nil).Render(r.Context(), w)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("HX-Trigger", `{"woodev:jobs-refresh":true,"woodev:sites-refresh":true}`)
+		_ = components.JobProgress(components.JobProgressProps{
+			JobID:  idStr,
+			Title:  "site." + action + " · " + slug,
+			Status: "queued",
+		}).Render(r.Context(), w)
+	}
+}

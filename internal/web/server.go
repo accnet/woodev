@@ -87,6 +87,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /onboarding/status-cta", s.handleOnboardingStatusCTA)
 	mux.HandleFunc("GET /sites", s.handleSitesPlaceholder)
 	mux.HandleFunc("POST /sites", s.handleSiteCreateSubmit)
+	mux.HandleFunc("POST /sites/{slug}/enable", s.handleSiteToggle("enable"))
+	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))
 	// Register Settings MVP endpoints (SET-01).
 	mux.HandleFunc("GET /settings", s.handleSettingsPage)
 	mux.HandleFunc("POST /settings", s.handleSettingsSave)
