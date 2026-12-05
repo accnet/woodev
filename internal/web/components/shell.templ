@@ -54,6 +54,7 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 		</head>
 		<body
 			class="h-screen overflow-hidden flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased"
+			data-sse-enabled={ boolStr(props.EnableSSE) }
 			if props.CSRFToken != "" {
 				hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, props.CSRFToken) }
 			}
@@ -85,19 +86,7 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 					if props.HTTPPort > 0 {
 						<span class="hidden sm:inline-block text-[12px] font-mono text-[var(--text-secondary)]">:{ fmt.Sprintf("%d", props.HTTPPort) }</span>
 					}
-					<button
-						type="button"
-						id="topbar-jobs-badge"
-						data-drawer-toggle="true"
-						class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
-					>
-						@Icon("activity", 14)
-						if props.ActiveJobs > 0 {
-							<span>Jobs: { fmt.Sprintf("%d", props.ActiveJobs) } running</span>
-						} else {
-							<span>Activity</span>
-						}
-					</button>
+					@TopBarJobsBadge(props.ActiveJobs, props.EnableSSE)
 					<button
 						type="button"
 						onclick="window.woodevCycleTheme()"
@@ -109,6 +98,10 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 					</button>
 				</div>
 			</header>
+
+			<div id="sse-disconnect-banner" role="status" class="hidden px-4 py-1.5 text-[12px] bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] border-b border-[var(--status-warn-fg)]/25 flex items-center justify-between">
+				<span>Live connection lost — reconnecting to WooDev daemon…</span>
+			</div>
 
 			<!-- Body: Sidebar + Workspace -->
 			<div class="flex-1 flex min-h-0">
@@ -153,16 +146,21 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 					>
 						<div class="h-8 px-3 flex items-center justify-between bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
 							<div class="flex items-center gap-1" role="tablist" aria-label="Drawer tools">
-								for _, tab := range []struct{ id, label, icon string }{
-									{"terminal", "Terminal", "terminal"},
-									{"logs", "Logs", "scroll-text"},
-									{"activity", "Activity", "activity"},
+								for _, tab := range []struct{ id, label, icon, url string }{
+									{"terminal", "Terminal", "terminal", ""},
+									{"logs", "Logs", "scroll-text", ""},
+									{"activity", "Activity", "activity", "/jobs/drawer"},
 								} {
 									<button
 										type="button"
 										role="tab"
 										aria-selected={ boolStr(defaultString(props.DrawerActiveTab, "activity") == tab.id) }
-										data-drawer-toggle="true"
+										data-drawer-tab={ tab.id }
+										if tab.url != "" && props.EnableSSE {
+											hx-get={ tab.url }
+											hx-target="#bottom-drawer-body"
+											hx-swap="innerHTML"
+										}
 										class={ drawerTabClass(defaultString(props.DrawerActiveTab, "activity") == tab.id) }
 									>
 										@Icon(tab.icon, 13)

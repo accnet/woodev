@@ -123,6 +123,16 @@
       return;
     }
 
+    var drawerTab = e.target.closest("[data-drawer-tab]");
+    if (drawerTab) {
+      window.woodevToggleDrawer(true);
+      var tabId = drawerTab.getAttribute("data-drawer-tab");
+      document.querySelectorAll("[data-drawer-tab]").forEach(function (b) {
+        b.setAttribute("aria-selected", b.getAttribute("data-drawer-tab") === tabId ? "true" : "false");
+      });
+      return;
+    }
+
     var drawerToggle = e.target.closest("[data-drawer-toggle]");
     if (drawerToggle) {
       window.woodevToggleDrawer();
@@ -167,4 +177,111 @@
       }
     }
   });
+
+  // 7. Shared SSE Client with auto-reconnect & targeted HTMX sync (FND-11)
+  function initSSE() {
+    if (!document.body || document.body.getAttribute("data-sse-enabled") !== "true") return;
+    if (typeof EventSource === "undefined") return;
+
+    var es = null;
+    var reconnectTimer = null;
+    var pendingJobRefresh = {};
+    var connectedCount = 0;
+
+    function setBanner(connected) {
+      var banner = document.getElementById("sse-disconnect-banner");
+      if (banner) {
+        if (connected) banner.classList.add("hidden");
+        else banner.classList.remove("hidden");
+      }
+      var pill = document.getElementById("sse-live-status");
+      if (pill) {
+        pill.textContent = connected ? ("SSE: connected (#" + connectedCount + ")") : "SSE: reconnecting";
+        pill.setAttribute("data-sse-state", connected ? "connected" : "reconnecting");
+        pill.setAttribute("data-sse-reconnects", String(connectedCount));
+      }
+    }
+
+    function refreshJobWidget(jobId) {
+      if (!jobId || typeof htmx === "undefined") return;
+      var el = document.querySelector('[data-job-progress-id="' + jobId + '"]');
+      if (!el) return;
+      if (pendingJobRefresh[jobId]) return;
+      pendingJobRefresh[jobId] = setTimeout(function () {
+        delete pendingJobRefresh[jobId];
+        var target = document.getElementById("job-progress-" + jobId);
+        if (target) {
+          htmx.ajax("GET", "/jobs/" + encodeURIComponent(jobId), {
+            target: "#job-progress-" + jobId,
+            swap: "outerHTML"
+          });
+        }
+      }, 60);
+    }
+
+    function dispatchBody(name, detail) {
+      document.body.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail }));
+    }
+
+    function connect() {
+      if (es) {
+        try { es.close(); } catch (_) {}
+      }
+      es = new EventSource("/events?topics=jobs,sites,services");
+
+      es.addEventListener("connected", function (evt) {
+        connectedCount++;
+        setBanner(true);
+        dispatchBody("woodev:sse-connected", evt.data);
+        // Re-sync live views after reconnect (including daemon restart).
+        dispatchBody("woodev:jobs-refresh", true);
+        dispatchBody("woodev:sites-refresh", true);
+        dispatchBody("woodev:services-refresh", true);
+        document.querySelectorAll("[data-job-progress-id]").forEach(function (el) {
+          refreshJobWidget(el.getAttribute("data-job-progress-id"));
+        });
+      });
+
+      es.addEventListener("JobUpdated", function (evt) {
+        try {
+          var payload = JSON.parse(evt.data);
+          refreshJobWidget(payload.job_id);
+          dispatchBody("woodev:jobs-refresh", payload);
+        } catch (_) {}
+      });
+
+      es.addEventListener("SiteStatusChanged", function (evt) {
+        try {
+          dispatchBody("woodev:sites-refresh", JSON.parse(evt.data));
+        } catch (_) {}
+      });
+
+      es.addEventListener("ServiceStatusChanged", function (evt) {
+        try {
+          dispatchBody("woodev:services-refresh", JSON.parse(evt.data));
+        } catch (_) {}
+      });
+
+      es.onerror = function () {
+        setBanner(false);
+        if (es && es.readyState === EventSource.CLOSED && !reconnectTimer) {
+          reconnectTimer = setTimeout(function () {
+            reconnectTimer = null;
+            connect();
+          }, 800);
+        }
+      };
+    }
+
+    connect();
+    window.addEventListener("beforeunload", function () {
+      if (es) es.close();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSSE);
+  } else {
+    initSSE();
+  }
 })();

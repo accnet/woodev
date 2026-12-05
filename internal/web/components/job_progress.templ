@@ -23,8 +23,25 @@ type JobProgressProps struct {
 	RetryURL     string
 }
 
+type JobSummaryItem struct {
+	JobID       string
+	Type        string
+	Target      string
+	Status      string
+	Percent     int
+	CreatedAt   string
+	ErrorMsg    string
+}
+
 templ JobProgress(p JobProgressProps) {
-	<div id={ "job-progress-" + p.JobID } class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden" aria-live="polite">
+	<div
+		id={ "job-progress-" + p.JobID }
+		data-job-progress-id={ p.JobID }
+		data-job-status={ p.Status }
+		data-job-percent={ fmt.Sprintf("%d", p.Percent) }
+		class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
+		aria-live="polite"
+	>
 		<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-3">
 			<div class="min-w-0">
 				<div class="flex items-center gap-2">
@@ -76,6 +93,133 @@ templ JobProgress(p JobProgressProps) {
 				{ p.ErrorMessage }
 			</div>
 		}
+	</div>
+}
+
+templ TopBarJobsBadge(active int, enableSSE bool) {
+	<button
+		type="button"
+		id="topbar-jobs-badge"
+		data-drawer-toggle="true"
+		if enableSSE {
+			hx-get="/jobs/badge"
+			hx-trigger="woodev:jobs-refresh from:body"
+			hx-swap="outerHTML"
+		}
+		class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
+	>
+		@Icon("activity", 14)
+		if active > 0 {
+			<span>Jobs: { fmt.Sprintf("%d", active) } running</span>
+		} else {
+			<span>Activity</span>
+		}
+	</button>
+}
+
+templ ActivityDrawer(items []JobSummaryItem, selected *JobProgressProps) {
+	<div id="activity-drawer-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+		<div
+			id="activity-drawer-list"
+			hx-get="/jobs/drawer?list_only=1"
+			hx-trigger="woodev:jobs-refresh from:body delay:120ms"
+			hx-swap="outerHTML"
+			class="lg:col-span-5"
+		>
+			@ActivityDrawerList(items)
+		</div>
+		<div id="activity-drawer-detail" class="lg:col-span-7">
+			if selected != nil {
+				@JobProgress(*selected)
+			} else {
+				<div class="text-[12px] text-[var(--text-muted)] py-4 px-3 border border-[var(--border-default)] rounded-md bg-[var(--bg-surface)]">
+					Select a job on the left to inspect steps, output logs, and actions.
+				</div>
+			}
+		</div>
+	</div>
+}
+
+templ ActivityDrawerList(items []JobSummaryItem) {
+	if len(items) == 0 {
+		<div class="text-[12.5px] text-[var(--text-muted)] py-4 text-center border border-dashed border-[var(--border-default)] rounded-md">
+			No background jobs recorded yet.
+		</div>
+	} else {
+		<ul class="divide-y divide-[var(--border-default)] border border-[var(--border-default)] rounded-md bg-[var(--bg-surface)]">
+			for _, j := range items {
+				<li class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-[var(--bg-subtle)]">
+					<button
+						type="button"
+						hx-get={ "/jobs/" + j.JobID }
+						hx-target="#activity-drawer-detail"
+						hx-swap="innerHTML"
+						class="min-w-0 flex-1 text-left"
+					>
+						<div class="flex items-center gap-2">
+							<span class="font-medium text-[12.5px] text-[var(--text-primary)] truncate">{ j.Type }</span>
+							if j.Target != "" {
+								<span class="font-mono text-[11px] text-[var(--text-muted)] truncate">{ j.Target }</span>
+							}
+						</div>
+						<div class="text-[11px] font-mono text-[var(--text-muted)]">{ j.JobID } · { fmt.Sprintf("%d%%", j.Percent) }</div>
+					</button>
+					<div class="shrink-0">
+						@StatusBadge(BadgeProps{
+							Tone:  jobTone(j.Status),
+							Label: j.Status,
+							Dot:   true,
+							Pulse: j.Status == "running" || j.Status == "queued",
+						})
+					</div>
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ JobsDemoPage(csrfToken string) {
+	@AppShell(ShellProps{
+		Title:           "SSE & Job Progress Demo",
+		ActiveNav:       "websites",
+		CSRFToken:       csrfToken,
+		Version:         "v0.1-dev",
+		StackTone:       "ok",
+		StackLabel:      "Stack: Healthy",
+		HTTPPort:        8080,
+		DrawerOpen:      true,
+		DrawerActiveTab: "activity",
+		EnableSSE:       true,
+	}, JobsDemoDrawerInit()) {
+		<div class="max-w-4xl mx-auto space-y-5">
+			<div class="flex items-center justify-between gap-4">
+				<div>
+					<h1 class="text-[20px] font-semibold tracking-tight">Live Job Progress & SSE</h1>
+					<p class="text-[13px] text-[var(--text-secondary)]">Dev harness for real-time job streaming, Activity drawer, and SSE reconnect.</p>
+				</div>
+				<div class="flex items-center gap-2">
+					<span id="sse-live-status" class="text-[12px] font-mono px-2 py-1 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)]">SSE: connecting</span>
+					@Button(ButtonProps{
+						ID:       "start-demo-job-btn",
+						Label:    "Start Demo Job",
+						Variant:  "primary",
+						Icon:     "play",
+						HxPost:   "/_dev/demo-job",
+						HxTarget: "#demo-job-panel",
+						HxSwap:   "innerHTML",
+					})
+				</div>
+			</div>
+			<div id="demo-job-panel">
+				@EmptyState("activity", "No active demo job", "Click Start Demo Job to run a multi-step persisted job and watch live SSE updates.", nil)
+			</div>
+		</div>
+	}
+}
+
+templ JobsDemoDrawerInit() {
+	<div hx-get="/jobs/drawer" hx-trigger="load" hx-swap="outerHTML" class="text-[12px] text-[var(--text-muted)]">
+		Loading job activity…
 	</div>
 }
 

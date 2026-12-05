@@ -2,7 +2,9 @@ package web
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"fmt"
@@ -114,8 +116,8 @@ func (s *Security) HandleBootstrapAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sid := randomToken(32)
 	csrf := randomToken(24)
+	sid := s.issueSignedSession(csrf)
 
 	s.mu.Lock()
 	s.sessions[sid] = sessionEntry{csrfToken: csrf, createdAt: time.Now().UTC()}
@@ -273,13 +275,19 @@ func (s *Security) withOriginAndAuth(next http.Handler) http.Handler {
 			http.Error(w, "Authentication required. Open WooDev via `woodev open`.", http.StatusUnauthorized)
 			return
 		}
-		s.mu.RLock()
-		sess, ok := s.sessions[c.Value]
-		s.mu.RUnlock()
-		if !ok {
-			http.Error(w, "Session invalid or expired. Open WooDev via `woodev open`.", http.StatusUnauthorized)
-			return
+	s.mu.RLock()
+	sess, ok := s.sessions[c.Value]
+	s.mu.RUnlock()
+	if !ok {
+		if recoveredCSRF, valid := s.verifySignedSession(c.Value); valid {
+			sess = sessionEntry{csrfToken: recoveredCSRF, createdAt: time.Now().UTC()}
+			ok = true
 		}
+	}
+	if !ok {
+		http.Error(w, "Session invalid or expired. Open WooDev via `woodev open`.", http.StatusUnauthorized)
+		return
+	}
 
 		// Double-submit CSRF check for mutating requests (non-WS).
 		if isMutating && !isWS {
@@ -323,6 +331,34 @@ func (s *Security) validateOrigin(r *http.Request, requireOrigin bool) bool {
 
 func isWebSocketUpgrade(r *http.Request) bool {
 	return strings.EqualFold(strings.TrimSpace(r.Header.Get("Upgrade")), "websocket")
+}
+
+func (s *Security) issueSignedSession(csrf string) string {
+	id := randomToken(16)
+	payload := id + "." + csrf
+	mac := s.signSession(payload)
+	return payload + "." + mac
+}
+
+func (s *Security) verifySignedSession(raw string) (string, bool) {
+	parts := strings.Split(raw, ".")
+	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
+		return "", false
+	}
+	expected := s.signSession(parts[0] + "." + parts[1])
+	if subtle.ConstantTimeCompare([]byte(parts[2]), []byte(expected)) != 1 {
+		return "", false
+	}
+	return parts[1], true
+}
+
+func (s *Security) signSession(payload string) string {
+	s.mu.RLock()
+	secret := s.bootstrapToken
+	s.mu.RUnlock()
+	h := hmac.New(sha256.New, []byte("woodev-session-v1:"+secret))
+	_, _ = h.Write([]byte(payload))
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func randomToken(numBytes int) string {
