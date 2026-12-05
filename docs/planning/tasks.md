@@ -329,12 +329,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** golden; `nginx -t` trong container.
 
 ### WEB-02 · Nginx apply pipeline — S
-- **Deps:** WEB-01 · **Status:** In progress (gemini) · **Objective:** Staging → `nginx -t` (với toàn bộ cây config mới) → swap thư mục → `nginx -s reload` → probe HTTP → rollback.
+- **Deps:** WEB-01 · **Status:** Done · **Objective:** Staging → `nginx -t` (với toàn bộ cây config mới) → swap thư mục → `nginx -s reload` → probe HTTP → rollback.
 - **AC:** Custom.conf lỗi của user → apply fail với dòng lỗi, config cũ vẫn chạy.
 - **Tests:** integration + config lỗi cố ý.
 
 ### DNS-01 · Domain resolution — M
-- **Deps:** WEB-02, SPK-05 · **Objective:** Network alias cho nginx (WP loopback); với `.localhost`: cài mu-plugin `woodev-loopback.php` (hoặc forwarder theo kết quả SPK-05) — file do WooDev quản lý, có header, gỡ khi site đổi sang `.test`/xóa; với `.test`: hosts helper: sinh block marker `# woodev begin/end` cho Linux (`sudo woodev hosts apply` — lệnh riêng, chỉ sửa block của mình) và script PowerShell cho Windows (WSL), UI hiển thị trạng thái "domain resolvable?" (kiểm tra từ host).
+- **Deps:** WEB-02, SPK-05 · **Status:** In progress (gemini) · **Objective:** Network alias cho nginx (WP loopback); với `.localhost`: cài mu-plugin `woodev-loopback.php` (hoặc forwarder theo kết quả SPK-05) — file do WooDev quản lý, có header, gỡ khi site đổi sang `.test`/xóa; với `.test`: hosts helper: sinh block marker `# woodev begin/end` cho Linux (`sudo woodev hosts apply` — lệnh riêng, chỉ sửa block của mình) và script PowerShell cho Windows (WSL), UI hiển thị trạng thái "domain resolvable?" (kiểm tra từ host).
 - **AC:** Với `.localhost` (mặc định) không cần bước nào từ người dùng và Site Health loopback + WP-Cron pass; với `.test` UI hướng dẫn 1 lần, không tự leo quyền.
 - **Tests:** unit block editor (không đụng dòng ngoài marker); integration curl từ container PHP tới domain.
 
