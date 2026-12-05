@@ -158,14 +158,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P1 — Foundation
 
 ### FND-01 · Repo skeleton & build pipeline — M
-- **Feature:** X · **Deps:** ENV-01 · **Status:** In progress (gemini)
+- **Feature:** X · **Deps:** ENV-01 · **Status:** Done
 - **Objective:** Một lệnh `make build` tạo binary đơn có assets embed.
 - **Scope:** `go.mod`, layout `cmd/woodev`, `internal/*` (theo plan §4.1), `web/` (templ, css input, vendored htmx/xterm/lucide), `Makefile` (generate, css, build, test, test-integration, e2e, lint), `golangci-lint` + depguard cho module boundary, script CI local.
 - **AC:** `make build` → `bin/woodev` chạy `woodev version`; `make lint` bắt được import `internal/docker` từ `internal/web`.
 - **Tests:** test import-graph; build reproducible (2 lần build cùng hash assets).
 
 ### FND-02 · Config paths, logging, errors — S
-- **Deps:** FND-01 · **Objective:** Chuẩn hóa đường dẫn (`~/WooDev` mặc định, override bằng flag/env), `slog` JSON ra file + text ra console, typed errors (`ErrNotFound`, `ErrConflict`, `ErrValidation{Field}`, `ErrPrecondition`, `ErrExternal{Tool}`) map sang HTTP/CLI exit code.
+- **Deps:** FND-01 · **Status:** In progress (gemini) · **Objective:** Chuẩn hóa đường dẫn (`~/WooDev` mặc định, override bằng flag/env), `slog` JSON ra file + text ra console, typed errors (`ErrNotFound`, `ErrConflict`, `ErrValidation{Field}`, `ErrPrecondition`, `ErrExternal{Tool}`) map sang HTTP/CLI exit code.
 - **AC:** Lỗi hiển thị cho người dùng có message + hint, log có `op`, `site`, `job_id`.
 - **Tests:** unit cho mapping lỗi.
 

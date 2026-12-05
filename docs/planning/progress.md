@@ -41,6 +41,7 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 |---|---|---|---|---|
 | 2026-12-05 | SPK-05 | Mở `http://shop.localhost:<port>` từ Chrome/Edge/Firefox trên Windows (NAT/mirrored) và chạy thử script PowerShell elevated nếu dùng tùy chọn `.test` | `spikes/SPK-05/windows-hosts-helper.ps1` | Pending |
 | 2026-12-05 | SPK-06 | Cài Local CA vào trust store Windows (`certutil.exe -user -addstore Root`) và kiểm tra biểu tượng khóa xanh trên Chrome/Edge với `https://demo.localhost:8443` | `spikes/SPK-06/trust-helpers.md` | Pending |
+| 2026-12-05 | FND-01 | Cài `make` và `gcc` trên AlmaLinux host (`sudo dnf install -y make gcc`) để chạy `make` và `go test -race` trực tiếp trên host (tạm thời dùng `scripts/ci-local.sh`) | `sudo dnf install -y make gcc` | Pending |
 
 ## Handoffs
 
@@ -69,3 +70,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | SPK-11 | Done (gemini): Shared LEMP 1/5/10 WP sites = 178.7 / 358.6 / 508.5 MiB (5 containers) vs 10 isolated stacks = 1,054.1 MiB (30 containers) — tiết kiệm >51.8% RAM, 6× container | docs/evidence/SPK-11.md |
 | 2026-12-05 | DOC-02 | Done (gemini): architecture.md, data-model.md (11 bảng ERD), security.md (12 STRIDE threats map tới task); toàn bộ 17/17 ADR chuyển sang Accepted | docs/evidence/DOC-02.md |
 | 2026-12-05 | DOC-04 | Done (gemini): contracts/api.md, htmx.md, lifecycle.md, testing/test-strategy.md, acceptance-tests.md (đủ 17/17 AT-01..AT-17); 36 docs files 0 broken links — **Phase P0 Done** | docs/evidence/DOC-04.md |
+| 2026-12-05 | FND-01 | Done (gemini): go.mod, 25 internal packages, vendored htmx/xterm/lucide sprite (48 icons), Tailwind v4 CSS, depguard + import-graph test, reproducible build assets=8234d19eb827 | docs/evidence/FND-01.md |
