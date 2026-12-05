@@ -24,6 +24,7 @@ type Server struct {
 	HTTP         *http.Server
 	Bus          *events.Bus
 	Jobs         JobService
+	JobActions   JobActionService
 	Stack        StackService
 	Onboarding   OnboardingService
 	Settings     SettingsService
@@ -74,12 +75,16 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 		sseDone:      make(chan struct{}),
 	}
 
-	// Register core SSE & Job UI endpoints (FND-11).
+	// Register core SSE & Job UI endpoints (FND-11 / LOG-03).
 	mux.HandleFunc("GET /events", s.handleEvents)
+	mux.HandleFunc("GET /jobs", s.handleJobsPage)
 	mux.HandleFunc("GET /jobs/drawer", s.handleJobsDrawer)
 	mux.HandleFunc("GET /jobs/badge", s.handleJobsBadge)
 	mux.HandleFunc("GET /jobs/{id}", s.handleJobDetail)
 	mux.HandleFunc("POST /jobs/{id}/cancel", s.handleJobCancel)
+	mux.HandleFunc("POST /jobs/{id}/retry", s.handleJobAction("retry"))
+	mux.HandleFunc("POST /jobs/{id}/resume", s.handleJobAction("resume"))
+	mux.HandleFunc("POST /jobs/{id}/rollback", s.handleJobAction("rollback"))
 
 	// Register First-Run Onboarding & Root Redirect endpoints (ONB-04).
 	mux.HandleFunc("GET /{$}", s.handleRootRedirect)

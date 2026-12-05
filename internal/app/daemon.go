@@ -248,6 +248,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Sites = siteOrch
 	webSrv.SiteExtras = d
 	webSrv.Logs = logsSvc
+	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -898,6 +899,21 @@ func (d *Daemon) ListLogSources(ctx context.Context, siteSlug string) ([]logs.So
 // StreamLogs streams filtered log entries for sourceID (LOG-01).
 func (d *Daemon) StreamLogs(ctx context.Context, sourceID string, filter logs.Filter, onEntry func(logs.LogEntry) error) error {
 	return d.logsSvc.Stream(ctx, sourceID, filter, onEntry)
+}
+
+// RetryJob resubmits a failed/cancelled/rolled-back job (LOG-03).
+func (d *Daemon) RetryJob(ctx context.Context, id jobs.JobID, actor string) (jobs.JobID, error) {
+	return d.jobs.Retry(ctx, id, d.siteOrch.BuildRecoverySpec, actor)
+}
+
+// ResumeJob resumes an interrupted/failed job from its first incomplete step (LOG-03).
+func (d *Daemon) ResumeJob(ctx context.Context, id jobs.JobID) error {
+	return d.jobs.Resume(ctx, id, d.siteOrch.BuildRecoverySpec)
+}
+
+// RollbackJob executes reverse Undo steps on an interrupted/failed job (LOG-03).
+func (d *Daemon) RollbackJob(ctx context.Context, id jobs.JobID) error {
+	return d.jobs.Rollback(ctx, id, d.siteOrch.BuildRecoverySpec)
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {

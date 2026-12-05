@@ -19,8 +19,12 @@ type JobProgressProps struct {
 	ErrorMessage string
 	CanCancel    bool
 	CanRetry     bool
+	CanResume    bool
+	CanRollback  bool
 	CancelURL    string
 	RetryURL     string
+	ResumeURL    string
+	RollbackURL  string
 }
 
 type JobSummaryItem struct {
@@ -59,8 +63,14 @@ templ JobProgress(p JobProgressProps) {
 				if p.CanCancel && p.CancelURL != "" {
 					@Button(ButtonProps{Label: "Cancel", Variant: "secondary", Size: "sm", HxPost: p.CancelURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
 				}
+				if p.CanResume && p.ResumeURL != "" {
+					@Button(ButtonProps{Label: "Resume", Variant: "secondary", Size: "sm", Icon: "play", HxPost: p.ResumeURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+				}
+				if p.CanRollback && p.RollbackURL != "" {
+					@Button(ButtonProps{Label: "Rollback", Variant: "secondary", Size: "sm", HxPost: p.RollbackURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+				}
 				if p.CanRetry && p.RetryURL != "" {
-					@Button(ButtonProps{Label: "Retry", Variant: "primary", Size: "sm", Icon: "rotate-cw", HxPost: p.RetryURL})
+					@Button(ButtonProps{ID: "retry-job-" + p.JobID, Label: "Retry", Variant: "primary", Size: "sm", Icon: "rotate-cw", HxPost: p.RetryURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
 				}
 			</div>
 		</div>
