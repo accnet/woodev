@@ -413,12 +413,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright retry job fail.
 
 ### TERM-01 · Terminal backend — M
-- **Deps:** RT-03, SPK-09 · **Status:** In progress (gemini) · **Objective:** WS `/terminal/site/<slug>` (Origin + session check) ↔ exec TTY `User=<siteuid>`, `WorkingDir=/srv/sites/<slug>/public`, env `HOME`, `PS1` có tên site; resize; timeout idle; dọn exec khi đóng.
+- **Deps:** RT-03, SPK-09 · **Status:** Done · **Objective:** WS `/terminal/site/<slug>` (Origin + session check) ↔ exec TTY `User=<siteuid>`, `WorkingDir=/srv/sites/<slug>/public`, env `HOME`, `PS1` có tên site; resize; timeout idle; dọn exec khi đóng.
 - **AC:** Không có endpoint nào mở shell host; terminal không chạy được với root.
 - **Tests:** integration WS client.
 
 ### TERM-02 · Terminal UI — S
-- **Deps:** TERM-01, FND-10 · **Objective:** xterm.js trong bottom drawer, nhiều tab, nút "WP-CLI" mở terminal với gợi ý `wp`, copy/paste, theme theo appearance.
+- **Deps:** TERM-01, FND-10 · **Status:** In progress (gemini) · **Objective:** xterm.js trong bottom drawer, nhiều tab, nút "WP-CLI" mở terminal với gợi ý `wp`, copy/paste, theme theo appearance.
 - **Tests:** Playwright gõ `wp option get home`.
 
 ### CLI-01 · CLI site/wp/logs — S
