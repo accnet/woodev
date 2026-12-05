@@ -442,11 +442,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration install 2 runtime.
 
 ### RT-11 · Đổi PHP version của site — M
-- **Deps:** RT-10 · **Status:** In progress (gemini) · **Objective:** Job: apply pool ở runtime mới → đổi upstream vhost → probe → remove pool cũ; rollback nếu probe fail; dữ liệu không đổi.
+- **Deps:** RT-10 · **Status:** Done · **Objective:** Job: apply pool ở runtime mới → đổi upstream vhost → probe → remove pool cũ; rollback nếu probe fail; dữ liệu không đổi.
 - **Tests:** integration đổi 8.x → 8.y → lại; site khác không ảnh hưởng.
 
 ### RT-12 · Runtime & pool settings — M
-- **Deps:** RT-10 · **Objective:** Runtime-level: extensions bật/tắt (conf.d), OPcache, pm defaults; site-level: memory_limit, upload, max_execution_time, pm, max_children; UI hiển thị rõ cấp nào; thay đổi runtime-level liệt kê site bị ảnh hưởng.
+- **Deps:** RT-10 · **Status:** In progress (gemini) · **Objective:** Runtime-level: extensions bật/tắt (conf.d), OPcache, pm defaults; site-level: memory_limit, upload, max_execution_time, pm, max_children; UI hiển thị rõ cấp nào; thay đổi runtime-level liệt kê site bị ảnh hưởng.
 - **Tests:** golden + integration `php -i` trong pool.
 
 ### RT-13 · Runtimes page & site PHP tab — M
