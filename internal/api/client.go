@@ -18,6 +18,7 @@ import (
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 )
 
@@ -326,6 +327,39 @@ func (c *Client) StreamLogs(ctx context.Context, sourceID string, filter logs.Fi
 		return err
 	}
 	return nil
+}
+
+// ListRuntimes returns installed PHP runtimes and the supported SPK-08 catalog via GET /api/v1/runtimes.
+func (c *Client) ListRuntimes(ctx context.Context) (RuntimesResponse, error) {
+	var out RuntimesResponse
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/runtimes", nil, &out)
+	return out, err
+}
+
+// RuntimeImpact returns impact analysis for mutating or removing a runtime.
+func (c *Client) RuntimeImpact(ctx context.Context, runtimeID, action string) (runtime.Impact, error) {
+	var out runtime.Impact
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/runtimes/"+url.PathEscape(runtimeID)+"/impact?action="+url.QueryEscape(action), nil, &out)
+	return out, err
+}
+
+// InstallRuntime submits a `runtime.install` job via POST /api/v1/runtimes.
+func (c *Client) InstallRuntime(ctx context.Context, phpVersion string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPost, "/api/v1/runtimes", InstallRuntimeRequest{PHPVersion: phpVersion}, &out)
+	return out.JobID, err
+}
+
+// RemoveRuntime submits a `runtime.remove` job via DELETE /api/v1/runtimes/{id}.
+func (c *Client) RemoveRuntime(ctx context.Context, runtimeID string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodDelete, "/api/v1/runtimes/"+url.PathEscape(runtimeID), nil, &out)
+	return out.JobID, err
+}
+
+// SetDefaultRuntime sets the default PHP runtime via POST /api/v1/runtimes/{id}/default.
+func (c *Client) SetDefaultRuntime(ctx context.Context, runtimeID string) error {
+	return c.doJSON(ctx, http.MethodPost, "/api/v1/runtimes/"+url.PathEscape(runtimeID)+"/default", nil, nil)
 }
 
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).

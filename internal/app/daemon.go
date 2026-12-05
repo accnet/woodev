@@ -61,8 +61,9 @@ type Daemon struct {
 	jobs     *jobs.Engine
 	docker   docker.Engine
 	compose  docker.ComposeRunner
-	stackMgr *stack.Manager
-	watcher   *stack.Watcher
+	stackMgr   *stack.Manager
+	runtimeMgr *runtime.Manager
+	watcher    *stack.Watcher
 	siteRepo  *site.Repository
 	statusAgg *site.StatusAggregator
 	siteOrch  *site.Orchestrator
@@ -246,6 +247,13 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		termSvc:   termSvc,
 		web:       webSrv,
 	}
+	d.runtimeMgr = runtime.NewManager(runtime.ManagerConfig{
+		Paths:  cfg.Paths,
+		Store:  st,
+		Jobs:   eng,
+		Docker: dock,
+		Stack:  d,
+	})
 	webSrv.Stack = d
 	webSrv.Onboarding = d
 	webSrv.Settings = d
@@ -907,6 +915,57 @@ func (d *Daemon) ListLogSources(ctx context.Context, siteSlug string) ([]logs.So
 // StreamLogs streams filtered log entries for sourceID (LOG-01).
 func (d *Daemon) StreamLogs(ctx context.Context, sourceID string, filter logs.Filter, onEntry func(logs.LogEntry) error) error {
 	return d.logsSvc.Stream(ctx, sourceID, filter, onEntry)
+}
+
+// --- Multi-PHP Runtime Management (RT-10) ---
+
+func (d *Daemon) SyncComposeAndStartService(ctx context.Context, service string) error {
+	spec := d.buildCurrentSpec(ctx)
+	if _, err := d.stackMgr.ApplyCompose(ctx, spec); err != nil {
+		return err
+	}
+	if err := d.compose.Up(ctx, spec.ProjectName, d.cfg.Paths.ComposeFile(), true, service); err != nil {
+		return err
+	}
+	d.watcher.Refresh(ctx)
+	return nil
+}
+
+func (d *Daemon) SyncComposeAndRemoveService(ctx context.Context, service string) error {
+	spec := d.buildCurrentSpec(ctx)
+	_ = d.compose.Stop(ctx, spec.ProjectName, d.cfg.Paths.ComposeFile(), service)
+	if _, err := d.stackMgr.ApplyCompose(ctx, spec); err != nil {
+		return err
+	}
+	if err := d.compose.Up(ctx, spec.ProjectName, d.cfg.Paths.ComposeFile(), false); err != nil {
+		return err
+	}
+	d.watcher.Refresh(ctx)
+	return nil
+}
+
+func (d *Daemon) ListRuntimes(ctx context.Context) ([]runtime.Record, error) {
+	return d.runtimeMgr.List(ctx)
+}
+
+func (d *Daemon) RuntimeCatalog(ctx context.Context) ([]runtime.CatalogEntry, error) {
+	return d.runtimeMgr.Catalog(ctx)
+}
+
+func (d *Daemon) RuntimeImpact(ctx context.Context, runtimeID, action string) (runtime.Impact, error) {
+	return d.runtimeMgr.ImpactAnalysis(ctx, runtimeID, action)
+}
+
+func (d *Daemon) InstallRuntime(ctx context.Context, phpVersion, actor string) (jobs.JobID, error) {
+	return d.runtimeMgr.Install(ctx, phpVersion, actor)
+}
+
+func (d *Daemon) RemoveRuntime(ctx context.Context, runtimeID, actor string) (jobs.JobID, error) {
+	return d.runtimeMgr.Remove(ctx, runtimeID, actor)
+}
+
+func (d *Daemon) SetDefaultRuntime(ctx context.Context, runtimeID string) error {
+	return d.runtimeMgr.SetDefault(ctx, runtimeID)
 }
 
 // RetryJob resubmits a failed/cancelled/rolled-back job (LOG-03).

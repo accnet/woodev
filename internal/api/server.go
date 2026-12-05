@@ -18,6 +18,7 @@ import (
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 )
 
@@ -48,6 +49,12 @@ type Backend interface {
 	SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error)
 	ListLogSources(ctx context.Context, siteSlug string) ([]logs.Source, error)
 	StreamLogs(ctx context.Context, sourceID string, filter logs.Filter, onEntry func(logs.LogEntry) error) error
+	ListRuntimes(ctx context.Context) ([]runtime.Record, error)
+	RuntimeCatalog(ctx context.Context) ([]runtime.CatalogEntry, error)
+	RuntimeImpact(ctx context.Context, runtimeID, action string) (runtime.Impact, error)
+	InstallRuntime(ctx context.Context, phpVersion, actor string) (jobs.JobID, error)
+	RemoveRuntime(ctx context.Context, runtimeID, actor string) (jobs.JobID, error)
+	SetDefaultRuntime(ctx context.Context, runtimeID string) error
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -93,6 +100,11 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("PATCH /api/v1/sites/{slug}/wp-config", s.handleSetSiteWPConfig)
 	mux.HandleFunc("GET /api/v1/logs/sources", s.handleListLogSources)
 	mux.HandleFunc("GET /api/v1/logs/stream", s.handleStreamLogs)
+	mux.HandleFunc("GET /api/v1/runtimes", s.handleListRuntimes)
+	mux.HandleFunc("POST /api/v1/runtimes", s.handleInstallRuntime)
+	mux.HandleFunc("GET /api/v1/runtimes/{id}/impact", s.handleRuntimeImpact)
+	mux.HandleFunc("DELETE /api/v1/runtimes/{id}", s.handleRemoveRuntime)
+	mux.HandleFunc("POST /api/v1/runtimes/{id}/default", s.handleSetDefaultRuntime)
 
 	s.HTTP = &http.Server{
 		Handler:           s.withHeaders(mux),
@@ -444,6 +456,67 @@ func (s *Server) handleStreamLogs(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+}
+
+func (s *Server) handleListRuntimes(w http.ResponseWriter, r *http.Request) {
+	rts, err := s.Backend.ListRuntimes(r.Context())
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	cat, err := s.Backend.RuntimeCatalog(r.Context())
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	if rts == nil {
+		rts = []runtime.Record{}
+	}
+	writeJSON(w, http.StatusOK, RuntimesResponse{Runtimes: rts, Catalog: cat})
+}
+
+func (s *Server) handleInstallRuntime(w http.ResponseWriter, r *http.Request) {
+	var req InstallRuntimeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	id, err := s.Backend.InstallRuntime(r.Context(), req.PHPVersion, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleRuntimeImpact(w http.ResponseWriter, r *http.Request) {
+	action := strings.TrimSpace(r.URL.Query().Get("action"))
+	if action == "" {
+		action = "remove"
+	}
+	imp, err := s.Backend.RuntimeImpact(r.Context(), r.PathValue("id"), action)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, imp)
+}
+
+func (s *Server) handleRemoveRuntime(w http.ResponseWriter, r *http.Request) {
+	id, err := s.Backend.RemoveRuntime(r.Context(), r.PathValue("id"), "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleSetDefaultRuntime(w http.ResponseWriter, r *http.Request) {
+	if err := s.Backend.SetDefaultRuntime(r.Context(), r.PathValue("id")); err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

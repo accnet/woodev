@@ -13,6 +13,7 @@ import (
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 )
 
@@ -95,6 +96,24 @@ func (b *stubBackend) ListLogSources(context.Context, string) ([]logs.Source, er
 	return []logs.Source{}, nil
 }
 func (b *stubBackend) StreamLogs(context.Context, string, logs.Filter, func(logs.LogEntry) error) error {
+	return nil
+}
+func (b *stubBackend) ListRuntimes(context.Context) ([]runtime.Record, error) {
+	return nil, nil
+}
+func (b *stubBackend) RuntimeCatalog(context.Context) ([]runtime.CatalogEntry, error) {
+	return runtime.SupportedCatalog(), nil
+}
+func (b *stubBackend) RuntimeImpact(context.Context, string, string) (runtime.Impact, error) {
+	return runtime.Impact{}, nil
+}
+func (b *stubBackend) InstallRuntime(context.Context, string, string) (jobs.JobID, error) {
+	return "job_rt_install", nil
+}
+func (b *stubBackend) RemoveRuntime(context.Context, string, string) (jobs.JobID, error) {
+	return "job_rt_remove", nil
+}
+func (b *stubBackend) SetDefaultRuntime(context.Context, string) error {
 	return nil
 }
 

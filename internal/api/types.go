@@ -3,6 +3,7 @@ package api
 import (
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 )
 
@@ -72,6 +73,17 @@ type StatusResponse struct {
 // LogSourcesResponse matches GET /api/v1/logs/sources.
 type LogSourcesResponse struct {
 	Sources []logs.Source `json:"sources"`
+}
+
+// RuntimesResponse matches GET /api/v1/runtimes.
+type RuntimesResponse struct {
+	Runtimes []runtime.Record       `json:"runtimes"`
+	Catalog  []runtime.CatalogEntry `json:"catalog"`
+}
+
+// InstallRuntimeRequest matches POST /api/v1/runtimes.
+type InstallRuntimeRequest struct {
+	PHPVersion string `json:"php_version"`
 }
 
 // JobsResponse matches GET /api/v1/jobs.

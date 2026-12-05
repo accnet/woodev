@@ -188,7 +188,7 @@ server {
 		return Config{}, err
 	}
 	if err := seedIfMissing(filepath.Join(poolsDir, "01-default.conf"), func() ([]byte, error) {
-		return []byte("[woodev_default]\nuser = www-data\ngroup = www-data\nlisten = /run/woodev-fpm/default.sock\nlisten.owner = 101\nlisten.group = 101\nlisten.mode = 0660\npm = ondemand\npm.max_children = 2\npm.process_idle_timeout = 10s\n"), nil
+		return []byte(fmt.Sprintf("[woodev_default]\nuser = www-data\ngroup = www-data\nlisten = /run/woodev-fpm/%s-default.sock\nlisten.owner = 101\nlisten.group = 101\nlisten.mode = 0660\npm = ondemand\npm.max_children = 2\npm.process_idle_timeout = 10s\n", cfg.DefaultRuntimeID)), nil
 	}, 0o644); err != nil {
 		return Config{}, err
 	}
