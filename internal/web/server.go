@@ -29,6 +29,7 @@ type Server struct {
 	Settings     SettingsService
 	Sites        site.Service
 	SiteExtras   SiteDetailsExtras
+	Logs         LogService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -100,6 +101,11 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/fix-permissions", s.handleSiteFixPermissions)
 	mux.HandleFunc("POST /sites/{slug}/open-folder", s.handleSiteOpenTarget("folder"))
 	mux.HandleFunc("POST /sites/{slug}/open-ide", s.handleSiteOpenTarget("ide"))
+
+	// Register Log Registry, SSE Stream & Download endpoints (LOG-01).
+	mux.HandleFunc("GET /logs/sources", s.handleLogSources)
+	mux.HandleFunc("GET /logs/stream", s.handleLogStream)
+	mux.HandleFunc("GET /logs/download", s.handleLogDownload)
 	mux.HandleFunc("POST /sites/{slug}/enable", s.handleSiteToggle("enable"))
 	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))
 	mux.HandleFunc("POST /sites/{slug}/delete", s.handleSiteDelete)

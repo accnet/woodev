@@ -21,6 +21,7 @@ import (
 	"github.com/accnet/woodev/internal/events"
 	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/settings"
@@ -64,6 +65,7 @@ type Daemon struct {
 	siteRepo  *site.Repository
 	statusAgg *site.StatusAggregator
 	siteOrch  *site.Orchestrator
+	logsSvc   *logs.Service
 	web       *web.Server
 	api      *api.Server
 
@@ -200,6 +202,17 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	if _, recErr := eng.RecoverOnStartup(ctx, siteOrch.BuildRecoverySpec); recErr != nil {
 		cfg.Logger.Warn("job startup recovery reported error", slog.Any("err", recErr))
 	}
+	logsSvc := logs.NewService(cfg.Paths, cfgLoaded.ProjectName, dock, func(c context.Context) ([]string, error) {
+		list, err := siteRepo.List(c, site.ListFilter{})
+		if err != nil {
+			return nil, err
+		}
+		slugs := make([]string, 0, len(list))
+		for _, s := range list {
+			slugs = append(slugs, s.Slug)
+		}
+		return slugs, nil
+	})
 
 	// 6. Web panel server (127.0.0.1:<port>)
 	webSrv := web.NewServer(cfg.Port, tok, cfg.Logger)
@@ -226,6 +239,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		siteRepo:  siteRepo,
 		statusAgg: statusAgg,
 		siteOrch:  siteOrch,
+		logsSvc:   logsSvc,
 		web:       webSrv,
 	}
 	webSrv.Stack = d
@@ -233,6 +247,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Settings = d
 	webSrv.Sites = siteOrch
 	webSrv.SiteExtras = d
+	webSrv.Logs = logsSvc
 
 	// 7. JSON API server over Unix socket 0600
 	d.api = api.NewServer(cfg.SocketPath, d, cfg.Logger)
@@ -873,6 +888,16 @@ func (d *Daemon) MailpitPort(ctx context.Context) int {
 		return loaded.MailpitPort
 	}
 	return 8025
+}
+
+// ListLogSources lists registered site, service, and daemon log sources (LOG-01).
+func (d *Daemon) ListLogSources(ctx context.Context, siteSlug string) ([]logs.Source, error) {
+	return d.logsSvc.ListSources(ctx, siteSlug)
+}
+
+// StreamLogs streams filtered log entries for sourceID (LOG-01).
+func (d *Daemon) StreamLogs(ctx context.Context, sourceID string, filter logs.Filter, onEntry func(logs.LogEntry) error) error {
+	return d.logsSvc.Stream(ctx, sourceID, filter, onEntry)
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {

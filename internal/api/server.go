@@ -16,6 +16,7 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
 	"github.com/accnet/woodev/internal/site"
 )
@@ -45,6 +46,8 @@ type Backend interface {
 	RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error)
 	GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error)
 	SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error)
+	ListLogSources(ctx context.Context, siteSlug string) ([]logs.Source, error)
+	StreamLogs(ctx context.Context, sourceID string, filter logs.Filter, onEntry func(logs.LogEntry) error) error
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -88,6 +91,8 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("POST /api/v1/sites/{slug}/secrets/reveal", s.handleRevealSiteSecret)
 	mux.HandleFunc("GET /api/v1/sites/{slug}/wp-config", s.handleGetSiteWPConfig)
 	mux.HandleFunc("PATCH /api/v1/sites/{slug}/wp-config", s.handleSetSiteWPConfig)
+	mux.HandleFunc("GET /api/v1/logs/sources", s.handleListLogSources)
+	mux.HandleFunc("GET /api/v1/logs/stream", s.handleStreamLogs)
 
 	s.HTTP = &http.Server{
 		Handler:           s.withHeaders(mux),
@@ -392,6 +397,53 @@ func (s *Server) handleSetSiteWPConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, applied)
+}
+
+func (s *Server) handleListLogSources(w http.ResponseWriter, r *http.Request) {
+	list, err := s.Backend.ListLogSources(r.Context(), strings.TrimSpace(r.URL.Query().Get("site")))
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	if list == nil {
+		list = []logs.Source{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sources": list})
+}
+
+func (s *Server) handleStreamLogs(w http.ResponseWriter, r *http.Request) {
+	sourceID := strings.TrimSpace(r.URL.Query().Get("source"))
+	if sourceID == "" {
+		WriteError(w, core.ValidationError("source", "source query parameter is required", "", nil))
+		return
+	}
+	tail := 200
+	if raw := r.URL.Query().Get("tail"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			tail = n
+		}
+	}
+	follow := r.URL.Query().Get("follow") == "true" || r.URL.Query().Get("follow") == "1"
+	filter := logs.Filter{
+		Level:  r.URL.Query().Get("level"),
+		Query:  r.URL.Query().Get("q"),
+		Tail:   tail,
+		Follow: follow,
+	}
+
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	_ = s.Backend.StreamLogs(r.Context(), sourceID, filter, func(e logs.LogEntry) error {
+		if err := enc.Encode(e); err != nil {
+			return err
+		}
+		if flusher != nil {
+			flusher.Flush()
+		}
+		return nil
+	})
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

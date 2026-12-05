@@ -11,6 +11,7 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
 	"github.com/accnet/woodev/internal/site"
 )
@@ -89,6 +90,12 @@ func (b *stubBackend) GetSiteWPConfig(_ context.Context, _ string) (site.WPConfi
 }
 func (b *stubBackend) SetSiteWPConfig(_ context.Context, _ string, desired site.WPConfigState) (site.WPConfigState, error) {
 	return desired, nil
+}
+func (b *stubBackend) ListLogSources(context.Context, string) ([]logs.Source, error) {
+	return []logs.Source{}, nil
+}
+func (b *stubBackend) StreamLogs(context.Context, string, logs.Filter, func(logs.LogEntry) error) error {
+	return nil
 }
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {
