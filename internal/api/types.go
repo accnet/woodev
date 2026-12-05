@@ -2,6 +2,7 @@ package api
 
 import (
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/site"
 )
 
@@ -64,6 +65,13 @@ type StatusResponse struct {
 	PID             int              `json:"pid"`
 	PanelURL        string           `json:"panel_url"`
 	Workspace       string           `json:"workspace"`
+	ProjectName     string           `json:"project_name,omitempty"`
+	HTTPPort        int              `json:"http_port,omitempty"`
+}
+
+// LogSourcesResponse matches GET /api/v1/logs/sources.
+type LogSourcesResponse struct {
+	Sources []logs.Source `json:"sources"`
 }
 
 // JobsResponse matches GET /api/v1/jobs.

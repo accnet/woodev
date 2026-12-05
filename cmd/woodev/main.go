@@ -451,7 +451,11 @@ func main() {
 	hostsCmd.Flags().StringVar(&hostsFileFlag, "file", "/etc/hosts", "Target hosts file for apply")
 	hostsCmd.Flags().StringSliceVar(&hostsDomainsFlag, "domain", nil, ".test domains to include in managed block")
 
-	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd, hostsCmd)
+	siteCmd := newSiteCommand(resolveSocket, &panelPortFlag)
+	wpCmd := newWPCommand(resolveSocket, &panelPortFlag)
+	logsCmd := newLogsCommand(resolveSocket, &panelPortFlag)
+
+	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd, hostsCmd, siteCmd, wpCmd, logsCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(core.CLIExitCode(err))

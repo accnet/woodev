@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -8,11 +9,14 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
+	"github.com/accnet/woodev/internal/logs"
 	"github.com/accnet/woodev/internal/platform"
 	"github.com/accnet/woodev/internal/site"
 )
@@ -235,6 +239,93 @@ func (c *Client) SetSiteWPConfig(ctx context.Context, slug string, desired site.
 	var out site.WPConfigState
 	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/sites/"+slug+"/wp-config", desired, &out)
 	return out, err
+}
+
+// ListLogSources queries GET /api/v1/logs/sources (optionally filtered to a single site).
+func (c *Client) ListLogSources(ctx context.Context, siteSlug string) ([]logs.Source, error) {
+	path := "/api/v1/logs/sources"
+	if strings.TrimSpace(siteSlug) != "" {
+		path += "?site=" + url.QueryEscape(strings.TrimSpace(siteSlug))
+	}
+	var out LogSourcesResponse
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &out); err != nil {
+		return nil, err
+	}
+	return out.Sources, nil
+}
+
+// StreamLogs consumes NDJSON entries from GET /api/v1/logs/stream over the Unix socket until EOF or ctx cancellation.
+func (c *Client) StreamLogs(ctx context.Context, sourceID string, filter logs.Filter, onEntry func(logs.LogEntry) error) error {
+	q := url.Values{}
+	q.Set("source", sourceID)
+	if filter.Level != "" {
+		q.Set("level", filter.Level)
+	}
+	if filter.Query != "" {
+		q.Set("q", filter.Query)
+	}
+	if filter.Tail > 0 {
+		q.Set("tail", strconv.Itoa(filter.Tail))
+	}
+	if filter.Follow {
+		q.Set("follow", "true")
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://woodev.unix/api/v1/logs/stream?"+q.Encode(), nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set(HeaderAPIVersion, APIVersion)
+	if c.CLIVersion != "" {
+		req.Header.Set(HeaderCLIVersion, c.CLIVersion)
+	}
+
+	// Streaming client without fixed request timeout; lifetime is bound strictly to ctx.
+	streamHTTP := &http.Client{Transport: c.HTTP.Transport}
+	resp, err := streamHTTP.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return core.ExternalError("daemon", "cannot connect to WooDev daemon socket", "Ensure `woodev serve` is running.", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode >= 400 {
+		data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		var env ErrorEnvelope
+		if json.Unmarshal(data, &env) == nil && env.Error.Message != "" {
+			return &core.AppError{
+				Kind:    core.ErrorKind(env.Error.Code),
+				Message: env.Error.Message,
+				Field:   env.Error.Field,
+				Hint:    env.Error.Hint,
+			}
+		}
+		return core.ExternalError("daemon", fmt.Sprintf("log stream failed with HTTP %d", resp.StatusCode), "", nil)
+	}
+
+	sc := bufio.NewScanner(resp.Body)
+	sc.Buffer(make([]byte, 0, 64*1024), 2*1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		var entry logs.LogEntry
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			continue
+		}
+		if onEntry != nil {
+			if err := onEntry(entry); err != nil {
+				return err
+			}
+		}
+	}
+	if err := sc.Err(); err != nil && ctx.Err() == nil {
+		return err
+	}
+	return nil
 }
 
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).

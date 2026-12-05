@@ -389,6 +389,7 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 		}
 	}
 
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
 	return api.StatusResponse{
 		Initialized:     initialized,
 		DockerReachable: dockerOK,
@@ -399,6 +400,8 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 		PID:             os.Getpid(),
 		PanelURL:        d.PanelURL(),
 		Workspace:       d.cfg.Paths.Root,
+		ProjectName:     cfg.ProjectName,
+		HTTPPort:        cfg.HTTPPort,
 	}, nil
 }
 
