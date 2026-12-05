@@ -252,7 +252,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration kill container; unit state reducer.
 
 ### STK-04 · Services page — M
-- **Deps:** STK-03, FND-11 · **Objective:** Trang Services: bảng service (status, health, image, ports, uptime), action start/stop/restart với **impact analysis** (danh sách site bị ảnh hưởng) trước khi xác nhận; nút stack start/stop.
+- **Deps:** STK-03, FND-11 · **Status:** In progress (gemini) · **Objective:** Trang Services: bảng service (status, health, image, ports, uptime), action start/stop/restart với **impact analysis** (danh sách site bị ảnh hưởng) trước khi xác nhận; nút stack start/stop.
 - **Contracts:** `ui-contracts.md#services`.
 - **AC:** Đủ state loading/empty/error/disabled; thao tác đang chạy disable nút + hiển thị job.
 - **Tests:** Playwright: restart php → thấy impact dialog → job progress → healthy.
@@ -268,7 +268,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit với listener giả; integration mở socket chiếm port rồi start stack.
 
 ### ONB-03 · Workspace init — S
-- **Deps:** ONB-02, FND-04 · **Status:** In progress (gemini) · **Objective:** Tạo cấu trúc `~/WooDev/{sites,backups,state,generated,cache}` quyền 0700/0750 phù hợp, kiểm tra ACL thực tế (tạo file test, set default ACL), ghi settings.
+- **Deps:** ONB-02, FND-04 · **Status:** Done · **Objective:** Tạo cấu trúc `~/WooDev/{sites,backups,state,generated,cache}` quyền 0700/0750 phù hợp, kiểm tra ACL thực tế (tạo file test, set default ACL), ghi settings.
 - **AC:** Chạy lại idempotent; workspace đã có dữ liệu không bị ghi đè; từ chối workspace trên `/mnt/*` với giải thích.
 
 ### ONB-04 · First-run wizard UI — M
