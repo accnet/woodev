@@ -1,0 +1,404 @@
+package views
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/accnet/woodev/internal/site"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type SiteListItem struct {
+	Site     site.Site
+	SiteURL  string
+	AdminURL string
+	Status   site.StatusView
+	Busy     bool
+}
+
+type SitesListPageProps struct {
+	Shell           components.ShellProps
+	Sites           []SiteListItem
+	TotalCount      int
+	Filter          site.ListFilter
+	Runtimes        []string
+	DockerReachable bool
+	DockerError     string
+	ActiveJob       *components.JobProgressProps
+}
+
+templ SitesListPage(p SitesListPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@SitesListContent(p)
+	}
+}
+
+templ SitesListContent(p SitesListPageProps) {
+	<div class="max-w-6xl mx-auto space-y-5">
+		<div class="flex flex-wrap items-center justify-between gap-4">
+			<div>
+				<h1 class="text-[20px] font-semibold tracking-tight">Websites</h1>
+				<p class="text-[13px] text-[var(--text-secondary)]">
+					Manage local WordPress, WooCommerce, and PHP websites running on your shared LEMP stack.
+				</p>
+			</div>
+			<a
+				href="/sites/new"
+				id="new-site-cta"
+				class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+			>
+				@components.Icon("plus", 14)
+				<span>Create Website</span>
+			</a>
+		</div>
+
+		<div id="sites-active-job">
+			if p.ActiveJob != nil {
+				@components.JobProgress(*p.ActiveJob)
+			}
+		</div>
+
+		<!-- Search / Filter / Sort toolbar -->
+		<form
+			id="sites-filter-form"
+			hx-get="/sites/table"
+			hx-target="#sites-table-region"
+			hx-swap="outerHTML"
+			hx-push-url="false"
+			hx-indicator="#sites-loading-bar"
+			class="flex flex-wrap items-center gap-2.5"
+		>
+			<div class="relative flex-1 min-w-[220px]">
+				<span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+					@components.Icon("search", 14)
+				</span>
+				<input
+					id="sites-search"
+					name="q"
+					type="search"
+					value={ p.Filter.Query }
+					placeholder="Search websites by name, slug, or domain (press /)"
+					hx-get="/sites/table"
+					hx-trigger="input changed delay:200ms, search"
+					hx-target="#sites-table-region"
+					hx-swap="outerHTML"
+					hx-include="#sites-filter-form"
+					hx-indicator="#sites-loading-bar"
+					class="w-full h-8 pl-8 pr-3 rounded-md text-[13px] bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] focus:outline-none focus:border-[var(--accent)]"
+				/>
+			</div>
+
+			<select
+				id="sites-filter-status"
+				name="status"
+				aria-label="Filter by status"
+				hx-get="/sites/table"
+				hx-trigger="change"
+				hx-target="#sites-table-region"
+				hx-swap="outerHTML"
+				hx-include="#sites-filter-form"
+				class="h-8 px-2.5 rounded-md text-[12.5px] bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
+			>
+				<option value="" selected?={ p.Filter.Status == "" || p.Filter.Status == "all" }>All statuses</option>
+				<option value="ready" selected?={ p.Filter.Status == "ready" }>Ready</option>
+				<option value="disabled" selected?={ p.Filter.Status == "disabled" }>Disabled</option>
+				<option value="provisioning" selected?={ p.Filter.Status == "provisioning" }>Provisioning</option>
+				<option value="failed" selected?={ p.Filter.Status == "failed" }>Error</option>
+			</select>
+
+			<select
+				id="sites-filter-runtime"
+				name="runtime_id"
+				aria-label="Filter by PHP runtime"
+				hx-get="/sites/table"
+				hx-trigger="change"
+				hx-target="#sites-table-region"
+				hx-swap="outerHTML"
+				hx-include="#sites-filter-form"
+				class="h-8 px-2.5 rounded-md text-[12.5px] font-mono bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
+			>
+				<option value="" selected?={ p.Filter.RuntimeID == "" || p.Filter.RuntimeID == "all" }>All PHP</option>
+				for _, rt := range p.Runtimes {
+					<option value={ rt } selected?={ p.Filter.RuntimeID == rt }>{ rt }</option>
+				}
+			</select>
+
+			<select
+				id="sites-sort"
+				name="sort"
+				aria-label="Sort websites"
+				hx-get="/sites/table"
+				hx-trigger="change"
+				hx-target="#sites-table-region"
+				hx-swap="outerHTML"
+				hx-include="#sites-filter-form"
+				class="h-8 px-2.5 rounded-md text-[12.5px] bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
+			>
+				<option value="created_desc" selected?={ currentSortKey(p.Filter) == "created_desc" }>Newest first</option>
+				<option value="name_asc" selected?={ currentSortKey(p.Filter) == "name_asc" }>Name (A–Z)</option>
+				<option value="domain_asc" selected?={ currentSortKey(p.Filter) == "domain_asc" }>Domain (A–Z)</option>
+				<option value="status_asc" selected?={ currentSortKey(p.Filter) == "status_asc" }>Status</option>
+			</select>
+		</form>
+
+		<div id="sites-loading-bar" class="htmx-indicator opacity-0 [&.htmx-request]:opacity-100 transition-opacity h-0.5 w-full rounded bg-[var(--accent)]"></div>
+
+		@SitesTableRegion(p)
+	</div>
+}
+
+templ SitesTableRegion(p SitesListPageProps) {
+	<div
+		id="sites-table-region"
+		hx-get="/sites/table"
+		hx-include="#sites-filter-form"
+		hx-trigger="woodev:sites-refresh from:body delay:150ms, woodev:services-refresh from:body delay:200ms"
+		hx-swap="outerHTML"
+		class="space-y-4"
+	>
+		if !p.DockerReachable {
+			@components.ErrorBanner(
+				"Docker Engine is unreachable",
+				"Shared stack services cannot be inspected while Docker is offline. Start Docker and retry.",
+				p.DockerError,
+				retrySitesAction(),
+			)
+		}
+
+		if p.TotalCount == 0 {
+			@components.EmptyState(
+				"globe",
+				"No websites yet",
+				"Create your first WordPress or WooCommerce website with automatic Nginx vhost, isolated PHP-FPM pool, and MariaDB database.",
+				createWebsiteCTA(),
+			)
+		} else if len(p.Sites) == 0 {
+			@components.EmptyState(
+				"search",
+				"No websites match your filters",
+				"Try adjusting your search query, status, or PHP runtime filter.",
+				clearFiltersCTA(),
+			)
+		} else {
+			<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-x-auto">
+				<table class="w-full text-left border-collapse">
+					<thead>
+						<tr class="h-9 bg-[var(--bg-subtle)] border-b border-[var(--border-default)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+							<th class="px-4">Website</th>
+							<th class="px-4">Domain</th>
+							<th class="px-4">PHP</th>
+							<th class="px-4">Status</th>
+							<th class="px-4">Created</th>
+							<th class="px-4 text-right">Actions</th>
+						</tr>
+					</thead>
+					<tbody id="sites-table-body" class="divide-y divide-[var(--border-default)]">
+						for _, item := range p.Sites {
+							<tr
+								id={ "site-row-" + item.Site.Slug }
+								data-site-row={ item.Site.Slug }
+								class="hover:bg-[var(--bg-subtle)]/50 transition-colors"
+							>
+								<td class="px-4 py-3">
+									<div class="flex items-center gap-2">
+										<a href={ templ.SafeURL("/sites/" + item.Site.Slug) } class="font-medium text-[13.5px] text-[var(--text-primary)] hover:text-[var(--accent)]">
+											{ item.Site.Name }
+										</a>
+										<span class="px-1.5 py-0.5 rounded text-[10.5px] font-medium uppercase tracking-wide bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+											{ kindShortLabel(item.Site.Kind) }
+										</span>
+									</div>
+									<div class="text-[11.5px] font-mono text-[var(--text-muted)]">{ item.Site.Slug }</div>
+								</td>
+								<td class="px-4 py-3">
+									if item.Site.Lifecycle == site.LifecycleReady {
+										<a
+											href={ templ.SafeURL(item.SiteURL) }
+											target="_blank"
+											rel="noopener noreferrer"
+											class="font-mono text-[12.5px] text-[var(--accent)] hover:underline"
+										>
+											{ item.Site.Domain }
+										</a>
+									} else {
+										<span class="font-mono text-[12.5px] text-[var(--text-muted)]">{ item.Site.Domain }</span>
+									}
+								</td>
+								<td class="px-4 py-3">
+									<span class="px-2 py-0.5 rounded text-[12px] font-mono bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+										{ item.Site.RuntimeID }
+									</span>
+								</td>
+								<td class="px-4 py-3">
+									<div class="space-y-1">
+										@components.StatusBadge(components.BadgeProps{
+											Tone:  item.Status.DisplayTone,
+											Label: item.Status.DisplayLabel,
+											Dot:   true,
+											Pulse: item.Site.Lifecycle == site.LifecycleProvisioning || item.Site.Lifecycle == site.LifecycleDeleting,
+										})
+										if item.Status.DependencyWarning != "" {
+											<div data-dependency-warning={ item.Site.Slug } class="text-[11.5px] text-[var(--status-warn-fg)]">
+												{ item.Status.DependencyWarning }
+											</div>
+										} else if item.Site.LastError != "" && item.Site.Lifecycle == site.LifecycleFailed {
+											<div class="text-[11.5px] text-[var(--status-err-fg)] max-w-xs truncate" title={ item.Site.LastError }>
+												{ item.Site.LastError }
+											</div>
+										}
+									</div>
+								</td>
+								<td class="px-4 py-3 text-[12px] text-[var(--text-muted)] whitespace-nowrap">
+									{ formatSiteCreated(item.Site.CreatedAt) }
+								</td>
+								<td class="px-4 py-3 text-right whitespace-nowrap">
+									<div class="inline-flex items-center gap-1.5">
+										if item.Site.Lifecycle == site.LifecycleReady {
+											<a
+												href={ templ.SafeURL(item.SiteURL) }
+												target="_blank"
+												rel="noopener noreferrer"
+												title="Open Website"
+												class="inline-flex items-center gap-1 h-7 px-2 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+											>
+												@components.Icon("external-link", 12)
+												<span>Open</span>
+											</a>
+											if item.Site.Kind != site.KindBlank {
+												<a
+													href={ templ.SafeURL(item.AdminURL) }
+													target="_blank"
+													rel="noopener noreferrer"
+													title="Open WP Admin"
+													class="inline-flex items-center h-7 px-2 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+												>
+													Admin
+												</a>
+											}
+										}
+
+										if item.Site.Lifecycle == site.LifecycleDisabled {
+											<button
+												type="button"
+												data-action-enable={ item.Site.Slug }
+												if item.Busy {
+													disabled
+												}
+												hx-post={ "/sites/" + item.Site.Slug + "/enable" }
+												hx-target="#sites-active-job"
+												hx-swap="innerHTML"
+												class="inline-flex items-center h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+											>
+												Enable
+											</button>
+										} else if item.Site.Lifecycle == site.LifecycleReady {
+											<button
+												type="button"
+												data-action-disable={ item.Site.Slug }
+												if item.Busy {
+													disabled
+												}
+												hx-post={ "/sites/" + item.Site.Slug + "/disable" }
+												hx-target="#sites-active-job"
+												hx-swap="innerHTML"
+												class="inline-flex items-center h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+											>
+												Disable
+											</button>
+										}
+
+										<button
+											type="button"
+											data-action-delete={ item.Site.Slug }
+											if item.Busy {
+												disabled
+											}
+											hx-get={ "/sites/" + item.Site.Slug + "/delete-dialog" }
+											hx-target="#modal-root"
+											hx-swap="innerHTML"
+											class="inline-flex items-center h-7 px-2 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--status-err-fg)] border border-[var(--border-default)] hover:bg-[var(--status-err-bg)] disabled:opacity-50"
+											title="Delete website"
+										>
+											@components.Icon("trash-2", 13)
+										</button>
+									</div>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="flex items-center justify-between text-[12px] text-[var(--text-muted)] px-1">
+				<span>Showing { fmt.Sprintf("%d", len(p.Sites)) } of { fmt.Sprintf("%d", p.TotalCount) } websites</span>
+				<span>Press <kbd class="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)] font-mono text-[11px]">/</kbd> to search</span>
+			</div>
+		}
+	</div>
+}
+
+templ clearFiltersCTA() {
+	<a href="/sites" class="inline-flex items-center h-8 px-3.5 rounded-md text-[13px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
+		Clear filters
+	</a>
+}
+
+templ retrySitesAction() {
+	<button
+		type="button"
+		hx-get="/sites/table"
+		hx-target="#sites-table-region"
+		hx-swap="outerHTML"
+		class="inline-flex items-center h-7 px-3 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+	>
+		Retry
+	</button>
+}
+
+func kindShortLabel(k site.Kind) string {
+	switch k {
+	case site.KindWooCommerce:
+		return "Woo"
+	case site.KindBlank:
+		return "PHP"
+	default:
+		return "WP"
+	}
+}
+
+func currentSortKey(f site.ListFilter) string {
+	switch f.SortBy {
+	case "name":
+		return "name_asc"
+	case "domain":
+		return "domain_asc"
+	case "lifecycle":
+		return "status_asc"
+	default:
+		return "created_desc"
+	}
+}
+
+func formatSiteCreated(raw string) string {
+	if strings.TrimSpace(raw) == "" {
+		return "—"
+	}
+	t, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		t, err = time.Parse(time.RFC3339, raw)
+		if err != nil {
+			return raw
+		}
+	}
+	d := time.Since(t)
+	switch {
+	case d < time.Minute:
+		return "just now"
+	case d < time.Hour:
+		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh ago", int(d.Hours()))
+	default:
+		return t.Format("2006-01-02")
+	}
+}

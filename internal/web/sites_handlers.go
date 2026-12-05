@@ -11,6 +11,7 @@ import (
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/site"
+	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/web/views"
 )
@@ -104,7 +105,7 @@ func (s *Server) buildSiteCreatePageProps(ctx context.Context, vals site.CreateR
 	return views.SiteCreatePageProps{
 		Shell: components.ShellProps{
 			Title:           "Create Website",
-			ActiveNav:       "sites",
+			ActiveNav:       "websites",
 			CSRFToken:       CSRFTokenFromContext(ctx),
 			Version:         s.Version,
 			StackTone:       tone,
@@ -383,12 +384,162 @@ func (s *Server) handleSiteDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("HX-Trigger", `{"woodev:jobs-refresh":true,"woodev:sites-refresh":true}`)
+	w.Header().Set("HX-Trigger", `{"woodev:jobs-refresh":true,"woodev:sites-refresh":true,"woodev:modal-close":true}`)
 	_ = components.JobProgress(components.JobProgressProps{
 		JobID:  string(id),
 		Title:  "site.delete · " + slug,
 		Status: "queued",
 	}).Render(r.Context(), w)
+}
+
+func parseSiteListFilter(r *http.Request) site.ListFilter {
+	q := r.URL.Query()
+	f := site.ListFilter{
+		Query:     strings.TrimSpace(q.Get("q")),
+		Status:    strings.TrimSpace(q.Get("status")),
+		RuntimeID: strings.TrimSpace(q.Get("runtime_id")),
+		SortBy:    "created_at",
+		SortDir:   "desc",
+	}
+	switch q.Get("sort") {
+	case "name_asc":
+		f.SortBy = "name"
+		f.SortDir = "asc"
+	case "domain_asc":
+		f.SortBy = "domain"
+		f.SortDir = "asc"
+	case "status_asc":
+		f.SortBy = "lifecycle"
+		f.SortDir = "asc"
+	}
+	return f
+}
+
+func (s *Server) buildSitesListProps(ctx context.Context, r *http.Request) views.SitesListPageProps {
+	filter := parseSiteListFilter(r)
+	_, _, httpPort, runtimes, _, _ := s.siteCreateDefaults(ctx)
+	tone, label, shellPort, activeCount := s.stackShellMeta(ctx)
+
+	dockerReachable := true
+	dockerErr := ""
+	if s.Stack != nil && s.Stack.IsInitialized(ctx) {
+		snap := s.Stack.Snapshot(ctx)
+		dockerReachable = snap.DockerReachable
+		dockerErr = snap.DockerError
+	}
+
+	var items []views.SiteListItem
+	totalCount := 0
+	if s.Sites != nil {
+		if all, err := s.Sites.List(ctx, site.ListFilter{}); err == nil {
+			totalCount = len(all)
+		}
+		if filtered, err := s.Sites.List(ctx, filter); err == nil {
+			items = make([]views.SiteListItem, 0, len(filtered))
+			for _, st := range filtered {
+				siteURL := formatSiteURL(st.Domain, httpPort)
+				var sv site.StatusView
+				if st.Status != nil {
+					sv = *st.Status
+				} else {
+					sv = site.ComputeStatusView(st, true, true, s.currentStackSnapshot(ctx))
+				}
+				items = append(items, views.SiteListItem{
+					Site:     st,
+					SiteURL:  siteURL,
+					AdminURL: siteURL + "/wp-admin/",
+					Status:   sv,
+					Busy:     st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
+				})
+			}
+		}
+	}
+
+	return views.SitesListPageProps{
+		Shell: components.ShellProps{
+			Title:           "Websites",
+			ActiveNav:       "websites",
+			CSRFToken:       CSRFTokenFromContext(ctx),
+			Version:         s.Version,
+			StackTone:       tone,
+			StackLabel:      label,
+			HTTPPort:        shellPort,
+			ActiveJobs:      activeCount,
+			DrawerActiveTab: "activity",
+			EnableSSE:       true,
+		},
+		Sites:           items,
+		TotalCount:      totalCount,
+		Filter:          filter,
+		Runtimes:        runtimes,
+		DockerReachable: dockerReachable,
+		DockerError:     dockerErr,
+	}
+}
+
+func (s *Server) currentStackSnapshot(ctx context.Context) stack.Snapshot {
+	if s.Stack == nil {
+		return stack.Snapshot{DockerReachable: true, StackHealth: "healthy"}
+	}
+	return s.Stack.Snapshot(ctx)
+}
+
+func (s *Server) handleSitesListPage(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if s.Onboarding != nil && !s.Onboarding.IsInitialized(ctx) {
+		http.Redirect(w, r, "/onboarding", http.StatusFound)
+		return
+	}
+	props := s.buildSitesListProps(ctx, r)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-Target") == "main-content" {
+		_ = views.SitesListContent(props).Render(ctx, w)
+		return
+	}
+	_ = views.SitesListPage(props).Render(ctx, w)
+}
+
+func (s *Server) handleSitesTable(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	props := s.buildSitesListProps(ctx, r)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = views.SitesTableRegion(props).Render(ctx, w)
+}
+
+func (s *Server) handleSiteDeleteDialog(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if s.Sites == nil {
+		http.Error(w, "site service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	slug := r.PathValue("slug")
+	st, err := s.Sites.Get(ctx, slug)
+	if err != nil {
+		http.Error(w, err.Error(), core.HTTPStatus(err))
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = components.ConfirmDestructive(components.ConfirmDestructiveProps{
+		ID:      "delete-site-" + st.Slug,
+		Title:   fmt.Sprintf("Delete website %q?", st.Name),
+		Summary: "This permanently removes the website directory, MariaDB database, PHP-FPM pool, and Nginx virtual host.",
+		WillDelete: []string{
+			"sites/" + st.Slug + "/ (files, logs, configs)",
+			fmt.Sprintf("MariaDB database %s & user %s", st.DBName, st.DBUser),
+			"Nginx vhost & PHP-FPM pool (" + st.RuntimeID + ")",
+		},
+		WillKeep: []string{
+			"External mounted plugin/theme repositories outside workspace (symlinks unlinked safely)",
+			"Existing backups in backups/ (plus optional pre-delete SQL export below)",
+		},
+		ConfirmToken:  st.Slug,
+		ExtraCheckID:  "export_db",
+		ExtraCheckLbl: "Export database SQL (.sql.gz) to backups/pre-delete/ before deleting",
+		ExtraChecked:  true,
+		ActionLabel:   "Delete Website",
+		PostURL:       "/sites/" + st.Slug + "/delete",
+		Target:        "#sites-active-job",
+	}).Render(ctx, w)
 }
 
 func formatSiteURL(domain string, httpPort int) string {

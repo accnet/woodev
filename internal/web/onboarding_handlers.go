@@ -241,25 +241,3 @@ func (s *Server) handleOnboardingStatusCTA(w http.ResponseWriter, r *http.Reques
 	}
 	_, _ = fmt.Fprint(w, `<div id="onboarding-complete-cta" hx-get="/onboarding/status-cta" hx-trigger="woodev:jobs-refresh from:body delay:150ms" hx-swap="outerHTML"></div>`)
 }
-
-func (s *Server) handleSitesPlaceholder(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	if s.Onboarding != nil && !s.Onboarding.IsInitialized(ctx) {
-		http.Redirect(w, r, "/onboarding", http.StatusFound)
-		return
-	}
-	tone, label, httpPort, activeCount := s.stackShellMeta(ctx)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = views.WebsitesPlaceholderPage(components.ShellProps{
-		Title:           "Websites",
-		ActiveNav:       "websites",
-		CSRFToken:       CSRFTokenFromContext(ctx),
-		Version:         s.Version,
-		StackTone:       tone,
-		StackLabel:      label,
-		HTTPPort:        httpPort,
-		ActiveJobs:      activeCount,
-		DrawerActiveTab: "activity",
-		EnableSSE:       true,
-	}).Render(ctx, w)
-}

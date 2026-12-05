@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -104,13 +105,38 @@ func (s *stubSiteService) Get(_ context.Context, slug string) (*site.Site, error
 	return &cp, nil
 }
 
-func (s *stubSiteService) List(_ context.Context, _ site.ListFilter) ([]site.Site, error) {
+func (s *stubSiteService) List(_ context.Context, f site.ListFilter) ([]site.Site, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	q := strings.ToLower(strings.TrimSpace(f.Query))
 	out := make([]site.Site, 0, len(s.sites))
 	for _, st := range s.sites {
+		if q != "" && !strings.Contains(strings.ToLower(st.Name), q) && !strings.Contains(strings.ToLower(st.Slug), q) && !strings.Contains(strings.ToLower(st.Domain), q) {
+			continue
+		}
+		if f.Status != "" && f.Status != "all" && string(st.Lifecycle) != f.Status {
+			continue
+		}
+		if f.RuntimeID != "" && f.RuntimeID != "all" && st.RuntimeID != f.RuntimeID {
+			continue
+		}
 		out = append(out, *st)
 	}
+	sort.Slice(out, func(i, j int) bool {
+		switch f.SortBy {
+		case "name":
+			return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+		case "domain":
+			return out[i].Domain < out[j].Domain
+		case "lifecycle":
+			return out[i].Lifecycle < out[j].Lifecycle
+		default:
+			if out[i].CreatedAt == out[j].CreatedAt {
+				return out[i].Slug < out[j].Slug
+			}
+			return out[i].CreatedAt > out[j].CreatedAt
+		}
+	})
 	return out, nil
 }
 
