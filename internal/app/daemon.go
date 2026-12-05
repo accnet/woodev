@@ -262,6 +262,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.SiteExtras = d
 	webSrv.Logs = logsSvc
 	webSrv.Terminal = termSvc
+	webSrv.Runtimes = d
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600

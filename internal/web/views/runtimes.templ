@@ -1,0 +1,387 @@
+package views
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/accnet/woodev/internal/runtime"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+type RuntimesPageProps struct {
+	Shell               components.ShellProps
+	Installed           []runtime.Record
+	Catalog             []runtime.CatalogEntry
+	SelectedRuntimeID   string
+	SelectedSettings    runtime.RuntimeSettings
+	SelectedImpact      runtime.Impact
+	ToggleableExts      []string
+	ActiveJob           *components.JobProgressProps
+	ErrorBanner         string
+	SuccessBanner       string
+}
+
+templ RuntimesPage(p RuntimesPageProps) {
+	@components.AppShell(p.Shell, components.JobsDemoDrawerInit()) {
+		@RuntimesContent(p)
+	}
+}
+
+templ RuntimesContent(p RuntimesPageProps) {
+	<div id="runtimes-page" class="max-w-5xl mx-auto space-y-6">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<h1 class="text-[20px] font-semibold tracking-tight">PHP Runtimes</h1>
+				<p class="text-[13px] text-[var(--text-secondary)] mt-0.5">
+					Install multiple PHP-FPM versions side by side, inspect shared impact, and configure runtime-level defaults.
+				</p>
+			</div>
+			<span class="px-2.5 py-1 rounded text-[11.5px] font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+				Scope: Runtime-Level (shared across sites)
+			</span>
+		</div>
+
+		<div id="runtimes-active-job">
+			if p.ErrorBanner != "" {
+				<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">
+					{ p.ErrorBanner }
+				</div>
+			}
+			if p.SuccessBanner != "" {
+				<div role="status" class="rounded-md border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] px-4 py-2.5 text-[13px]">
+					{ p.SuccessBanner }
+				</div>
+			}
+			if p.ActiveJob != nil {
+				@components.JobProgress(*p.ActiveJob)
+			}
+		</div>
+
+		<!-- Installed Runtimes Table -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-between">
+				<h2 class="text-[13.5px] font-semibold">Installed PHP Runtimes</h2>
+				<span class="text-[12px] text-[var(--text-muted)]">{ fmt.Sprintf("%d installed", len(p.Installed)) }</span>
+			</div>
+			<div class="overflow-x-auto">
+				<table class="w-full text-left border-collapse text-[13px]">
+					<thead>
+						<tr class="border-b border-[var(--border-default)] text-[11.5px] uppercase tracking-wider text-[var(--text-muted)] bg-[var(--bg-canvas)]">
+							<th class="px-4 py-2.5 font-medium">Runtime</th>
+							<th class="px-4 py-2.5 font-medium">Status</th>
+							<th class="px-4 py-2.5 font-medium">Websites</th>
+							<th class="px-4 py-2.5 font-medium">Image</th>
+							<th class="px-4 py-2.5 font-medium text-right">Actions</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-[var(--border-default)]">
+						if len(p.Installed) == 0 {
+							<tr>
+								<td colspan="5" class="px-4 py-8 text-center text-[var(--text-muted)]">
+									No PHP runtimes registered yet. Complete onboarding or install a version below.
+								</td>
+							</tr>
+						} else {
+							for _, rt := range p.Installed {
+								<tr class="hover:bg-[var(--bg-subtle)]/50" data-runtime-row={ rt.ID }>
+									<td class="px-4 py-3">
+										<div class="flex items-center gap-2">
+											<span class="font-mono font-semibold text-[var(--text-primary)]">{ rt.ID }</span>
+											if rt.IsDefault {
+												<span class="px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-[var(--accent-subtle)] text-[var(--accent)]">Default</span>
+											}
+										</div>
+									</td>
+									<td class="px-4 py-3">
+										@components.StatusBadge(components.BadgeProps{
+											Tone:  runtimeTone(rt.Status),
+											Label: rt.Status,
+											Dot:   true,
+										})
+									</td>
+									<td class="px-4 py-3">
+										if rt.SiteCount == 0 {
+											<span class="text-[12px] text-[var(--text-muted)]">0 websites</span>
+										} else {
+											<div class="flex flex-wrap gap-1">
+												for _, slug := range rt.SiteSlugs {
+													<a href={ templ.SafeURL("/sites/" + slug) } class="px-2 py-0.5 rounded text-[11.5px] font-mono bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--text-primary)] hover:border-[var(--accent)]">
+														{ slug }
+													</a>
+												}
+											</div>
+										}
+									</td>
+									<td class="px-4 py-3 font-mono text-[11.5px] text-[var(--text-secondary)]">
+										{ rt.ImageTag }
+									</td>
+									<td class="px-4 py-3">
+										<div class="flex items-center justify-end gap-1.5">
+											<button
+												type="button"
+												data-runtime-settings-btn={ rt.ID }
+												hx-get={ "/runtimes/" + rt.ID + "/settings" }
+												hx-target="#runtime-settings-panel"
+												hx-swap="innerHTML"
+												class="h-7 px-2.5 rounded text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] whitespace-nowrap"
+											>
+												Settings
+											</button>
+											if !rt.IsDefault && rt.Status == "ready" {
+												<button
+													type="button"
+													data-runtime-default-btn={ rt.ID }
+													hx-post={ "/runtimes/" + rt.ID + "/default" }
+													hx-target="#main-content"
+													hx-swap="innerHTML"
+													class="h-7 px-2.5 rounded text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] whitespace-nowrap"
+												>
+													Set Default
+												</button>
+											}
+											<button
+												type="button"
+												data-runtime-remove-btn={ rt.ID }
+												hx-get={ "/runtimes/" + rt.ID + "/remove-dialog" }
+												hx-target="#modal-root"
+												hx-swap="innerHTML"
+												class="h-7 px-2.5 rounded text-[12px] font-medium border border-[var(--status-err-fg)]/35 text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)] whitespace-nowrap"
+											>
+												Remove
+											</button>
+										</div>
+									</td>
+								</tr>
+							}
+						}
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- Supported Catalog -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
+				<h2 class="text-[13.5px] font-semibold">Available PHP Versions</h2>
+				<p class="text-[12px] text-[var(--text-muted)]">Official PHP-FPM images built locally with WordPress &amp; WooCommerce extensions, WP-CLI, and Composer.</p>
+			</div>
+			<div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+				for _, entry := range p.Catalog {
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 flex flex-col justify-between gap-3" data-catalog-version={ entry.Version }>
+						<div class="space-y-1">
+							<div class="flex items-center justify-between gap-2">
+								<span class="font-mono font-semibold text-[14px]">PHP { entry.Version }</span>
+								if entry.Recommended {
+									<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--accent-subtle)] text-[var(--accent)]">Recommended</span>
+								}
+							</div>
+							<div class="text-[12px] text-[var(--text-secondary)]">{ entry.Label }</div>
+						</div>
+						if entry.Installed {
+							<div class="text-[12px] font-medium text-[var(--status-ok-fg)] flex items-center gap-1.5">
+								<span class="w-1.5 h-1.5 rounded-full bg-[var(--status-ok-fg)]"></span>
+								<span>Installed ({ fmt.Sprintf("%d sites", entry.SiteCount) })</span>
+							</div>
+						} else {
+							<form hx-post="/runtimes/install" hx-target="#runtimes-active-job" hx-swap="innerHTML">
+								<input type="hidden" name="php_version" value={ entry.Version }/>
+								<button
+									type="submit"
+									data-install-php={ entry.Version }
+									class="w-full h-8 px-3 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+								>
+									Install PHP { entry.Version }
+								</button>
+							</form>
+						}
+					</div>
+				}
+			</div>
+		</section>
+
+		<!-- Runtime-Level Settings Panel -->
+		<div id="runtime-settings-panel">
+			if p.SelectedRuntimeID != "" {
+				@RuntimeSettingsCard(p.SelectedRuntimeID, p.SelectedSettings, p.SelectedImpact, p.ToggleableExts, "", "")
+			}
+		</div>
+	</div>
+}
+
+templ RuntimeSettingsCard(runtimeID string, cfg runtime.RuntimeSettings, imp runtime.Impact, toggleableExts []string, errMsg, savedMsg string) {
+	<section id="runtime-settings-card" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden" data-runtime-settings-id={ runtimeID }>
+		<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+			<div>
+				<h2 class="text-[14px] font-semibold">Runtime Settings — <span class="font-mono">{ runtimeID }</span></h2>
+				<p class="text-[12px] text-[var(--text-muted)]">Applies to all websites using this runtime. Per-site overrides can be configured on each site's PHP tab.</p>
+			</div>
+			<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]">
+				Runtime-Level
+			</span>
+		</div>
+
+		<div class="p-4 space-y-4">
+			<!-- Shared Runtime Impact Callout -->
+			<div class="rounded-md border border-[var(--status-warn-fg)]/30 bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] px-3.5 py-2.5 text-[12.5px]" data-runtime-impact-banner="true">
+				if imp.SiteCount == 0 {
+					<span>Saving reloads <code class="font-mono">{ runtimeID }</code>. No websites are currently attached.</span>
+				} else {
+					<span>
+						<strong>Shared runtime impact:</strong> Saving restarts <code class="font-mono">{ runtimeID }</code> and affects
+						<strong>{ fmt.Sprintf(" %d website(s): ", imp.SiteCount) }</strong>
+						<code class="font-mono">{ strings.Join(imp.AffectedSites, ", ") }</code>.
+					</span>
+				}
+			</div>
+
+			if errMsg != "" {
+				<div role="alert" class="rounded border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-3 py-2 text-[12.5px]">
+					{ errMsg }
+				</div>
+			}
+			if savedMsg != "" {
+				<div role="status" class="rounded border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] px-3 py-2 text-[12.5px]">
+					{ savedMsg }
+				</div>
+			}
+
+			<form
+				hx-post={ "/runtimes/" + runtimeID + "/settings" }
+				hx-target="#runtime-settings-panel"
+				hx-swap="innerHTML"
+				class="space-y-5"
+			>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					<!-- OPcache -->
+					<div class="space-y-3 rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
+						<div class="text-[12.5px] font-semibold">OPcache Defaults</div>
+						<label class="flex items-center justify-between gap-2 text-[12.5px] cursor-pointer">
+							<span>Enable OPcache (<code class="font-mono">opcache.enable</code>)</span>
+							<input type="checkbox" name="opcache_enabled" value="1" checked?={ cfg.OPcacheEnabled } class="h-4 w-4 accent-[var(--accent)]"/>
+						</label>
+						<div class="flex items-center justify-between gap-2 text-[12.5px]">
+							<label for="rt-opcache-mem">Memory (MB, 32–1024)</label>
+							<input id="rt-opcache-mem" type="number" min="32" max="1024" name="opcache_memory_mb" value={ fmt.Sprintf("%d", cfg.OPcacheMemoryMB) } class="w-24 h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="flex items-center justify-between gap-2 text-[12.5px]">
+							<label for="rt-opcache-reval">Revalidate Freq (s, 0–300)</label>
+							<input id="rt-opcache-reval" type="number" min="0" max="300" name="opcache_revalidate_freq" value={ fmt.Sprintf("%d", cfg.OPcacheRevalidateFreq) } class="w-24 h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-[12.5px]"/>
+						</div>
+					</div>
+
+					<!-- Default PM Settings -->
+					<div class="space-y-3 rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
+						<div class="text-[12.5px] font-semibold">Default PHP-FPM Pool Settings</div>
+						<div class="flex items-center justify-between gap-2 text-[12.5px]">
+							<label for="rt-default-pm">Process Manager (<code class="font-mono">pm</code>)</label>
+							<select id="rt-default-pm" name="default_pm" class="h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-[12.5px]">
+								<option value="ondemand" selected?={ cfg.DefaultPM == "" || cfg.DefaultPM == "ondemand" }>ondemand</option>
+								<option value="dynamic" selected?={ cfg.DefaultPM == "dynamic" }>dynamic</option>
+							</select>
+						</div>
+						<div class="flex items-center justify-between gap-2 text-[12.5px]">
+							<label for="rt-max-children">Default <code class="font-mono">pm.max_children</code></label>
+							<input id="rt-max-children" type="number" min="2" max="64" name="default_max_children" value={ fmt.Sprintf("%d", cfg.DefaultMaxChildren) } class="w-24 h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="flex items-center justify-between gap-2 text-[12.5px]">
+							<label for="rt-idle-timeout">Default Idle Timeout</label>
+							<input id="rt-idle-timeout" type="text" name="default_idle_timeout" value={ cfg.DefaultIdleTimeout } class="w-24 h-8 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-[12.5px]"/>
+						</div>
+					</div>
+				</div>
+
+				<!-- Extensions -->
+				<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 space-y-2.5">
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<div class="text-[12.5px] font-semibold">Optional PHP Extensions</div>
+						<div class="text-[11.5px] text-[var(--text-muted)]">Core WP extensions always enabled: gd, mysqli, opcache, pdo_mysql, zip</div>
+					</div>
+					<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+						for _, ext := range toggleableExts {
+							<label class="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] text-[12.5px] font-mono cursor-pointer">
+								<input
+									type="checkbox"
+									name="enabled_extensions"
+									value={ ext }
+									checked?={ !slices.Contains(cfg.DisabledExtensions, ext) }
+									class="h-4 w-4 accent-[var(--accent)]"
+								/>
+								<span>{ ext }</span>
+							</label>
+						}
+					</div>
+				</div>
+
+				<div class="flex justify-end">
+					<button
+						type="submit"
+						id="save-runtime-settings-btn"
+						class="h-8 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+					>
+						Save &amp; Reload { runtimeID }
+					</button>
+				</div>
+			</form>
+		</div>
+	</section>
+}
+
+templ RuntimeRemoveDialog(imp runtime.Impact) {
+	<div class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="rt-remove-title">
+		<div class="w-full max-w-md rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-xl overflow-hidden">
+			<div class="px-5 py-4 border-b border-[var(--border-default)]">
+				<h2 id="rt-remove-title" class="text-[15px] font-semibold">Remove PHP Runtime { imp.RuntimeID }</h2>
+			</div>
+			<div class="p-5 space-y-3 text-[13px]">
+				if !imp.Allowed {
+					<div class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] p-3 space-y-1">
+						<div class="font-medium">{ imp.Reason }</div>
+						if imp.Hint != "" {
+							<div class="text-[12px]">{ imp.Hint }</div>
+						}
+					</div>
+				} else {
+					<p class="text-[var(--text-secondary)]">
+						This removes <code class="font-mono">{ imp.RuntimeID }</code> from Docker Compose and deletes its generated pool configs. Other PHP runtimes and their images are not affected.
+					</p>
+				}
+			</div>
+			<div class="px-5 py-3 bg-[var(--bg-subtle)] border-t border-[var(--border-default)] flex justify-end gap-2">
+				<button
+					type="button"
+					onclick="document.dispatchEvent(new CustomEvent('woodev:modal-close'))"
+					class="h-8 px-3 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+				>
+					Cancel
+				</button>
+				if imp.Allowed {
+					<button
+						type="button"
+						data-confirm-remove-runtime={ imp.RuntimeID }
+						hx-post={ "/runtimes/" + imp.RuntimeID + "/remove" }
+						hx-target="#runtimes-active-job"
+						hx-swap="innerHTML"
+						onclick="document.dispatchEvent(new CustomEvent('woodev:modal-close'))"
+						class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--status-err-fg)] text-white hover:opacity-90"
+					>
+						Remove { imp.RuntimeID }
+					</button>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+func runtimeTone(status string) string {
+	switch status {
+	case "ready":
+		return "ok"
+	case "installing", "pending":
+		return "warn"
+	case "removing", "failed":
+		return "err"
+	default:
+		return "muted"
+	}
+}

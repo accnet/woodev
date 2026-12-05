@@ -11,6 +11,7 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/logs"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/web/components"
@@ -95,6 +96,17 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		}
 	}
 
+	var installedRuntimes []runtime.Record
+	phpSettings := runtime.DefaultPoolSettings()
+	if s.Runtimes != nil {
+		if rts, rErr := s.Runtimes.ListRuntimes(ctx); rErr == nil {
+			installedRuntimes = rts
+		}
+		if ps, pErr := s.Runtimes.GetSitePHPSettings(ctx, st.Slug); pErr == nil {
+			phpSettings = ps
+		}
+	}
+
 	siteDir := filepath.Join(wsRoot, "sites", st.Slug)
 	return views.SiteDetailPageProps{
 		Shell: components.ShellProps{
@@ -109,23 +121,25 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 			DrawerActiveTab: "activity",
 			EnableSSE:       true,
 		},
-		Site:        *st,
-		Status:      sv,
-		ActiveTab:   normalizeSiteTab(tab),
-		SiteURL:     siteURL,
-		AdminURL:    siteURL + "/wp-admin/",
-		MailpitURL:  stack.MailpitURL(mailpitPort),
-		AdminUser:   adminUser,
-		SiteDir:     siteDir,
-		PublicDir:   filepath.Join(siteDir, "public"),
-		LogsDir:     filepath.Join(siteDir, "logs"),
-		NginxCustom: filepath.Join(siteDir, "conf", "nginx", "custom.conf"),
-		PHPCustom:   filepath.Join(siteDir, "conf", "php", "custom.ini"),
-		WPConfig:    wpCfg,
-		WPConfigOK:  wpCfgOK,
-		WPConfigErr: wpCfgErr,
-		LogSources:  logSources,
-		Busy:        st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
+		Site:              *st,
+		Status:            sv,
+		ActiveTab:         normalizeSiteTab(tab),
+		SiteURL:           siteURL,
+		AdminURL:          siteURL + "/wp-admin/",
+		MailpitURL:        stack.MailpitURL(mailpitPort),
+		AdminUser:         adminUser,
+		SiteDir:           siteDir,
+		PublicDir:         filepath.Join(siteDir, "public"),
+		LogsDir:           filepath.Join(siteDir, "logs"),
+		NginxCustom:       filepath.Join(siteDir, "conf", "nginx", "custom.conf"),
+		PHPCustom:         filepath.Join(siteDir, "conf", "php", "custom.ini"),
+		WPConfig:          wpCfg,
+		WPConfigOK:        wpCfgOK,
+		WPConfigErr:       wpCfgErr,
+		InstalledRuntimes: installedRuntimes,
+		PHPSettings:       phpSettings,
+		LogSources:        logSources,
+		Busy:              st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
 	}, nil
 }
 

@@ -32,6 +32,7 @@ type Server struct {
 	SiteExtras   SiteDetailsExtras
 	Logs         LogService
 	Terminal     TerminalService
+	Runtimes     RuntimesService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -107,6 +108,17 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/fix-permissions", s.handleSiteFixPermissions)
 	mux.HandleFunc("POST /sites/{slug}/open-folder", s.handleSiteOpenTarget("folder"))
 	mux.HandleFunc("POST /sites/{slug}/open-ide", s.handleSiteOpenTarget("ide"))
+	mux.HandleFunc("POST /sites/{slug}/php/switch", s.handleSitePHPSwitch)
+	mux.HandleFunc("POST /sites/{slug}/php/settings", s.handleSitePHPSettingsSave)
+
+	// Register PHP Runtimes page & settings endpoints (RT-13).
+	mux.HandleFunc("GET /runtimes", s.handleRuntimesPage)
+	mux.HandleFunc("POST /runtimes/install", s.handleRuntimeInstall)
+	mux.HandleFunc("POST /runtimes/{id}/default", s.handleRuntimeSetDefault)
+	mux.HandleFunc("GET /runtimes/{id}/remove-dialog", s.handleRuntimeRemoveDialog)
+	mux.HandleFunc("POST /runtimes/{id}/remove", s.handleRuntimeRemove)
+	mux.HandleFunc("GET /runtimes/{id}/settings", s.handleRuntimeSettingsPanel)
+	mux.HandleFunc("POST /runtimes/{id}/settings", s.handleRuntimeSettingsSave)
 
 	// Register Log Registry, SSE Stream & Download endpoints (LOG-01 / LOG-02).
 	mux.HandleFunc("GET /logs/drawer", s.handleLogsDrawer)

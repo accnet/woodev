@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/accnet/woodev/internal/logs"
+	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/web/components"
 )
@@ -25,9 +26,13 @@ type SiteDetailPageProps struct {
 	WPConfig     site.WPConfigState
 	WPConfigOK   bool
 	WPConfigErr  string
-	WPDebugSaved string
-	LogSources   []logs.Source
-	Busy         bool
+	WPDebugSaved      string
+	InstalledRuntimes []runtime.Record
+	PHPSettings       runtime.PoolSettings
+	PHPSettingsSaved  string
+	PHPSettingsErr    string
+	LogSources        []logs.Source
+	Busy              bool
 }
 
 templ SiteDetailPage(p SiteDetailPageProps) {
@@ -465,17 +470,160 @@ templ kvCopyRow(label, val, href string, linkable bool) {
 }
 
 templ siteTabPHP(p SiteDetailPageProps) {
-	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-4">
-		<div class="flex items-center justify-between">
-			<div>
-				<h2 class="text-[15px] font-semibold">PHP Runtime</h2>
-				<p class="text-[12.5px] text-[var(--text-secondary)]">Currently running on <code class="font-mono">{ p.Site.RuntimeID }</code> (custom overrides at <code class="font-mono">{ p.PHPCustom }</code>).</p>
+	<div class="space-y-5" data-site-php-tab="true">
+		<!-- Card 1: PHP Version Switcher -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h2 class="text-[14px] font-semibold">PHP Runtime Version</h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Zero-data-loss switch with automatic health probe rollback if the target runtime fails.</p>
+				</div>
+				<a href="/runtimes" class="text-[12px] text-[var(--accent)] hover:underline">Manage installed runtimes →</a>
 			</div>
-			@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Multi-PHP in v1.0"})
-		</div>
-		<p class="text-[13px] text-[var(--text-muted)]">
-			Switching PHP versions per site (8.1–8.4), editing custom INI in-panel, and Xdebug toggle are scheduled for v1.0 (Phase P5 / P8).
-		</p>
+			<div class="p-4 space-y-3">
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/php/switch" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="flex flex-wrap items-end gap-3"
+				>
+					<div class="space-y-1">
+						<label for="site-php-runtime-select" class="block text-[12px] font-medium text-[var(--text-secondary)]">Active PHP Runtime</label>
+						<select
+							id="site-php-runtime-select"
+							name="runtime_id"
+							class="h-9 px-3 rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[13px] min-w-[200px]"
+						>
+							if len(p.InstalledRuntimes) == 0 {
+								<option value={ p.Site.RuntimeID } selected>{ p.Site.RuntimeID }</option>
+							} else {
+								for _, rt := range p.InstalledRuntimes {
+									if rt.Status == "ready" || rt.ID == p.Site.RuntimeID {
+										<option value={ rt.ID } selected?={ rt.ID == p.Site.RuntimeID }>
+											{ rt.ID }
+											if rt.ID == p.Site.RuntimeID {
+												 (current)
+											}
+										</option>
+									}
+								}
+							}
+						</select>
+					</div>
+					<button
+						type="submit"
+						id="switch-php-version-btn"
+						disabled?={ p.Busy || len(p.InstalledRuntimes) <= 1 }
+						class="h-9 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+					>
+						Switch PHP Version
+					</button>
+					if len(p.InstalledRuntimes) <= 1 {
+						<span class="text-[12px] text-[var(--text-muted)]">Install another PHP version on the Runtimes page to switch.</span>
+					}
+				</form>
+			</div>
+		</section>
+
+		<!-- Card 2: Site-Level FPM Pool Settings -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h2 class="text-[14px] font-semibold">PHP-FPM Pool &amp; Resource Limits</h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Changes apply only to <code class="font-mono">{ p.Site.Slug }</code> and synchronize Nginx upload limits automatically.</p>
+				</div>
+				<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--accent-subtle)] text-[var(--accent)]">
+					Site-Level Scope
+				</span>
+			</div>
+
+			<div class="p-4 space-y-4">
+				if p.PHPSettingsErr != "" {
+					<div role="alert" class="rounded border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-3 py-2 text-[12.5px]">
+						{ p.PHPSettingsErr }
+					</div>
+				}
+				if p.PHPSettingsSaved != "" {
+					<div role="status" class="rounded border border-[var(--status-ok-fg)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] px-3 py-2 text-[12.5px]">
+						{ p.PHPSettingsSaved }
+					</div>
+				}
+
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/php/settings" }
+					hx-target="#site-tabs-and-panel"
+					hx-swap="outerHTML"
+					class="space-y-4"
+				>
+					<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+						<div class="space-y-1">
+							<label for="php-mem" class="block text-[12px] font-mono text-[var(--text-secondary)]">memory_limit</label>
+							<input id="php-mem" type="text" name="memory_limit" value={ p.PHPSettings.MemoryLimit } placeholder="256M" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="space-y-1">
+							<label for="php-upload" class="block text-[12px] font-mono text-[var(--text-secondary)]">upload_max_filesize</label>
+							<input id="php-upload" type="text" name="upload_max_filesize" value={ p.PHPSettings.UploadMaxFilesize } placeholder="64M" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="space-y-1">
+							<label for="php-post" class="block text-[12px] font-mono text-[var(--text-secondary)]">post_max_size</label>
+							<input id="php-post" type="text" name="post_max_size" value={ p.PHPSettings.PostMaxSize } placeholder="64M" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="space-y-1">
+							<label for="php-exec" class="block text-[12px] font-mono text-[var(--text-secondary)]">max_execution_time (s)</label>
+							<input id="php-exec" type="number" min="15" max="600" name="max_execution_time" value={ fmt.Sprintf("%d", p.PHPSettings.MaxExecutionTime) } class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+					</div>
+
+					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+						<div class="space-y-1">
+							<label for="php-pm" class="block text-[12px] font-mono text-[var(--text-secondary)]">pm mode</label>
+							<select id="php-pm" name="pm" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]">
+								<option value="" selected?={ p.PHPSettings.PM == "" }>Inherit runtime default</option>
+								<option value="ondemand" selected?={ p.PHPSettings.PM == "ondemand" }>ondemand</option>
+								<option value="dynamic" selected?={ p.PHPSettings.PM == "dynamic" }>dynamic</option>
+							</select>
+						</div>
+						<div class="space-y-1">
+							<label for="php-max-ch" class="block text-[12px] font-mono text-[var(--text-secondary)]">pm.max_children (0 = inherit)</label>
+							<input id="php-max-ch" type="number" min="0" max="64" name="max_children" value={ fmt.Sprintf("%d", p.PHPSettings.MaxChildren) } class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+						<div class="space-y-1">
+							<label for="php-idle" class="block text-[12px] font-mono text-[var(--text-secondary)]">pm.process_idle_timeout</label>
+							<input id="php-idle" type="text" name="idle_timeout" value={ p.PHPSettings.IdleTimeout } placeholder="Inherit (e.g. 60s)" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+						</div>
+					</div>
+
+					<!-- Slowlog (RT-14) -->
+					<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3 flex flex-wrap items-center justify-between gap-3">
+						<label class="flex items-center gap-2.5 text-[12.5px] cursor-pointer">
+							<input type="checkbox" name="slowlog_enabled" value="1" checked?={ p.PHPSettings.SlowlogEnabled } class="h-4 w-4 accent-[var(--accent)]"/>
+							<span>
+								<strong class="font-medium">Enable PHP-FPM Slowlog</strong>
+								<span class="text-[var(--text-muted)]"> — writes slow traces to <code class="font-mono">logs/php-slow.log</code></span>
+							</span>
+						</label>
+						<div class="flex items-center gap-2 text-[12px]">
+							<label for="php-slow-timeout" class="text-[var(--text-secondary)]">Threshold</label>
+							<input id="php-slow-timeout" type="text" name="slowlog_timeout" value={ p.PHPSettings.SlowlogTimeout } placeholder="5s" class="w-20 h-7 px-2 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-[12px]"/>
+						</div>
+					</div>
+
+					<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-default)]">
+						<span class="text-[11.5px] text-[var(--text-muted)]">
+							User INI overrides: <code class="font-mono">{ p.PHPCustom }</code>
+						</span>
+						<button
+							type="submit"
+							id="save-site-php-settings-btn"
+							disabled?={ p.Busy }
+							class="h-8 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+						>
+							Save Site PHP Settings
+						</button>
+					</div>
+				</form>
+			</div>
+		</section>
 	</div>
 }
 
