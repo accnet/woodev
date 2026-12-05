@@ -1,0 +1,208 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/jobs"
+)
+
+// Backend defines the application-service interface served by /api/v1 (keeps internal/api decoupled from store/docker).
+type Backend interface {
+	VersionInfo() VersionResponse
+	Status(ctx context.Context) (StatusResponse, error)
+	ListJobs(ctx context.Context, limit int) ([]jobs.Job, error)
+	GetJob(ctx context.Context, id jobs.JobID) (*jobs.Job, error)
+	CancelJob(id jobs.JobID) error
+}
+
+// Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
+type Server struct {
+	SocketPath string
+	Backend    Backend
+	Mux        *http.ServeMux
+	HTTP       *http.Server
+	logger     *slog.Logger
+}
+
+// NewServer constructs an API server bound to socketPath.
+func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	mux := http.NewServeMux()
+	s := &Server{
+		SocketPath: socketPath,
+		Backend:    backend,
+		Mux:        mux,
+		logger:     logger,
+	}
+
+	mux.HandleFunc("GET /api/v1/version", s.handleVersion)
+	mux.HandleFunc("GET /api/v1/status", s.handleStatus)
+	mux.HandleFunc("GET /api/v1/jobs", s.handleListJobs)
+	mux.HandleFunc("GET /api/v1/jobs/{id}", s.handleGetJob)
+	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.handleCancelJob)
+
+	s.HTTP = &http.Server{
+		Handler:           s.withHeaders(mux),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	return s
+}
+
+func (s *Server) withHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := s.Backend.VersionInfo()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(HeaderDaemonVer, v.Version)
+		w.Header().Set(HeaderAPIVersion, APIVersion)
+
+		if cliAPI := strings.TrimSpace(r.Header.Get(HeaderAPIVersion)); cliAPI != "" && cliAPI != APIVersion {
+			WriteError(w, core.PreconditionError(
+				fmt.Sprintf("incompatible CLI API version %q (daemon supports %q)", cliAPI, APIVersion),
+				"Upgrade CLI or restart the WooDev daemon so both run the same version.",
+				nil,
+			))
+			return
+		}
+		if cliVer := strings.TrimSpace(r.Header.Get(HeaderCLIVersion)); cliVer != "" && cliVer != v.Version {
+			s.logger.Warn("CLI and daemon versions differ",
+				slog.String("cli_version", cliVer),
+				slog.String("daemon_version", v.Version),
+			)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ListenAndServe creates the Unix socket with mode 0600 and serves until ctx is cancelled.
+// Caller must already hold the daemon flock lock before calling ListenAndServe so removing a stale socket is safe.
+func (s *Server) ListenAndServe(ctx context.Context) error {
+	dir := filepath.Dir(s.SocketPath)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return core.ExternalError("fs", fmt.Sprintf("cannot create socket directory %s", dir), "Check directory permissions.", err)
+	}
+	if err := os.Remove(s.SocketPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return core.ExternalError("fs", fmt.Sprintf("cannot remove stale socket %s", s.SocketPath), "Ensure no other WooDev process owns the socket.", err)
+	}
+
+	ln, err := net.Listen("unix", s.SocketPath)
+	if err != nil {
+		return core.ExternalError("unix", fmt.Sprintf("cannot listen on %s", s.SocketPath), "Verify socket path length and permissions.", err)
+	}
+	if err := os.Chmod(s.SocketPath, 0o600); err != nil {
+		_ = ln.Close()
+		_ = os.Remove(s.SocketPath)
+		return core.ExternalError("fs", "cannot set 0600 permissions on unix socket", "Check filesystem permissions.", err)
+	}
+
+	defer func() {
+		_ = os.Remove(s.SocketPath)
+	}()
+
+	errCh := make(chan error, 1)
+	go func() {
+		if err := s.HTTP.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case <-ctx.Done():
+		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return s.HTTP.Shutdown(shutCtx)
+	case err := <-errCh:
+		return err
+	}
+}
+
+func (s *Server) handleVersion(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.Backend.VersionInfo())
+}
+
+func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	st, err := s.Backend.Status(r.Context())
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) handleListJobs(w http.ResponseWriter, r *http.Request) {
+	limit := 50
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 200 {
+			limit = n
+		}
+	}
+	list, err := s.Backend.ListJobs(r.Context(), limit)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	if list == nil {
+		list = []jobs.Job{}
+	}
+	writeJSON(w, http.StatusOK, JobsResponse{Jobs: list})
+}
+
+func (s *Server) handleGetJob(w http.ResponseWriter, r *http.Request) {
+	id := jobs.JobID(r.PathValue("id"))
+	j, err := s.Backend.GetJob(r.Context(), id)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, j)
+}
+
+func (s *Server) handleCancelJob(w http.ResponseWriter, r *http.Request) {
+	id := jobs.JobID(r.PathValue("id"))
+	if err := s.Backend.CancelJob(id); err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"job_id": id, "status": "cancelling"})
+}
+
+// WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.
+func WriteError(w http.ResponseWriter, err error) {
+	status := core.HTTPStatus(err)
+	env := ErrorEnvelope{
+		Error: APIError{
+			Code:    string(core.KindInternal),
+			Message: err.Error(),
+		},
+	}
+	var ae *core.AppError
+	if errors.As(err, &ae) {
+		env.Error = APIError{
+			Code:    string(ae.Kind),
+			Message: ae.Message,
+			Field:   ae.Field,
+			Hint:    ae.Hint,
+		}
+	}
+	writeJSON(w, status, env)
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}

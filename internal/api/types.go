@@ -1,0 +1,69 @@
+package api
+
+import "github.com/accnet/woodev/internal/jobs"
+
+const (
+	APIVersion        = "v1"
+	HeaderCLIVersion  = "X-WooDev-CLI-Version"
+	HeaderDaemonVer   = "X-WooDev-Daemon-Version"
+	HeaderAPIVersion  = "X-WooDev-API-Version"
+)
+
+// APIError is the serialized error detail inside ErrorEnvelope (docs/contracts/api.md).
+type APIError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Field   string `json:"field,omitempty"`
+	Hint    string `json:"hint,omitempty"`
+}
+
+// ErrorEnvelope wraps API errors consistently across all /api/v1 endpoints.
+type ErrorEnvelope struct {
+	Error APIError `json:"error"`
+}
+
+// VersionResponse matches GET /api/v1/version.
+type VersionResponse struct {
+	Version      string `json:"version"`
+	Commit       string `json:"commit"`
+	APIVersion   string `json:"api_version"`
+	PID          int    `json:"pid"`
+	PanelURL     string `json:"panel_url"`
+	BootstrapURL string `json:"bootstrap_url"`
+	Workspace    string `json:"workspace"`
+}
+
+// ServiceSummary summarizes a shared stack service for status reporting.
+type ServiceSummary struct {
+	Name     string `json:"name"`
+	Desired  string `json:"desired"`
+	Observed string `json:"observed"`
+	Health   string `json:"health"`
+}
+
+// SitesSummary counts sites by lifecycle state.
+type SitesSummary struct {
+	Total    int `json:"total"`
+	Ready    int `json:"ready"`
+	Disabled int `json:"disabled"`
+	Degraded int `json:"degraded"`
+	Error    int `json:"error"`
+}
+
+// StatusResponse matches GET /api/v1/status.
+type StatusResponse struct {
+	Initialized     bool             `json:"initialized"`
+	DockerReachable bool             `json:"docker_reachable"`
+	StackHealth     string           `json:"stack_health"`
+	Services        []ServiceSummary `json:"services"`
+	SitesSummary    SitesSummary     `json:"sites_summary"`
+	ActiveJobs      int              `json:"active_jobs"`
+	PID             int              `json:"pid"`
+	PanelURL        string           `json:"panel_url"`
+	Workspace       string           `json:"workspace"`
+}
+
+// JobsResponse matches GET /api/v1/jobs.
+type JobsResponse struct {
+	Jobs []jobs.Job `json:"jobs"`
+}

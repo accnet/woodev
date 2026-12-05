@@ -1,0 +1,140 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/jobs"
+)
+
+type stubBackend struct {
+	version VersionResponse
+	status  StatusResponse
+	jobs    []jobs.Job
+}
+
+func (b *stubBackend) VersionInfo() VersionResponse { return b.version }
+func (b *stubBackend) Status(context.Context) (StatusResponse, error) {
+	return b.status, nil
+}
+func (b *stubBackend) ListJobs(context.Context, int) ([]jobs.Job, error) {
+	return b.jobs, nil
+}
+func (b *stubBackend) GetJob(_ context.Context, id jobs.JobID) (*jobs.Job, error) {
+	for i := range b.jobs {
+		if b.jobs[i].ID == id {
+			cp := b.jobs[i]
+			return &cp, nil
+		}
+	}
+	return nil, core.NotFoundError("job not found", "Check ID.", nil)
+}
+func (b *stubBackend) CancelJob(id jobs.JobID) error {
+	if id == "j_missing" {
+		return core.NotFoundError("missing", "", nil)
+	}
+	return nil
+}
+
+func TestUnixSocket0600AndRoundTrip(t *testing.T) {
+	sock := filepath.Join(t.TempDir(), "woodev.sock")
+	backend := &stubBackend{
+		version: VersionResponse{
+			Version:      "0.1.0-test",
+			Commit:       "abc123",
+			APIVersion:   APIVersion,
+			PID:          os.Getpid(),
+			PanelURL:     "http://127.0.0.1:7070",
+			BootstrapURL: "http://127.0.0.1:7070/auth?token=tok",
+			Workspace:    "/tmp/ws",
+		},
+		status: StatusResponse{
+			Initialized:     true,
+			DockerReachable: true,
+			StackHealth:     "healthy",
+			ActiveJobs:      1,
+			PID:             os.Getpid(),
+			PanelURL:        "http://127.0.0.1:7070",
+		},
+		jobs: []jobs.Job{
+			{ID: "j_1", Type: "stack.start", Status: jobs.StatusRunning, ProgressPct: 50},
+		},
+	}
+
+	srv := NewServer(sock, backend, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- srv.ListenAndServe(ctx) }()
+
+	// Wait for socket to appear
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(sock); err == nil {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+
+	// Verify strict 0600 socket permissions
+	info, err := os.Stat(sock)
+	if err != nil {
+		t.Fatalf("stat socket: %v", err)
+	}
+	if perm := info.Mode().Perm(); perm != 0o600 {
+		t.Fatalf("socket mode = %o, want 0600", perm)
+	}
+
+	cli := NewClient(sock, "0.1.0-test")
+
+	ver, err := cli.Version(context.Background())
+	if err != nil {
+		t.Fatalf("Version: %v", err)
+	}
+	if ver.Version != "0.1.0-test" || ver.APIVersion != "v1" {
+		t.Errorf("unexpected version: %+v", ver)
+	}
+
+	st, err := cli.Status(context.Background())
+	if err != nil {
+		t.Fatalf("Status: %v", err)
+	}
+	if !st.DockerReachable || st.ActiveJobs != 1 {
+		t.Errorf("unexpected status: %+v", st)
+	}
+
+	list, err := cli.ListJobs(context.Background(), 10)
+	if err != nil || len(list) != 1 || list[0].ID != "j_1" {
+		t.Fatalf("ListJobs = %+v, err = %v", list, err)
+	}
+
+	_, err = cli.GetJob(context.Background(), "j_nope")
+	if !errors.Is(err, core.ErrNotFound) {
+		t.Errorf("GetJob missing err = %v, want ErrNotFound", err)
+	}
+
+	// Incompatible API header rejected with 412 Precondition Failed
+	req, _ := http.NewRequest(http.MethodGet, "http://unix/api/v1/version", nil)
+	req.Header.Set(HeaderAPIVersion, "v99")
+	resp, err := cli.HTTP.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusPreconditionFailed {
+		t.Errorf("incompatible API version status = %d, want 412", resp.StatusCode)
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("shutdown err: %v", err)
+	}
+	if _, err := os.Stat(sock); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("expected socket removed on shutdown, got err=%v", err)
+	}
+}

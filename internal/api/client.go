@@ -1,0 +1,171 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/jobs"
+)
+
+// Client calls the WooDev daemon /api/v1 over its local Unix domain socket.
+type Client struct {
+	SocketPath string
+	CLIVersion string
+	HTTP       *http.Client
+}
+
+// NewClient constructs a Unix-socket API client.
+func NewClient(socketPath, cliVersion string) *Client {
+	tr := &http.Transport{
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, "unix", socketPath)
+		},
+	}
+	return &Client{
+		SocketPath: socketPath,
+		CLIVersion: cliVersion,
+		HTTP: &http.Client{
+			Transport: tr,
+			Timeout:   15 * time.Second,
+		},
+	}
+}
+
+// Ping checks whether the daemon is reachable on the Unix socket.
+func (c *Client) Ping(ctx context.Context) (*VersionResponse, error) {
+	return c.Version(ctx)
+}
+
+// Version queries GET /api/v1/version and validates API version compatibility.
+func (c *Client) Version(ctx context.Context) (*VersionResponse, error) {
+	var out VersionResponse
+	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/version", nil, &out); err != nil {
+		return nil, err
+	}
+	if out.APIVersion != "" && out.APIVersion != APIVersion {
+		return nil, core.PreconditionError(
+			fmt.Sprintf("daemon API version %q is incompatible with CLI API version %q", out.APIVersion, APIVersion),
+			"Restart the WooDev daemon or update the CLI binary.",
+			nil,
+		)
+	}
+	return &out, nil
+}
+
+// Status queries GET /api/v1/status.
+func (c *Client) Status(ctx context.Context) (*StatusResponse, error) {
+	var out StatusResponse
+	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/status", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListJobs queries GET /api/v1/jobs.
+func (c *Client) ListJobs(ctx context.Context, limit int) ([]jobs.Job, error) {
+	path := "/api/v1/jobs"
+	if limit > 0 {
+		path = fmt.Sprintf("/api/v1/jobs?limit=%d", limit)
+	}
+	var out JobsResponse
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &out); err != nil {
+		return nil, err
+	}
+	return out.Jobs, nil
+}
+
+// GetJob queries GET /api/v1/jobs/{id}.
+func (c *Client) GetJob(ctx context.Context, id jobs.JobID) (*jobs.Job, error) {
+	var out jobs.Job
+	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/jobs/"+string(id), nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CancelJob calls POST /api/v1/jobs/{id}/cancel.
+func (c *Client) CancelJob(ctx context.Context, id jobs.JobID) error {
+	return c.doJSON(ctx, http.MethodPost, "/api/v1/jobs/"+string(id)+"/cancel", nil, nil)
+}
+
+// CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).
+func CheckVersionCompat(cliVersion, daemonVersion string) string {
+	cv := strings.TrimSpace(cliVersion)
+	dv := strings.TrimSpace(daemonVersion)
+	if cv == "" || dv == "" || cv == dv {
+		return ""
+	}
+	return fmt.Sprintf("CLI version (%s) differs from running daemon (%s); consider restarting `woodev serve`.", cv, dv)
+}
+
+func (c *Client) doJSON(ctx context.Context, method, path string, body any, dst any) error {
+	var rdr io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		rdr = bytes.NewReader(raw)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, "http://unix"+path, rdr)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(HeaderAPIVersion, APIVersion)
+	if c.CLIVersion != "" {
+		req.Header.Set(HeaderCLIVersion, c.CLIVersion)
+	}
+
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return core.ExternalError("daemon", fmt.Sprintf("cannot connect to WooDev daemon at %s", c.SocketPath), "Run `woodev serve` or let the CLI auto-start the daemon.", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
+	if err != nil {
+		return err
+	}
+
+	if resp.StatusCode >= 400 {
+		return decodeAPIError(resp.StatusCode, raw)
+	}
+	if dst != nil && len(raw) > 0 {
+		if err := json.Unmarshal(raw, dst); err != nil {
+			return fmt.Errorf("decode %s response: %w", path, err)
+		}
+	}
+	return nil
+}
+
+func decodeAPIError(status int, raw []byte) error {
+	var env ErrorEnvelope
+	if err := json.Unmarshal(raw, &env); err == nil && env.Error.Message != "" {
+		switch core.ErrorKind(env.Error.Code) {
+		case core.KindValidation:
+			return core.ValidationError(env.Error.Field, env.Error.Message, env.Error.Hint, nil)
+		case core.KindNotFound:
+			return core.NotFoundError(env.Error.Message, env.Error.Hint, nil)
+		case core.KindConflict:
+			return core.ConflictError(env.Error.Message, env.Error.Hint, nil)
+		case core.KindPrecondition:
+			return core.PreconditionError(env.Error.Message, env.Error.Hint, nil)
+		case core.KindExternal:
+			return core.ExternalError("daemon", env.Error.Message, env.Error.Hint, nil)
+		default:
+			return &core.AppError{Kind: core.KindInternal, Message: env.Error.Message, Hint: env.Error.Hint}
+		}
+	}
+	return core.ExternalError("daemon", fmt.Sprintf("daemon returned HTTP %d: %s", status, strings.TrimSpace(string(raw))), "", nil)
+}
