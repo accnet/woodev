@@ -17,6 +17,7 @@ import (
 	"github.com/accnet/woodev/internal/api"
 	"github.com/accnet/woodev/internal/app"
 	"github.com/accnet/woodev/internal/core"
+	"github.com/accnet/woodev/internal/dns"
 	"github.com/accnet/woodev/internal/docker"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
@@ -415,7 +416,42 @@ func main() {
 		},
 	}
 
-	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd)
+	// woodev hosts [render|ps1|apply] — explicit opt-in helper for .test domains (DNS-01; never auto-elevates)
+	var (
+		hostsFileFlag    string
+		hostsDomainsFlag []string
+	)
+	hostsCmd := &cobra.Command{
+		Use:   "hosts [render|ps1|apply]",
+		Short: "Render or apply managed # woodev begin/end hosts entries for optional .test domains",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			action := "render"
+			if len(args) == 1 {
+				action = args[0]
+			}
+			switch action {
+			case "render":
+				_, _ = fmt.Fprint(cmd.OutOrStdout(), dns.RenderHostsBlock(hostsDomainsFlag))
+				return nil
+			case "ps1":
+				_, _ = fmt.Fprint(cmd.OutOrStdout(), dns.RenderWindowsHostsHelperPS1(hostsDomainsFlag))
+				return nil
+			case "apply":
+				if err := dns.ApplyHostsBlockToFile(hostsFileFlag, hostsDomainsFlag); err != nil {
+					return err
+				}
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Updated managed WooDev block in %s.\n", hostsFileFlag)
+				return nil
+			default:
+				return core.ValidationError("action", "unsupported hosts action "+action, "Use render, ps1, or apply.", nil)
+			}
+		},
+	}
+	hostsCmd.Flags().StringVar(&hostsFileFlag, "file", "/etc/hosts", "Target hosts file for apply")
+	hostsCmd.Flags().StringSliceVar(&hostsDomainsFlag, "domain", nil, ".test domains to include in managed block")
+
+	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd, autostartCmd, hostsCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(core.CLIExitCode(err))
