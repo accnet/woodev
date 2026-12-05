@@ -481,11 +481,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** DB-11, DB-12 · **Status:** Done · **Objective:** Tab Database của site gom các action trên.
 
 ### RDS-01 · Redis service & per-site ACL — M
-- **Feature:** F09 · **Deps:** SPK-04, REL-02 · **Status:** In progress (gemini) · **Objective:** Service redis (image theo SPK-04), `aclfile` sinh ra trong thư mục mount, allocate DB index + user/password per site, apply bằng `ACL LOAD` (không restart).
+- **Feature:** F09 · **Deps:** SPK-04, REL-02 · **Status:** Done · **Objective:** Service redis (image theo SPK-04), `aclfile` sinh ra trong thư mục mount, allocate DB index + user/password per site, apply bằng `ACL LOAD` (không restart).
 - **Tests:** integration quyền user.
 
 ### RDS-02 · Object cache toggle, flush, stats — M
-- **Deps:** RDS-01 · **Objective:** Bật: cài plugin Redis Object Cache + constants + `wp redis enable`; tắt ngược lại; Clear cache = FLUSHDB DB của site; memory/keys per DB.
+- **Deps:** RDS-01 · **Status:** In progress (gemini) · **Objective:** Bật: cài plugin Redis Object Cache + constants + `wp redis enable`; tắt ngược lại; Clear cache = FLUSHDB DB của site; memory/keys per DB.
 - **Tests:** integration.
 
 ### RDS-03 · Cache isolation tests — S
