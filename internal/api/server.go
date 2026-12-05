@@ -24,6 +24,14 @@ type Backend interface {
 	VersionInfo() VersionResponse
 	Status(ctx context.Context) (StatusResponse, error)
 	Doctor(ctx context.Context) platform.PreflightReport
+	Services(ctx context.Context) ServicesResponse
+	InitAPI(ctx context.Context, req InitRequest, actor string) (jobs.JobID, error)
+	StartStack(ctx context.Context, actor string) (jobs.JobID, error)
+	StopStack(ctx context.Context, actor string) (jobs.JobID, error)
+	RestartStack(ctx context.Context, actor string) (jobs.JobID, error)
+	StartService(ctx context.Context, service, actor string) (jobs.JobID, error)
+	StopService(ctx context.Context, service, actor string) (jobs.JobID, error)
+	RestartService(ctx context.Context, service, actor string) (jobs.JobID, error)
 	ListJobs(ctx context.Context, limit int) ([]jobs.Job, error)
 	GetJob(ctx context.Context, id jobs.JobID) (*jobs.Job, error)
 	CancelJob(id jobs.JobID) error
@@ -54,6 +62,10 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("GET /api/v1/version", s.handleVersion)
 	mux.HandleFunc("GET /api/v1/status", s.handleStatus)
 	mux.HandleFunc("GET /api/v1/doctor", s.handleDoctor)
+	mux.HandleFunc("POST /api/v1/init", s.handleInit)
+	mux.HandleFunc("GET /api/v1/services", s.handleServices)
+	mux.HandleFunc("POST /api/v1/stack/{action}", s.handleStackAction)
+	mux.HandleFunc("POST /api/v1/services/{name}/{action}", s.handleServiceAction)
 	mux.HandleFunc("GET /api/v1/jobs", s.handleListJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.handleGetJob)
 	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.handleCancelJob)
@@ -148,6 +160,70 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleDoctor(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.Backend.Doctor(r.Context()))
+}
+
+func (s *Server) handleInit(w http.ResponseWriter, r *http.Request) {
+	var req InitRequest
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req)
+	}
+	id, err := s.Backend.InitAPI(r.Context(), req, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleServices(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.Backend.Services(r.Context()))
+}
+
+func (s *Server) handleStackAction(w http.ResponseWriter, r *http.Request) {
+	var (
+		id  jobs.JobID
+		err error
+	)
+	switch r.PathValue("action") {
+	case "start":
+		id, err = s.Backend.StartStack(r.Context(), "cli")
+	case "stop":
+		id, err = s.Backend.StopStack(r.Context(), "cli")
+	case "restart":
+		id, err = s.Backend.RestartStack(r.Context(), "cli")
+	default:
+		WriteError(w, core.ValidationError("action", "unsupported stack action", "Use start, stop, or restart.", nil))
+		return
+	}
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleServiceAction(w http.ResponseWriter, r *http.Request) {
+	svc := r.PathValue("name")
+	var (
+		id  jobs.JobID
+		err error
+	)
+	switch r.PathValue("action") {
+	case "start":
+		id, err = s.Backend.StartService(r.Context(), svc, "cli")
+	case "stop":
+		id, err = s.Backend.StopService(r.Context(), svc, "cli")
+	case "restart":
+		id, err = s.Backend.RestartService(r.Context(), svc, "cli")
+	default:
+		WriteError(w, core.ValidationError("action", "unsupported service action", "Use start, stop, or restart.", nil))
+		return
+	}
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
 }
 
 func (s *Server) handleListJobs(w http.ResponseWriter, r *http.Request) {

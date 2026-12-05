@@ -286,12 +286,23 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 		}
 	}
 
+	snap := d.watcher.Snapshot()
+	svcs := make([]api.ServiceSummary, 0, len(snap.Services))
+	for _, s := range snap.Services {
+		svcs = append(svcs, api.ServiceSummary{
+			Name:     s.Name,
+			Desired:  s.Desired,
+			Observed: s.Observed,
+			Health:   s.Health,
+		})
+	}
+
 	stackHealth := "not_initialized"
 	if initialized {
-		if dockerOK {
-			stackHealth = "unknown"
-		} else {
+		if !dockerOK {
 			stackHealth = "docker_unavailable"
+		} else {
+			stackHealth = snap.StackHealth
 		}
 	}
 
@@ -299,7 +310,7 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 		Initialized:     initialized,
 		DockerReachable: dockerOK,
 		StackHealth:     stackHealth,
-		Services:        []api.ServiceSummary{},
+		Services:        svcs,
 		SitesSummary:    sitesSummary,
 		ActiveJobs:      activeJobs,
 		PID:             os.Getpid(),
@@ -309,7 +320,92 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 }
 
 func (d *Daemon) Doctor(ctx context.Context) platform.PreflightReport {
-	return platform.RunPreflight(ctx, d.cfg.Paths.Root, d.docker, docker.NewComposeRunner())
+	return platform.RunPreflight(ctx, d.cfg.Paths.Root, d.docker, d.compose)
+}
+
+func (d *Daemon) Services(_ context.Context) api.ServicesResponse {
+	snap := d.watcher.Snapshot()
+	out := make([]api.ServiceSummary, 0, len(snap.Services))
+	for _, s := range snap.Services {
+		out = append(out, api.ServiceSummary{
+			Name:     s.Name,
+			Desired:  s.Desired,
+			Observed: s.Observed,
+			Health:   s.Health,
+		})
+	}
+	return api.ServicesResponse{
+		DockerReachable: snap.DockerReachable,
+		StackHealth:     snap.StackHealth,
+		Services:        out,
+	}
+}
+
+func (d *Daemon) InitAPI(ctx context.Context, req api.InitRequest, actor string) (jobs.JobID, error) {
+	if req.SkipStackStart {
+		ws := strings.TrimSpace(req.WorkspacePath)
+		if ws == "" {
+			ws = d.cfg.Paths.Root
+		}
+		autoStart := req.AutoStart
+		return d.jobs.Submit(ctx, jobs.Spec{
+			Type:       "onboarding.init",
+			TargetType: "stack",
+			TargetID:   "woodev",
+			Actor:      actor,
+			Locks:      []jobs.LockRequest{{Key: "stack", Mode: jobs.LockWrite}},
+			Steps: []jobs.Step{
+				{
+					Name:      "Initialize workspace & verify POSIX ACL",
+					Weight:    60,
+					Resumable: true,
+					Timeout:   30 * time.Second,
+					Do: func(ctx context.Context, sc *jobs.StepContext) error {
+						cfg, err := settings.InitWorkspace(ctx, d.store, settings.InitOptions{
+							WorkspacePath:    ws,
+							ProjectName:      req.ProjectName,
+							HTTPPort:         req.HTTPPort,
+							HTTPSPort:        req.HTTPSPort,
+							MailpitPort:      req.MailpitPort,
+							DomainSuffix:     req.DomainSuffix,
+							DefaultRuntimeID: req.DefaultRuntimeID,
+							AutoStart:        &autoStart,
+						})
+						if err != nil {
+							return err
+						}
+						sc.Logf("Workspace initialized (project=%s HTTP=%d HTTPS=%d suffix=%s).", cfg.ProjectName, cfg.HTTPPort, cfg.HTTPSPort, cfg.DomainSuffix)
+						return nil
+					},
+				},
+				{
+					Name:      "Render & validate compose.yaml",
+					Weight:    40,
+					Resumable: true,
+					Timeout:   30 * time.Second,
+					Do: func(ctx context.Context, sc *jobs.StepContext) error {
+						spec := d.buildCurrentSpec(ctx)
+						hash, err := d.stackMgr.ApplyCompose(ctx, spec)
+						if err != nil {
+							return err
+						}
+						_ = d.settings.SetKey(ctx, "compose_hash", hash)
+						sc.Logf("compose.yaml validated (sha256=%s).", hash[:12])
+						return nil
+					},
+				},
+			},
+		})
+	}
+	return d.StartInitJob(ctx, web.OnboardingInitRequest{
+		WorkspacePath:    req.WorkspacePath,
+		HTTPPort:         req.HTTPPort,
+		HTTPSPort:        req.HTTPSPort,
+		MailpitPort:      req.MailpitPort,
+		DomainSuffix:     req.DomainSuffix,
+		DefaultRuntimeID: req.DefaultRuntimeID,
+		AutoStart:        req.AutoStart,
+	}, actor)
 }
 
 func (d *Daemon) ListJobs(ctx context.Context, limit int) ([]jobs.Job, error) {

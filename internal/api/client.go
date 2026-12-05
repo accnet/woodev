@@ -107,6 +107,65 @@ func (c *Client) CancelJob(ctx context.Context, id jobs.JobID) error {
 	return c.doJSON(ctx, http.MethodPost, "/api/v1/jobs/"+string(id)+"/cancel", nil, nil)
 }
 
+// Init calls POST /api/v1/init and returns the queued job ID.
+func (c *Client) Init(ctx context.Context, req InitRequest) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	if err := c.doJSON(ctx, http.MethodPost, "/api/v1/init", req, &out); err != nil {
+		return "", err
+	}
+	return out.JobID, nil
+}
+
+// StackAction calls POST /api/v1/stack/{start|stop|restart}.
+func (c *Client) StackAction(ctx context.Context, action string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	if err := c.doJSON(ctx, http.MethodPost, "/api/v1/stack/"+action, nil, &out); err != nil {
+		return "", err
+	}
+	return out.JobID, nil
+}
+
+// ServiceAction calls POST /api/v1/services/{name}/{start|stop|restart}.
+func (c *Client) ServiceAction(ctx context.Context, service, action string) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	if err := c.doJSON(ctx, http.MethodPost, "/api/v1/services/"+service+"/"+action, nil, &out); err != nil {
+		return "", err
+	}
+	return out.JobID, nil
+}
+
+// WaitJob polls GET /api/v1/jobs/{id} until the job reaches a terminal state.
+func (c *Client) WaitJob(ctx context.Context, id jobs.JobID, onProgress func(*jobs.Job)) (*jobs.Job, error) {
+	var lastPct = -1
+	var lastStatus jobs.Status
+	for {
+		j, err := c.GetJob(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if onProgress != nil && (j.ProgressPct != lastPct || j.Status != lastStatus) {
+			lastPct = j.ProgressPct
+			lastStatus = j.Status
+			onProgress(j)
+		}
+		if j.Status.IsTerminal() {
+			if j.Status != jobs.StatusSucceeded {
+				msg := j.ErrorMessage
+				if msg == "" {
+					msg = fmt.Sprintf("job %s ended with status %s", id, j.Status)
+				}
+				return j, core.ExternalError("job", msg, "Inspect job details via `woodev status` or panel Activity drawer.", nil)
+			}
+			return j, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(150 * time.Millisecond):
+		}
+	}
+}
+
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).
 func CheckVersionCompat(cliVersion, daemonVersion string) string {
 	cv := strings.TrimSpace(cliVersion)

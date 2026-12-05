@@ -67,3 +67,29 @@ type StatusResponse struct {
 type JobsResponse struct {
 	Jobs []jobs.Job `json:"jobs"`
 }
+
+// JobAcceptedResponse is returned with 202 Accepted for async infrastructure mutations.
+type JobAcceptedResponse struct {
+	JobID  jobs.JobID `json:"job_id"`
+	Status string     `json:"status"`
+}
+
+// ServicesResponse matches GET /api/v1/services.
+type ServicesResponse struct {
+	DockerReachable bool             `json:"docker_reachable"`
+	StackHealth     string           `json:"stack_health"`
+	Services        []ServiceSummary `json:"services"`
+}
+
+// InitRequest matches POST /api/v1/init.
+type InitRequest struct {
+	WorkspacePath    string `json:"workspace_path,omitempty"`
+	ProjectName      string `json:"project_name,omitempty"`
+	HTTPPort         int    `json:"http_port,omitempty"`
+	HTTPSPort        int    `json:"https_port,omitempty"`
+	MailpitPort      int    `json:"mailpit_port,omitempty"`
+	DomainSuffix     string `json:"domain_suffix,omitempty"`
+	DefaultRuntimeID string `json:"default_runtime_id,omitempty"`
+	AutoStart        bool   `json:"auto_start"`
+	SkipStackStart   bool   `json:"skip_stack_start,omitempty"`
+}

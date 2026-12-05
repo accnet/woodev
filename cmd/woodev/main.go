@@ -18,6 +18,7 @@ import (
 	"github.com/accnet/woodev/internal/app"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/docker"
+	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/platform"
 	webassets "github.com/accnet/woodev/web"
 	"github.com/spf13/cobra"
@@ -160,6 +161,13 @@ func main() {
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Initialized:   %v\n", st.Initialized)
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Docker:        %v\n", st.DockerReachable)
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Stack health:  %s\n", st.StackHealth)
+			if len(st.Services) > 0 {
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "Services:")
+				for _, svc := range st.Services {
+					_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  %-14s observed=%-8s health=%-10s desired=%s\n",
+						svc.Name, svc.Observed, svc.Health, svc.Desired)
+				}
+			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Sites:         %d total (%d ready, %d disabled, %d error)\n",
 				st.SitesSummary.Total, st.SitesSummary.Ready, st.SitesSummary.Disabled, st.SitesSummary.Error)
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Active jobs:   %d\n", st.ActiveJobs)
@@ -236,7 +244,125 @@ func main() {
 	}
 	doctorCmd.Flags().BoolVar(&doctorJSON, "json", false, "Output preflight report as JSON")
 
-	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd)
+	// woodev init
+	var (
+		initHTTPPort    int
+		initHTTPSPort   int
+		initMailpitPort int
+		initSuffix      string
+		initPHP         string
+		initProject     string
+		initAutoStart   bool
+		initNoStart     bool
+		initJSON        bool
+	)
+	initCmd := &cobra.Command{
+		Use:   "init",
+		Short: "Initialize WooDev workspace, validate compose.yaml, and start the shared LEMP stack",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			paths, sock, err := resolveSocket()
+			if err != nil {
+				return err
+			}
+			cli, _, err := ensureDaemonClient(cmd.Context(), paths, sock, panelPortFlag, true)
+			if err != nil {
+				return err
+			}
+			jobID, err := cli.Init(cmd.Context(), api.InitRequest{
+				WorkspacePath:    paths.Root,
+				ProjectName:      initProject,
+				HTTPPort:         initHTTPPort,
+				HTTPSPort:        initHTTPSPort,
+				MailpitPort:      initMailpitPort,
+				DomainSuffix:     initSuffix,
+				DefaultRuntimeID: initPHP,
+				AutoStart:        initAutoStart,
+				SkipStackStart:   initNoStart,
+			})
+			if err != nil {
+				return err
+			}
+			j, err := cli.WaitJob(cmd.Context(), jobID, func(cur *jobs.Job) {
+				if !initJSON {
+					_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "[%3d%%] %s (%s)\n", cur.ProgressPct, cur.Type, cur.Status)
+				}
+			})
+			if err != nil {
+				return err
+			}
+			if initJSON {
+				enc := json.NewEncoder(cmd.OutOrStdout())
+				enc.SetIndent("", "  ")
+				return enc.Encode(j)
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "WooDev workspace initialized cleanly (job=%s).\n", j.ID)
+			return nil
+		},
+	}
+	initCmd.Flags().IntVar(&initHTTPPort, "http-port", 8080, "HTTP port for Nginx (default 8080)")
+	initCmd.Flags().IntVar(&initHTTPSPort, "https-port", 8443, "HTTPS port for Nginx (default 8443)")
+	initCmd.Flags().IntVar(&initMailpitPort, "mailpit-port", 8025, "Mailpit UI port (default 8025)")
+	initCmd.Flags().StringVar(&initSuffix, "domain-suffix", ".localhost", "Default site domain suffix (.localhost or .test)")
+	initCmd.Flags().StringVar(&initPHP, "php", "php-8.3", "Default PHP runtime ID")
+	initCmd.Flags().StringVar(&initProject, "project", "", "Override Docker Compose project name (default woodev)")
+	initCmd.Flags().BoolVar(&initAutoStart, "auto-start", true, "Enable daemon & stack auto-start")
+	initCmd.Flags().BoolVar(&initNoStart, "no-start", false, "Initialize workspace and compose.yaml without starting containers yet")
+	initCmd.Flags().BoolVar(&initJSON, "json", false, "Output completed job JSON")
+
+	makeLifecycleCmd := func(action, short string) *cobra.Command {
+		var asJSON bool
+		c := &cobra.Command{
+			Use:   action + " [service]",
+			Short: short,
+			Args:  cobra.MaximumNArgs(1),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				paths, sock, err := resolveSocket()
+				if err != nil {
+					return err
+				}
+				cli, _, err := ensureDaemonClient(cmd.Context(), paths, sock, panelPortFlag, true)
+				if err != nil {
+					return err
+				}
+				var jobID jobs.JobID
+				if len(args) == 1 {
+					jobID, err = cli.ServiceAction(cmd.Context(), args[0], action)
+				} else {
+					jobID, err = cli.StackAction(cmd.Context(), action)
+				}
+				if err != nil {
+					return err
+				}
+				j, err := cli.WaitJob(cmd.Context(), jobID, func(cur *jobs.Job) {
+					if !asJSON {
+						_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "[%3d%%] %s (%s)\n", cur.ProgressPct, cur.Type, cur.Status)
+					}
+				})
+				if err != nil {
+					return err
+				}
+				if asJSON {
+					enc := json.NewEncoder(cmd.OutOrStdout())
+					enc.SetIndent("", "  ")
+					return enc.Encode(j)
+				}
+				target := "shared stack"
+				if len(args) == 1 {
+					target = "service " + args[0]
+				}
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Completed %s for %s (job=%s).\n", action, target, j.ID)
+				return nil
+			},
+		}
+		c.Flags().BoolVar(&asJSON, "json", false, "Output completed job JSON")
+		return c
+	}
+
+	startCmd := makeLifecycleCmd("start", "Start the shared LEMP stack (or a single service)")
+	stopCmd := makeLifecycleCmd("stop", "Stop the shared LEMP stack (or a single service) preserving volumes")
+	restartCmd := makeLifecycleCmd("restart", "Restart the shared LEMP stack (or a single service)")
+
+	rootCmd.AddCommand(versionCmd, serveCmd, statusCmd, openCmd, doctorCmd, initCmd, startCmd, stopCmd, restartCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(core.CLIExitCode(err))

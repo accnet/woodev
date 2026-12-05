@@ -28,6 +28,22 @@ func (b *stubBackend) Status(context.Context) (StatusResponse, error) {
 func (b *stubBackend) Doctor(context.Context) platform.PreflightReport {
 	return b.doctor
 }
+func (b *stubBackend) Services(context.Context) ServicesResponse { return ServicesResponse{} }
+func (b *stubBackend) InitAPI(context.Context, InitRequest, string) (jobs.JobID, error) {
+	return "j_init", nil
+}
+func (b *stubBackend) StartStack(context.Context, string) (jobs.JobID, error)   { return "j_s1", nil }
+func (b *stubBackend) StopStack(context.Context, string) (jobs.JobID, error)    { return "j_s2", nil }
+func (b *stubBackend) RestartStack(context.Context, string) (jobs.JobID, error) { return "j_s3", nil }
+func (b *stubBackend) StartService(context.Context, string, string) (jobs.JobID, error) {
+	return "j_sv1", nil
+}
+func (b *stubBackend) StopService(context.Context, string, string) (jobs.JobID, error) {
+	return "j_sv2", nil
+}
+func (b *stubBackend) RestartService(context.Context, string, string) (jobs.JobID, error) {
+	return "j_sv3", nil
+}
 func (b *stubBackend) ListJobs(context.Context, int) ([]jobs.Job, error) {
 	return b.jobs, nil
 }
