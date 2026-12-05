@@ -272,12 +272,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Chạy lại idempotent; workspace đã có dữ liệu không bị ghi đè; từ chối workspace trên `/mnt/*` với giải thích.
 
 ### ONB-04 · First-run wizard UI — M
-- **Deps:** ONB-03, FND-11 · **Status:** In progress (gemini) · **Objective:** Màn hình first-run: kết quả preflight, chọn workspace, ports (mặc định 8080/8443), domain suffix (mặc định `.localhost`, tùy chọn `.test`), PHP mặc định → submit chạy job "Initialize stack" (build image, up, health) với progress.
+- **Deps:** ONB-03, FND-11 · **Status:** Done · **Objective:** Màn hình first-run: kết quả preflight, chọn workspace, ports (mặc định 8080/8443), domain suffix (mặc định `.localhost`, tùy chọn `.test`), PHP mặc định → submit chạy job "Initialize stack" (build image, up, health) với progress.
 - **AC:** Blocker chặn tiếp tục kèm hint; refresh giữa chừng thấy job đang chạy; xong chuyển tới Websites (empty state có CTA tạo site).
 - **Tests:** Playwright full onboarding trên project test.
 
 ### ONB-05 · CLI init/start/stop/status — S
-- **Deps:** ONB-03, STK-02, FND-12 · **Objective:** `woodev init` (non-interactive flags + interactive), `woodev start|stop`, `woodev status` (stack + sites summary), dùng chung service với UI.
+- **Deps:** ONB-03, STK-02, FND-12 · **Status:** In progress (gemini) · **Objective:** `woodev init` (non-interactive flags + interactive), `woodev start|stop`, `woodev status` (stack + sites summary), dùng chung service với UI.
 - **Tests:** integration CLI end-to-end trên project test.
 
 ### ONB-06 · Startup reconcile & autostart — M
