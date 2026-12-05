@@ -482,6 +482,17 @@ func (r *Repository) SetHTTPSEnabled(ctx context.Context, siteID string, enabled
 	return err
 }
 
+// SetXdebugEnabled persists `sites.xdebug_enabled` (XDB-01).
+func (r *Repository) SetXdebugEnabled(ctx context.Context, siteID string, enabled bool) error {
+	val := 0
+	if enabled {
+		val = 1
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	_, err := r.store.Writer().ExecContext(ctx, `UPDATE sites SET xdebug_enabled = ?, updated_at = ? WHERE id = ?`, val, now, siteID)
+	return err
+}
+
 // UpdateMetadata updates display name, domain (checking uniqueness), and wp_env_type for a site (SITE-21).
 func (r *Repository) UpdateMetadata(ctx context.Context, siteID, name, domain, wpEnvType string) error {
 	if domain != "" {

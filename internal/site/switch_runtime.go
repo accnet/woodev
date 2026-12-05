@@ -46,7 +46,7 @@ func NormalizeRuntimeID(raw string) string {
 // If Nginx reload or HTTP probe fails, automatic Undo restores the original upstream and removes the temporary new pool.
 func (o *Orchestrator) SwitchRuntime(ctx context.Context, slug, targetRuntimeID, actor string) (jobs.JobID, error) {
 	targetRuntimeID = NormalizeRuntimeID(targetRuntimeID)
-	if err := runtime.ValidatePHPVersion(strings.TrimPrefix(targetRuntimeID, "php-")); err != nil {
+	if err := runtime.ValidatePHPVersion(strings.TrimSuffix(strings.TrimPrefix(targetRuntimeID, "php-"), "-debug")); err != nil {
 		return "", err
 	}
 	s, err := o.cfg.Repo.GetBySlug(ctx, slug)

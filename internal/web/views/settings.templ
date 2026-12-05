@@ -20,14 +20,19 @@ type SettingsPageProps struct {
 }
 
 type SettingsRestartConfirm struct {
-	Summary     string
-	HTTPPort    int
-	HTTPSPort   int
-	MailpitPort int
-	Suffix      string
-	RuntimeID   string
-	AutoStart   bool
-	Appearance  string
+	Summary         string
+	HTTPPort        int
+	HTTPSPort       int
+	MailpitPort     int
+	Suffix          string
+	RuntimeID       string
+	AutoStart       bool
+	Appearance      string
+	LANAccess       bool
+	RetentionCount  int
+	DefaultIDE      string
+	DefaultSiteKind string
+	DefaultWPDebug  bool
 }
 
 templ SettingsPage(p SettingsPageProps) {
@@ -217,6 +222,56 @@ templ SettingsContent(p SettingsPageProps) {
 							})
 						}
 					</div>
+					<div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[var(--border-default)]">
+						@components.Field(components.FieldProps{
+							ID:    "set-default-ide",
+							Label: "Default IDE Command",
+							Hint:  "Used by 'Open IDE' (e.g. code, cursor, phpstorm).",
+						}) {
+							@components.Input(components.InputProps{
+								ID:    "set-default-ide",
+								Name:  "default_ide",
+								Value: nonEmptyOr(p.Config.DefaultIDE, "code"),
+								Mono:  true,
+							})
+						}
+						@components.Field(components.FieldProps{
+							ID:    "set-default-site-kind",
+							Label: "Default Site Template",
+						}) {
+							@components.Select(components.SelectProps{
+								ID:       "set-default-site-kind",
+								Name:     "default_site_kind",
+								Selected: nonEmptyOr(p.Config.DefaultSiteKind, "wp"),
+								Options: []components.SelectOption{
+									{Value: "wp", Label: "WordPress"},
+									{Value: "woo", Label: "WooCommerce"},
+									{Value: "blank", Label: "Blank PHP"},
+								},
+							})
+						}
+						@components.Field(components.FieldProps{
+							ID:    "set-retention-count",
+							Label: "Backup Retention (per site)",
+							Error: p.FieldErrors["retention_count"],
+						}) {
+							@components.Input(components.InputProps{
+								ID:      "set-retention-count",
+								Name:    "retention_count",
+								Type:    "number",
+								Value:   fmt.Sprintf("%d", maxRetention(p.Config.RetentionCount)),
+								Mono:    true,
+								Invalid: p.FieldErrors["retention_count"] != "",
+							})
+						}
+					</div>
+					@components.Toggle(components.ToggleProps{
+						ID:          "set-default-wp-debug",
+						Name:        "default_wp_debug",
+						Label:       "Enable WP_DEBUG by default on newly created sites",
+						Description: "Pre-checks WP_DEBUG & debug.log in the Create Website form.",
+						Checked:     p.Config.DefaultWPDebug,
+					})
 					@components.Toggle(components.ToggleProps{
 						ID:          "set-auto-start",
 						Name:        "auto_start",
@@ -224,6 +279,15 @@ templ SettingsContent(p SettingsPageProps) {
 						Description: "Reconciles and starts the LEMP stack automatically when WooDev starts.",
 						Checked:     p.Config.AutoStart,
 					})
+					<div class="rounded-md border border-[var(--status-warn-fg)]/35 bg-[var(--status-warn-bg)]/40 p-3.5 space-y-2">
+						@components.Toggle(components.ToggleProps{
+							ID:          "set-lan-access",
+							Name:        "lan_access",
+							Label:       "Allow LAN Access (bind Nginx HTTP/HTTPS on 0.0.0.0)",
+							Description: "Opt-in: exposes local websites to other devices on your LAN for mobile/tablet testing. WooDev control panel ALWAYS stays strictly bound to 127.0.0.1.",
+							Checked:     p.Config.LANAccess,
+						})
+					</div>
 				</div>
 				<div class="px-4 py-3 bg-[var(--bg-subtle)] border-t border-[var(--border-default)] flex justify-end">
 					<button
@@ -245,14 +309,23 @@ templ SettingsContent(p SettingsPageProps) {
 					<h2 class="text-[14px] font-semibold">Environment Diagnostics</h2>
 					<p class="text-[12px] text-[var(--text-muted)]">Copy sanitized system metadata for troubleshooting or bug reports.</p>
 				</div>
-				<button
-					type="button"
-					data-copy-text={ p.DiagnosticsText }
-					class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
-				>
-					@components.Icon("copy", 13)
-					<span>Copy Diagnostics</span>
-				</button>
+				<div class="flex items-center gap-2">
+					<a
+						id="download-diagnostics-btn"
+						href="/settings/diagnostics.tar.gz"
+						class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] whitespace-nowrap"
+					>
+						<span>Download Bundle (.tar.gz)</span>
+					</a>
+					<button
+						type="button"
+						data-copy-text={ p.DiagnosticsText }
+						class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
+					>
+						@components.Icon("copy", 13)
+						<span>Copy Diagnostics</span>
+					</button>
+				</div>
 			</div>
 			<pre id="settings-diagnostics" class="p-4 text-[12px] font-mono text-[var(--text-secondary)] bg-[var(--bg-subtle)]/50 overflow-x-auto whitespace-pre-wrap">{ p.DiagnosticsText }</pre>
 		</section>
@@ -286,6 +359,15 @@ templ settingsRestartModal(m SettingsRestartConfirm) {
 				if m.AutoStart {
 					<input type="hidden" name="auto_start" value="on"/>
 				}
+				if m.LANAccess {
+					<input type="hidden" name="lan_access" value="on"/>
+				}
+				if m.DefaultWPDebug {
+					<input type="hidden" name="default_wp_debug" value="on"/>
+				}
+				<input type="hidden" name="retention_count" value={ fmt.Sprintf("%d", maxRetention(m.RetentionCount)) }/>
+				<input type="hidden" name="default_ide" value={ m.DefaultIDE }/>
+				<input type="hidden" name="default_site_kind" value={ m.DefaultSiteKind }/>
 				<input type="hidden" name="appearance" value={ m.Appearance }/>
 				<div class="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-default)]">
 					<button type="button" onclick="document.getElementById('settings-impact-modal').remove()" class="inline-flex items-center h-8 px-3 rounded-md text-[13px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">

@@ -37,6 +37,7 @@ type SiteDetailPageProps struct {
 	PHPSettings       runtime.PoolSettings
 	PHPSettingsSaved  string
 	PHPSettingsErr    string
+	XdebugInfo        runtime.XdebugInfo
 	DBInfo            database.SiteDBInfo
 	RedisStats        cache.DBStats
 	SiteMounts        []mounts.SiteAttachment
@@ -543,7 +544,84 @@ templ siteTabPHP(p SiteDetailPageProps) {
 			</div>
 		</section>
 
-		<!-- Card 2: Site-Level FPM Pool Settings -->
+		<!-- Card 2: Xdebug Step Debugger (XDB-01 / ADR-011) -->
+		<section data-site-xdebug-card="true" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h2 class="text-[14px] font-semibold">Xdebug Step Debugger</h2>
+					<p class="text-[12px] text-[var(--text-muted)]">Uses a dedicated <code class="font-mono">-debug</code> PHP profile (ADR-011) so non-debug sites run with zero Xdebug overhead.</p>
+				</div>
+				if p.XdebugInfo.Enabled {
+					@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Xdebug Active (" + p.XdebugInfo.DebugRuntimeID + ")", Dot: true})
+				} else {
+					@components.StatusBadge(components.BadgeProps{Tone: "neutral", Label: "Xdebug Off (Zero Overhead)"})
+				}
+			</div>
+			<div class="p-4 space-y-4 text-[13px]">
+				<form
+					hx-post={ "/sites/" + p.Site.Slug + "/xdebug/toggle" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="flex flex-wrap items-end gap-3"
+				>
+					if p.XdebugInfo.Enabled {
+						<input type="hidden" name="enable" value="0"/>
+						<div class="text-[12.5px] text-[var(--text-secondary)] flex-1">
+							Trigger debugging via browser extension or <code class="font-mono">?XDEBUG_TRIGGER=1</code> (DBGp port <code class="font-mono">{ fmt.Sprintf("%d", defaultPortInt(p.XdebugInfo.ClientPort, 9003)) }</code>).
+						</div>
+						<button type="submit" id="disable-xdebug-btn" disabled?={ p.Busy } class="h-8 px-3.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50">
+							Disable Xdebug
+						</button>
+					} else {
+						<input type="hidden" name="enable" value="1"/>
+						<div class="flex-1 min-w-[200px] space-y-1">
+							<label for="xdebug-client-host" class="block text-[12px] font-medium text-[var(--text-secondary)]">IDE Client Host</label>
+							<input
+								id="xdebug-client-host"
+								name="client_host"
+								type="text"
+								value={ nonEmptyOr(p.XdebugInfo.ClientHost, "host.docker.internal") }
+								class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"
+							/>
+						</div>
+						<div class="w-28 space-y-1">
+							<label for="xdebug-client-port" class="block text-[12px] font-medium text-[var(--text-secondary)]">DBGp Port</label>
+							<input
+								id="xdebug-client-port"
+								name="client_port"
+								type="number"
+								value={ fmt.Sprintf("%d", defaultPortInt(p.XdebugInfo.ClientPort, 9003)) }
+								class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"
+							/>
+						</div>
+						<button type="submit" id="enable-xdebug-btn" disabled?={ p.Busy } class="h-8 px-3.5 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 whitespace-nowrap">
+							Enable Xdebug
+						</button>
+					}
+				</form>
+
+				if p.XdebugInfo.IsWSL && p.XdebugInfo.WSLWindowsHostHint != "" {
+					<div class="text-[11.5px] text-[var(--text-muted)]">
+						WSL2 detected: use <code class="font-mono text-[var(--text-primary)]">host.docker.internal</code> (recommended for VS Code Remote-WSL) or <code class="font-mono text-[var(--text-primary)]">{ p.XdebugInfo.WSLWindowsHostHint }</code> when your IDE listens on Windows.
+					</div>
+				}
+
+				if p.XdebugInfo.VSCodeLaunchJSON != "" {
+					<details class="rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3 space-y-2 text-[12px]">
+						<summary class="cursor-pointer font-medium text-[var(--text-primary)]">IDE Path Mapping &amp; VS Code <code class="font-mono">launch.json</code></summary>
+						<div class="pt-2 space-y-2">
+							<div class="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
+								<span>Container: <code class="font-mono text-[var(--text-primary)]">{ p.XdebugInfo.ContainerPublicDir }</code> &harr; Host: <code class="font-mono text-[var(--text-primary)]">{ p.XdebugInfo.HostPublicDir }</code></span>
+								<button type="button" data-copy-text={ p.XdebugInfo.VSCodeLaunchJSON } class="px-2 py-0.5 rounded text-[11px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy launch.json</button>
+							</div>
+							<pre class="p-2.5 rounded bg-[var(--bg-surface)] border border-[var(--border-default)] font-mono text-[11px] overflow-x-auto">{ p.XdebugInfo.VSCodeLaunchJSON }</pre>
+						</div>
+					</details>
+				}
+			</div>
+		</section>
+
+		<!-- Card 3: Site-Level FPM Pool Settings -->
 		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
 			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
 				<div>

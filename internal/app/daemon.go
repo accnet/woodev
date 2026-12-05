@@ -302,6 +302,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.SiteManage = d
 	webSrv.Mounts = d
 	webSrv.TLS = d
+	webSrv.Xdebug = d
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600
@@ -935,7 +936,11 @@ func (d *Daemon) OpenSiteIDE(ctx context.Context, slug string) (string, error) {
 	}
 	dir := filepath.Join(d.cfg.Paths.SiteDir(slug), "public")
 	ideCmd := ""
-	_ = d.store.Reader().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'ide_command'`).Scan(&ideCmd)
+	if cfg, err := d.settings.Load(ctx, d.cfg.Paths.Root); err == nil && cfg.DefaultIDE != "" {
+		ideCmd = cfg.DefaultIDE
+	} else {
+		_ = d.store.Reader().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'ide_command'`).Scan(&ideCmd)
+	}
 	spec, err := platform.BuildIDECommand(platform.DefaultLaunchEnv(), dir, ideCmd)
 	if err != nil {
 		return spec.DisplayPath, err

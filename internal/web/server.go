@@ -39,6 +39,7 @@ type Server struct {
 	SiteManage   SiteManageService
 	Mounts       MountsService
 	TLS          TLSService
+	Xdebug       XdebugService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -134,6 +135,7 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/mounts/attach", s.handleSiteMountAttach)
 	mux.HandleFunc("POST /sites/{slug}/mounts/{mountID}/detach", s.handleSiteMountDetach)
 	mux.HandleFunc("POST /sites/{slug}/https/toggle", s.handleSiteHTTPSToggle)
+	mux.HandleFunc("POST /sites/{slug}/xdebug/toggle", s.handleSiteXdebugToggle)
 	mux.HandleFunc("GET /tls/root-ca.crt", s.handleDownloadRootCA)
 	mux.HandleFunc("POST /stack/mariadb-publish", s.handleMariaDBPublishToggle)
 	mux.HandleFunc("POST /stack/adminer/stop", s.handleStopAdminer)
@@ -169,9 +171,10 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))
 	mux.HandleFunc("POST /sites/{slug}/delete", s.handleSiteDelete)
 	mux.HandleFunc("DELETE /sites/{slug}", s.handleSiteDelete)
-	// Register Settings MVP endpoints (SET-01).
+	// Register Settings endpoints (SET-01 / NET-01 / SET-02).
 	mux.HandleFunc("GET /settings", s.handleSettingsPage)
 	mux.HandleFunc("POST /settings", s.handleSettingsSave)
+	mux.HandleFunc("GET /settings/diagnostics.tar.gz", s.handleDiagnosticsDownload)
 
 	// Register Shared Stack Services UI endpoints (STK-04).
 	mux.HandleFunc("GET /services", s.handleServicesPage)

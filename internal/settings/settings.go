@@ -32,6 +32,9 @@ type Config struct {
 	LANAccess        bool   `json:"lan_access"`
 	OwnershipMode    string `json:"ownership_mode"`
 	RetentionCount   int    `json:"retention_count"`
+	DefaultIDE       string `json:"default_ide"`
+	DefaultSiteKind  string `json:"default_site_kind"`
+	DefaultWPDebug   bool   `json:"default_wp_debug"`
 	ComposeHash      string `json:"compose_hash,omitempty"`
 }
 
@@ -59,6 +62,9 @@ func DefaultConfig(workspacePath string) Config {
 		LANAccess:        false,
 		OwnershipMode:    "uid-acl",
 		RetentionCount:   5,
+		DefaultIDE:       "code",
+		DefaultSiteKind:  "wp",
+		DefaultWPDebug:   false,
 	}
 }
 
@@ -178,6 +184,15 @@ func (s *Service) Load(ctx context.Context, fallbackWorkspace string) (Config, e
 			cfg.RetentionCount = n
 		}
 	}
+	if v := kv["default_ide"]; v != "" {
+		cfg.DefaultIDE = v
+	}
+	if v := kv["default_site_kind"]; v != "" {
+		cfg.DefaultSiteKind = v
+	}
+	if v, ok := kv["default_wp_debug"]; ok {
+		cfg.DefaultWPDebug = v == "true" || v == "1"
+	}
 	if v := kv["compose_hash"]; v != "" {
 		cfg.ComposeHash = v
 	}
@@ -209,6 +224,9 @@ func (s *Service) Save(ctx context.Context, cfg Config) error {
 		"lan_access":         strconv.FormatBool(cfg.LANAccess),
 		"ownership_mode":     cfg.OwnershipMode,
 		"retention_count":    strconv.Itoa(cfg.RetentionCount),
+		"default_ide":        cfg.DefaultIDE,
+		"default_site_kind":  cfg.DefaultSiteKind,
+		"default_wp_debug":   strconv.FormatBool(cfg.DefaultWPDebug),
 		"compose_hash":       cfg.ComposeHash,
 	}
 

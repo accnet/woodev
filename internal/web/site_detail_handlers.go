@@ -124,6 +124,12 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 			phpSettings = ps
 		}
 	}
+	var xdebugInfo runtime.XdebugInfo
+	if s.Xdebug != nil && normalizeSiteTab(tab) == "php" {
+		if xi, xErr := s.Xdebug.GetSiteXdebugInfo(ctx, st.Slug); xErr == nil {
+			xdebugInfo = xi
+		}
+	}
 
 	dbInfo := database.SiteDBInfo{
 		DBName:       st.DBName,
@@ -203,6 +209,7 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		WPRecovery:        wpRecovery,
 		InstalledRuntimes: installedRuntimes,
 		PHPSettings:       phpSettings,
+		XdebugInfo:        xdebugInfo,
 		DBInfo:            dbInfo,
 		RedisStats:        redisStats,
 		SiteMounts:        siteMounts,
