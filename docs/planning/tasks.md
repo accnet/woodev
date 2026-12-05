@@ -430,14 +430,14 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** Tất cả pass với log làm bằng chứng; lỗi tìm thấy → task fix riêng.
 
 ### REL-02 · Release v0.1 — S
-- **Deps:** REL-01 · **Status:** In progress (gemini) · **Objective:** Build binary linux/amd64+arm64, script cài đặt (`~/.local/bin`), quickstart docs, CHANGELOG, threat-model review sign-off, cài thử trên máy sạch (Ubuntu WSL2 + AlmaLinux WSL2).
+- **Deps:** REL-01 · **Status:** Done · **Objective:** Build binary linux/amd64+arm64, script cài đặt (`~/.local/bin`), quickstart docs, CHANGELOG, threat-model review sign-off, cài thử trên máy sạch (Ubuntu WSL2 + AlmaLinux WSL2).
 
 ---
 
 ## P5 — Runtimes (F04 full)
 
 ### RT-10 · Multi-runtime install/remove — M
-- **Deps:** REL-02 · **Objective:** Danh sách PHP version hỗ trợ (từ SPK-08), job install (build + thêm service compose + up), remove (chỉ khi không còn site, hoặc yêu cầu chuyển site trước).
+- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Danh sách PHP version hỗ trợ (từ SPK-08), job install (build + thêm service compose + up), remove (chỉ khi không còn site, hoặc yêu cầu chuyển site trước).
 - **AC:** Impact analysis khi thay đổi runtime dùng chung; remove không xóa image khác.
 - **Tests:** integration install 2 runtime.
 
