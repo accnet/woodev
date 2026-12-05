@@ -118,6 +118,35 @@ templ SiteDetailContent(p SiteDetailPageProps) {
 				>
 					<span>IDE</span>
 				</button>
+				if p.Site.Lifecycle == site.LifecycleReady {
+					<button
+						type="button"
+						data-action-open-terminal="shell"
+						data-open-terminal-drawer="true"
+						hx-get={ "/terminal/drawer?slug=" + p.Site.Slug + "&mode=shell" }
+						hx-target="#bottom-drawer-body"
+						hx-swap="innerHTML"
+						class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+						title="Open container terminal in bottom drawer"
+					>
+						@components.Icon("terminal", 13)
+						<span>Terminal</span>
+					</button>
+					if p.Site.Kind != site.KindBlank {
+						<button
+							type="button"
+							data-action-open-terminal="wp"
+							data-open-terminal-drawer="true"
+							hx-get={ "/terminal/drawer?slug=" + p.Site.Slug + "&mode=wp" }
+							hx-target="#bottom-drawer-body"
+							hx-swap="innerHTML"
+							class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+							title="Open WP-CLI terminal in bottom drawer"
+						>
+							<span>WP-CLI</span>
+						</button>
+					}
+				}
 				if p.Site.Lifecycle == site.LifecycleDisabled {
 					<button
 						type="button"

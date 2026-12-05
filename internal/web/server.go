@@ -114,7 +114,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /logs/stream", s.handleLogStream)
 	mux.HandleFunc("GET /logs/download", s.handleLogDownload)
 
-	// Register Per-Site Container PTY WebSocket endpoint (TERM-01; never opens a host shell!).
+	// Register Per-Site Container PTY WebSocket & Terminal Drawer UI endpoints (TERM-01 / TERM-02).
+	mux.HandleFunc("GET /terminal/drawer", s.handleTerminalDrawer)
 	mux.HandleFunc("GET /terminal/site/{slug}", s.handleSiteTerminalWS)
 	mux.HandleFunc("POST /sites/{slug}/enable", s.handleSiteToggle("enable"))
 	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))

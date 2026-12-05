@@ -49,7 +49,10 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 				})();
 			</script>
 			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href="/assets/xterm.css"/>
 			<script src="/assets/htmx.min.js" defer></script>
+			<script src="/assets/xterm.min.js" defer></script>
+			<script src="/assets/xterm-addon-fit.min.js" defer></script>
 			<script src="/assets/woodev.js" defer></script>
 		</head>
 		<body
@@ -147,7 +150,7 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 						<div class="h-8 px-3 flex items-center justify-between bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
 							<div class="flex items-center gap-1" role="tablist" aria-label="Drawer tools">
 								for _, tab := range []struct{ id, label, icon, url string }{
-									{"terminal", "Terminal", "terminal", ""},
+									{"terminal", "Terminal", "terminal", "/terminal/drawer"},
 									{"logs", "Logs", "scroll-text", "/logs/drawer"},
 									{"activity", "Activity", "activity", "/jobs/drawer"},
 								} {
@@ -183,7 +186,7 @@ templ AppShell(props ShellProps, drawerContent templ.Component) {
 							if !props.DrawerOpen {
 								style="display:none"
 							}
-							class="h-[240px] overflow-y-auto p-3"
+							class="h-[280px] overflow-y-auto p-3"
 						>
 							if drawerContent != nil {
 								@drawerContent

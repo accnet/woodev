@@ -9,6 +9,9 @@
     }
     document.documentElement.setAttribute("data-theme", effective);
     document.documentElement.setAttribute("data-theme-pref", mode || "system");
+    if (typeof window.woodevSyncTerminalThemes === "function") {
+      window.woodevSyncTerminalThemes(effective);
+    }
   }
 
   window.woodevSetTheme = function (mode) {
@@ -143,13 +146,15 @@
       return;
     }
 
+    var openTermTrigger = e.target.closest("[data-open-terminal-drawer]");
+    if (openTermTrigger) {
+      window.woodevSelectDrawerTab("terminal");
+      return;
+    }
+
     var drawerTab = e.target.closest("[data-drawer-tab]");
     if (drawerTab) {
-      window.woodevToggleDrawer(true);
-      var tabId = drawerTab.getAttribute("data-drawer-tab");
-      document.querySelectorAll("[data-drawer-tab]").forEach(function (b) {
-        b.setAttribute("aria-selected", b.getAttribute("data-drawer-tab") === tabId ? "true" : "false");
-      });
+      window.woodevSelectDrawerTab(drawerTab.getAttribute("data-drawer-tab"));
       return;
     }
 
@@ -160,6 +165,18 @@
   });
 
   // 6. Global Bottom Drawer & Keyboard Shortcuts
+  var DRAWER_TAB_ACTIVE = "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]";
+  var DRAWER_TAB_IDLE = "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
+
+  window.woodevSelectDrawerTab = function (tabId) {
+    window.woodevToggleDrawer(true);
+    document.querySelectorAll("[data-drawer-tab]").forEach(function (b) {
+      var active = b.getAttribute("data-drawer-tab") === tabId;
+      b.setAttribute("aria-selected", active ? "true" : "false");
+      b.className = active ? DRAWER_TAB_ACTIVE : DRAWER_TAB_IDLE;
+    });
+  };
+
   window.woodevToggleDrawer = function (forceOpen) {
     var drawer = document.getElementById("bottom-drawer");
     if (!drawer) return;
@@ -168,6 +185,9 @@
     drawer.setAttribute("data-open", next ? "true" : "false");
     var body = document.getElementById("bottom-drawer-body");
     if (body) body.style.display = next ? "block" : "none";
+    if (next && typeof window.woodevFitActiveTerminal === "function") {
+      setTimeout(window.woodevFitActiveTerminal, 40);
+    }
   };
 
   document.addEventListener("woodev:drawer-open", function () {
@@ -450,15 +470,445 @@
     document.querySelectorAll('[data-log-viewer="true"]').forEach(mountLogViewer);
   }
 
-  document.addEventListener("htmx:afterSwap", initLogViewers);
+  // 9. Multi-Tab xterm.js Terminal Controller (TERM-02)
+  var activeTerminalWorkspaces = new Map();
+  var termSeq = 0;
+
+  function xtermThemeFor(mode) {
+    if (mode === "dark") {
+      return {
+        background: "#0f172a",
+        foreground: "#f1f5f9",
+        cursor: "#38bdf8",
+        cursorAccent: "#0f172a",
+        selectionBackground: "rgba(56, 189, 248, 0.30)",
+        black: "#1e293b",
+        red: "#f87171",
+        green: "#4ade80",
+        yellow: "#facc15",
+        blue: "#60a5fa",
+        magenta: "#c084fc",
+        cyan: "#22d3ee",
+        white: "#e2e8f0",
+        brightBlack: "#475569",
+        brightRed: "#fca5a5",
+        brightGreen: "#86efac",
+        brightYellow: "#fde047",
+        brightBlue: "#93c5fd",
+        brightMagenta: "#d8b4fe",
+        brightCyan: "#67e8f9",
+        brightWhite: "#ffffff"
+      };
+    }
+    return {
+      background: "#ffffff",
+      foreground: "#0f172a",
+      cursor: "#2563eb",
+      cursorAccent: "#ffffff",
+      selectionBackground: "rgba(37, 99, 235, 0.22)",
+      black: "#0f172a",
+      red: "#dc2626",
+      green: "#16a34a",
+      yellow: "#ca8a04",
+      blue: "#2563eb",
+      magenta: "#9333ea",
+      cyan: "#0891b2",
+      white: "#f1f5f9",
+      brightBlack: "#64748b",
+      brightRed: "#ef4444",
+      brightGreen: "#22c55e",
+      brightYellow: "#eab308",
+      brightBlue: "#3b82f6",
+      brightMagenta: "#a855f7",
+      brightCyan: "#06b6d4",
+      brightWhite: "#ffffff"
+    };
+  }
+
+  function currentThemeName() {
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+
+  function disposeTermTab(tab) {
+    if (!tab) return;
+    if (tab.ro) {
+      try { tab.ro.disconnect(); } catch (_) {}
+      tab.ro = null;
+    }
+    if (tab.ws) {
+      try { tab.ws.onclose = null; tab.ws.onerror = null; tab.ws.onmessage = null; tab.ws.close(1000, "closed"); } catch (_) {}
+      tab.ws = null;
+    }
+    if (tab.term) {
+      try { tab.term.dispose(); } catch (_) {}
+      tab.term = null;
+    }
+    if (tab.panelEl && tab.panelEl.parentNode) tab.panelEl.remove();
+    if (tab.tabEl && tab.tabEl.parentNode) tab.tabEl.remove();
+  }
+
+  function cleanupDetachedTerminals() {
+    activeTerminalWorkspaces.forEach(function (wsState, rootEl) {
+      if (!document.body.contains(rootEl)) {
+        wsState.tabs.forEach(disposeTermTab);
+        wsState.tabs.clear();
+        activeTerminalWorkspaces.delete(rootEl);
+      }
+    });
+  }
+
+  window.woodevSyncTerminalThemes = function (themeName) {
+    var palette = xtermThemeFor(themeName || currentThemeName());
+    activeTerminalWorkspaces.forEach(function (wsState) {
+      wsState.tabs.forEach(function (tab) {
+        if (tab.term) {
+          tab.term.options.theme = palette;
+        }
+      });
+    });
+  };
+
+  window.woodevFitActiveTerminal = function () {
+    activeTerminalWorkspaces.forEach(function (wsState) {
+      if (!wsState.activeId) return;
+      var tab = wsState.tabs.get(wsState.activeId);
+      if (tab && tab.fitAndResize) tab.fitAndResize();
+    });
+  };
+
+  function mountTerminalWorkspace(rootEl) {
+    if (!rootEl || activeTerminalWorkspaces.has(rootEl)) return;
+    var tabsBar = rootEl.querySelector("[data-term-tabs]");
+    var panelsBox = rootEl.querySelector("[data-term-panels]");
+    var emptyEl = rootEl.querySelector("[data-term-empty]");
+    var siteSelect = rootEl.querySelector("[data-term-site-select]");
+    var wpHintsBar = rootEl.querySelector("[data-term-wp-hints]");
+    if (!tabsBar || !panelsBox) return;
+
+    var state = {
+      tabs: new Map(),
+      activeId: null
+    };
+    activeTerminalWorkspaces.set(rootEl, state);
+
+    function updateEmptyAndHints() {
+      if (emptyEl) {
+        emptyEl.style.display = state.tabs.size === 0 ? "flex" : "none";
+      }
+      var activeTab = state.activeId ? state.tabs.get(state.activeId) : null;
+      if (wpHintsBar) {
+        if (activeTab && activeTab.mode === "wp") {
+          wpHintsBar.classList.remove("hidden");
+        } else {
+          wpHintsBar.classList.add("hidden");
+        }
+      }
+    }
+
+    function setTabStatus(tab, status) {
+      tab.status = status;
+      if (!tab.dotEl) return;
+      if (status === "connected") {
+        tab.dotEl.className = "w-1.5 h-1.5 rounded-full bg-[var(--status-ok-fg)] shrink-0";
+      } else if (status === "connecting") {
+        tab.dotEl.className = "w-1.5 h-1.5 rounded-full bg-[var(--status-warn-fg)] animate-pulse shrink-0";
+      } else {
+        tab.dotEl.className = "w-1.5 h-1.5 rounded-full bg-[var(--status-err-fg)] shrink-0";
+      }
+    }
+
+    function activateTab(id) {
+      state.activeId = id;
+      state.tabs.forEach(function (tab, tid) {
+        var active = tid === id;
+        tab.tabEl.setAttribute("aria-selected", active ? "true" : "false");
+        tab.tabEl.className = active
+          ? "inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[11.5px] font-mono bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shrink-0"
+          : "inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[11.5px] font-mono bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 border border-transparent shrink-0";
+        tab.panelEl.style.display = active ? "block" : "none";
+        if (active) {
+          setTimeout(function () {
+            if (tab.fitAndResize) tab.fitAndResize();
+            if (tab.term) tab.term.focus();
+          }, 20);
+        }
+      });
+      updateEmptyAndHints();
+    }
+
+    function closeTab(id) {
+      var tab = state.tabs.get(id);
+      if (!tab) return;
+      disposeTermTab(tab);
+      state.tabs.delete(id);
+      if (state.activeId === id) {
+        var nextId = null;
+        state.tabs.forEach(function (_, tid) { nextId = tid; });
+        state.activeId = null;
+        if (nextId) activateTab(nextId);
+        else updateEmptyAndHints();
+      } else {
+        updateEmptyAndHints();
+      }
+    }
+
+    function connectWS(tab) {
+      if (tab.ws) {
+        try { tab.ws.onclose = null; tab.ws.onerror = null; tab.ws.close(1000, "reconnect"); } catch (_) {}
+      }
+      setTabStatus(tab, "connecting");
+      var proto = window.location.protocol === "https:" ? "wss://" : "ws://";
+      var wsURL = proto + window.location.host + "/terminal/site/" + encodeURIComponent(tab.slug);
+      var ws = new WebSocket(wsURL);
+      ws.binaryType = "arraybuffer";
+      tab.ws = ws;
+
+      ws.onopen = function () {
+        setTabStatus(tab, "connected");
+        if (tab.fitAndResize) tab.fitAndResize();
+        if (tab.mode === "wp" && tab.term) {
+          tab.term.writeln("\x1b[36m[WooDev WP-CLI]\x1b[0m Non-root shell in /srv/sites/" + tab.slug + "/public — try: \x1b[1mwp option get home\x1b[0m");
+        }
+        if (tab.term) tab.term.focus();
+      };
+
+      ws.onmessage = function (evt) {
+        if (!tab.term) return;
+        if (evt.data instanceof ArrayBuffer) {
+          tab.term.write(new Uint8Array(evt.data));
+        } else if (typeof evt.data === "string") {
+          tab.term.write(evt.data);
+        }
+      };
+
+      ws.onerror = function () {
+        setTabStatus(tab, "closed");
+      };
+
+      ws.onclose = function (evt) {
+        setTabStatus(tab, "closed");
+        if (tab.term) {
+          var reason = evt && evt.reason ? (" (" + evt.reason + ")") : "";
+          tab.term.writeln("\r\n\x1b[33m[session closed" + reason + " — click Reconnect to open a fresh shell]\x1b[0m");
+        }
+      };
+    }
+
+    function openTab(slug, mode) {
+      if (!slug) return;
+      if (typeof window.Terminal === "undefined") {
+        window.woodevToast({ tone: "err", title: "Terminal unavailable", message: "xterm.js failed to load." });
+        return;
+      }
+      var id = "term-" + (++termSeq);
+      var tabBtn = document.createElement("div");
+      tabBtn.setAttribute("role", "tab");
+      tabBtn.setAttribute("data-term-tab-id", id);
+      tabBtn.setAttribute("data-term-slug", slug);
+      tabBtn.setAttribute("data-term-mode", mode || "shell");
+
+      var dot = document.createElement("span");
+      dot.className = "w-1.5 h-1.5 rounded-full bg-[var(--status-warn-fg)] shrink-0";
+      var label = document.createElement("button");
+      label.type = "button";
+      label.className = "truncate max-w-[160px] text-left";
+      label.textContent = mode === "wp" ? (slug + " · WP-CLI") : slug;
+      label.addEventListener("click", function () { activateTab(id); });
+
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", "Close terminal tab " + slug);
+      closeBtn.className = "ml-0.5 px-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]";
+      closeBtn.textContent = "×";
+      closeBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        closeTab(id);
+      });
+
+      tabBtn.appendChild(dot);
+      tabBtn.appendChild(label);
+      tabBtn.appendChild(closeBtn);
+      tabsBar.appendChild(tabBtn);
+
+      var panel = document.createElement("div");
+      panel.setAttribute("data-term-panel", id);
+      panel.className = "absolute inset-0 p-1.5";
+      panel.style.display = "none";
+      panelsBox.appendChild(panel);
+
+      var term = new window.Terminal({
+        cursorBlink: true,
+        fontSize: 12.5,
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+        scrollback: 2000,
+        convertEol: false,
+        theme: xtermThemeFor(currentThemeName())
+      });
+
+      var fitAddon = null;
+      if (window.FitAddon && typeof window.FitAddon.FitAddon === "function") {
+        fitAddon = new window.FitAddon.FitAddon();
+        term.loadAddon(fitAddon);
+      }
+
+      var tab = {
+        id: id,
+        slug: slug,
+        mode: mode || "shell",
+        tabEl: tabBtn,
+        dotEl: dot,
+        panelEl: panel,
+        term: term,
+        fitAddon: fitAddon,
+        ws: null,
+        ro: null,
+        status: "connecting",
+        fitAndResize: function () {
+          if (!tab.fitAddon || !tab.term || tab.panelEl.style.display === "none") return;
+          try {
+            tab.fitAddon.fit();
+            if (tab.ws && tab.ws.readyState === WebSocket.OPEN && tab.term.cols > 0 && tab.term.rows > 0) {
+              tab.ws.send(JSON.stringify({ type: "resize", cols: tab.term.cols, rows: tab.term.rows }));
+            }
+          } catch (_) {}
+        }
+      };
+
+      // Copy (Ctrl+Shift+C) & Paste (Ctrl+Shift+V) inside xterm without sending SIGINT.
+      term.attachCustomKeyEventHandler(function (ev) {
+        if (ev.type === "keydown" && ev.ctrlKey && ev.shiftKey && (ev.key === "C" || ev.key === "c")) {
+          var sel = term.getSelection();
+          if (sel && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(sel).catch(function () {});
+          }
+          return false;
+        }
+        if (ev.type === "keydown" && ev.ctrlKey && ev.shiftKey && (ev.key === "V" || ev.key === "v")) {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(function (txt) {
+              if (txt && tab.ws && tab.ws.readyState === WebSocket.OPEN) {
+                tab.ws.send(txt);
+              }
+            }).catch(function () {});
+          }
+          return false;
+        }
+        return true;
+      });
+
+      term.onData(function (data) {
+        if (tab.ws && tab.ws.readyState === WebSocket.OPEN) {
+          tab.ws.send(data);
+        }
+      });
+
+      state.tabs.set(id, tab);
+      activateTab(id);
+      term.open(panel);
+
+      if (typeof ResizeObserver !== "undefined") {
+        var ro = new ResizeObserver(function () {
+          tab.fitAndResize();
+        });
+        ro.observe(panel);
+        tab.ro = ro;
+      }
+
+      connectWS(tab);
+    }
+
+    rootEl.querySelectorAll("[data-term-open]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var mode = btn.getAttribute("data-term-open") || "shell";
+        var slug = siteSelect ? siteSelect.value : rootEl.getAttribute("data-initial-slug");
+        openTab(slug, mode);
+      });
+    });
+
+    var copyBtn = rootEl.querySelector("[data-term-copy]");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        var tab = state.activeId ? state.tabs.get(state.activeId) : null;
+        if (!tab || !tab.term) return;
+        var sel = tab.term.getSelection();
+        if (!sel) {
+          window.woodevToast({ tone: "info", title: "Copy", message: "Select text in the terminal first." });
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sel).then(function () {
+            window.woodevToast({ tone: "ok", title: "Copied", message: "Terminal selection copied to clipboard." });
+          }).catch(function () {});
+        }
+      });
+    }
+
+    var pasteBtn = rootEl.querySelector("[data-term-paste]");
+    if (pasteBtn) {
+      pasteBtn.addEventListener("click", function () {
+        var tab = state.activeId ? state.tabs.get(state.activeId) : null;
+        if (!tab || !tab.ws || tab.ws.readyState !== WebSocket.OPEN) return;
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (txt) {
+            if (txt) tab.ws.send(txt);
+            if (tab.term) tab.term.focus();
+          }).catch(function () {});
+        }
+      });
+    }
+
+    var reconnectBtn = rootEl.querySelector("[data-term-reconnect]");
+    if (reconnectBtn) {
+      reconnectBtn.addEventListener("click", function () {
+        var tab = state.activeId ? state.tabs.get(state.activeId) : null;
+        if (tab) connectWS(tab);
+      });
+    }
+
+    rootEl.querySelectorAll("[data-term-insert-cmd]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cmd = btn.getAttribute("data-term-insert-cmd") || "";
+        var tab = state.activeId ? state.tabs.get(state.activeId) : null;
+        if (!cmd || !tab || !tab.ws || tab.ws.readyState !== WebSocket.OPEN) return;
+        tab.ws.send(cmd + "\r");
+        if (tab.term) tab.term.focus();
+      });
+    });
+
+    // Auto-open if requested from a Site Detail "Terminal" or "WP-CLI" button.
+    if (rootEl.getAttribute("data-auto-open") === "true") {
+      var initSlug = rootEl.getAttribute("data-initial-slug");
+      var initMode = rootEl.getAttribute("data-initial-mode") || "shell";
+      if (initSlug) openTab(initSlug, initMode);
+    }
+  }
+
+  function initTerminalWorkspaces() {
+    cleanupDetachedTerminals();
+    document.querySelectorAll('[data-terminal-workspace="true"]').forEach(mountTerminalWorkspace);
+  }
+
+  window.addEventListener("beforeunload", function () {
+    activeTerminalWorkspaces.forEach(function (wsState) {
+      wsState.tabs.forEach(disposeTermTab);
+      wsState.tabs.clear();
+    });
+  });
+
+  document.addEventListener("htmx:afterSwap", function () {
+    initLogViewers();
+    initTerminalWorkspaces();
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       initSSE();
       initLogViewers();
+      initTerminalWorkspaces();
     });
   } else {
     initSSE();
     initLogViewers();
+    initTerminalWorkspaces();
   }
 })();

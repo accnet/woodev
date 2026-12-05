@@ -1,0 +1,132 @@
+package components
+
+// TerminalSiteOption represents a ready site selectable in the Terminal drawer.
+type TerminalSiteOption struct {
+	Slug      string
+	Name      string
+	Domain    string
+	RuntimeID string
+	Kind      string
+}
+
+// TerminalDrawerProps configures the multi-tab xterm.js terminal workspace inside the bottom drawer.
+type TerminalDrawerProps struct {
+	Sites       []TerminalSiteOption
+	DefaultSlug string
+	InitialMode string // "shell" | "wp" | ""
+	AutoOpen    bool
+}
+
+templ TerminalDrawer(p TerminalDrawerProps) {
+	<div
+		id="woodev-terminal-workspace"
+		data-terminal-workspace="true"
+		data-initial-slug={ p.DefaultSlug }
+		data-initial-mode={ defaultString(p.InitialMode, "shell") }
+		data-auto-open={ boolStr(p.AutoOpen) }
+		class="h-full flex flex-col rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden"
+	>
+		<!-- Toolbar & Tab Strip -->
+		<div class="px-2.5 py-1.5 bg-[var(--bg-subtle)] border-b border-[var(--border-default)] flex flex-wrap items-center gap-2 shrink-0">
+			<!-- Active Terminal Tabs -->
+			<div
+				data-term-tabs="true"
+				role="tablist"
+				aria-label="Open terminal sessions"
+				class="flex items-center gap-1 overflow-x-auto max-w-full"
+			></div>
+
+			<div class="flex flex-wrap items-center gap-1.5 ml-auto">
+				if len(p.Sites) == 0 {
+					<span class="text-[11.5px] text-[var(--text-muted)]">No ready sites available</span>
+				} else {
+					<select
+						data-term-site-select="true"
+						aria-label="Target site for terminal"
+						class="h-7 px-2 rounded text-[12px] font-mono bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] max-w-[200px]"
+					>
+						for _, st := range p.Sites {
+							<option value={ st.Slug } selected?={ st.Slug == p.DefaultSlug }>{ st.Slug } ({ st.RuntimeID })</option>
+						}
+					</select>
+					<button
+						type="button"
+						data-term-open="shell"
+						class="h-7 px-2.5 inline-flex items-center gap-1 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] whitespace-nowrap"
+						title="Open new non-root container shell tab"
+					>
+						@Icon("terminal", 12)
+						<span>+ Terminal</span>
+					</button>
+					<button
+						type="button"
+						data-term-open="wp"
+						class="h-7 px-2.5 inline-flex items-center gap-1 rounded text-[11.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] whitespace-nowrap"
+						title="Open terminal with WP-CLI tips and shortcuts"
+					>
+						<span>WP-CLI</span>
+					</button>
+				}
+				<button
+					type="button"
+					data-term-copy="true"
+					class="h-7 px-2 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] whitespace-nowrap"
+					title="Copy selected terminal text (Ctrl+Shift+C)"
+				>
+					Copy
+				</button>
+				<button
+					type="button"
+					data-term-paste="true"
+					class="h-7 px-2 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] whitespace-nowrap"
+					title="Paste clipboard into active terminal (Ctrl+Shift+V)"
+				>
+					Paste
+				</button>
+				<button
+					type="button"
+					data-term-reconnect="true"
+					class="h-7 px-2 rounded text-[11.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] whitespace-nowrap"
+					title="Reconnect active terminal tab"
+				>
+					Reconnect
+				</button>
+			</div>
+		</div>
+
+		<!-- Optional WP-CLI Quick Hints Strip (shown when active tab is in wp mode) -->
+		<div
+			data-term-wp-hints="true"
+			class="hidden px-2.5 py-1 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] flex items-center gap-1.5 text-[11px] overflow-x-auto shrink-0"
+		>
+			<span class="text-[var(--text-muted)] font-medium shrink-0">WP-CLI:</span>
+			for _, cmd := range []string{"wp option get home", "wp plugin list", "wp user list", "wp cache flush", "wp --info"} {
+				<button
+					type="button"
+					data-term-insert-cmd={ cmd }
+					class="px-2 py-0.5 rounded font-mono text-[11px] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] whitespace-nowrap"
+				>
+					{ cmd }
+				</button>
+			}
+		</div>
+
+		<!-- Terminal Viewport Panels -->
+		<div
+			data-term-panels="true"
+			class="relative flex-1 min-h-0 bg-[var(--bg-canvas)] overflow-hidden"
+		>
+			<div
+				data-term-empty="true"
+				class="h-full flex flex-col items-center justify-center text-center px-4 text-[12px] text-[var(--text-muted)] gap-1"
+			>
+				if len(p.Sites) == 0 {
+					<div>Create and start a website first to launch a non-root container terminal.</div>
+				} else {
+					<div>Select a site above and click <span class="font-medium text-[var(--text-primary)]">+ Terminal</span> or <span class="font-medium text-[var(--text-primary)]">WP-CLI</span>.</div>
+					<div class="text-[11px] font-mono">Runs inside PHP container as site UID · Ctrl+Shift+C / Ctrl+Shift+V copy &amp; paste</div>
+				}
+			</div>
+		</div>
+	</div>
+}
