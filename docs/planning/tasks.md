@@ -393,7 +393,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** stop mariadb → mọi site hiển thị "degraded: database service stopped".
 
 ### E2E-01 · Playwright harness & MVP flows — M
-- **Deps:** WP-02, SITE-04…08 · **Status:** In progress (gemini) · **Objective:** Harness khởi động daemon với workspace/project test, port ngẫu nhiên; flows: onboarding, tạo WP, tạo Woo, disable/enable, delete, xem logs; screenshot light/dark để review UI.
+- **Deps:** WP-02, SITE-04…08 · **Status:** Done · **Objective:** Harness khởi động daemon với workspace/project test, port ngẫu nhiên; flows: onboarding, tạo WP, tạo Woo, disable/enable, delete, xem logs; screenshot light/dark để review UI.
 - **AC:** Chạy được bằng `make e2e`; screenshot lưu vào `test-results/` và được review (ghi nhận lỗi UI vào progress).
 
 ---
@@ -401,7 +401,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P4 — Observability & MVP release
 
 ### LOG-01 · Log sources & streaming — M
-- **Feature:** F10 · **Deps:** SITE-03 · **Objective:** Registry nguồn log: per-site (nginx access/error, PHP pool error, WP debug.log), per-service (Docker logs); tail từ offset, follow (inotify/poll), xử lý rotate/truncate, giới hạn tốc độ; filter level/text phía server.
+- **Feature:** F10 · **Deps:** SITE-03 · **Status:** In progress (gemini) · **Objective:** Registry nguồn log: per-site (nginx access/error, PHP pool error, WP debug.log), per-service (Docker logs); tail từ offset, follow (inotify/poll), xử lý rotate/truncate, giới hạn tốc độ; filter level/text phía server.
 - **Tests:** unit tail với rotate; integration Docker logs follow.
 
 ### LOG-02 · Log viewer UI — M
