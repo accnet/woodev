@@ -1,0 +1,157 @@
+package views
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/accnet/woodev/internal/mounts"
+	"github.com/accnet/woodev/internal/web/components"
+)
+
+templ siteTabMounts(p SiteDetailPageProps) {
+	<div class="space-y-5" data-site-mounts-tab="true">
+		<!-- Impact Notice -->
+		if len(p.MountImpact.ServicesRecreated) > 0 {
+			<div class="rounded-md border border-[var(--status-warn-fg)]/35 bg-[var(--status-warn-bg)] px-4 py-2.5 text-[12.5px] text-[var(--status-warn-fg)]">
+				<span class="font-semibold">Shared Container Notice: </span>
+				<span>Attaching or removing a new host repository briefly recreates </span>
+				<code class="font-mono font-medium">{ strings.Join(p.MountImpact.ServicesRecreated, ", ") }</code>
+				<span>. Unlinking or deleting a website NEVER deletes files in your host Git repository.</span>
+			</div>
+		}
+
+		<!-- Attached Mounts for this Website -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-between">
+				<div>
+					<h2 class="text-[14px] font-semibold">Attached External Repositories</h2>
+					<p class="text-[11.5px] text-[var(--text-muted)]">Mapped via container bind mounts at <code class="font-mono">/srv/ext/&lt;id&gt;</code> and symlinked into <code class="font-mono">public/</code> (excluded from backups, never deleted on site removal).</p>
+				</div>
+				<span class="font-mono text-[12px] text-[var(--text-secondary)]">{ fmt.Sprintf("%d attached", len(p.SiteMounts)) }</span>
+			</div>
+			if len(p.SiteMounts) == 0 {
+				<div class="p-6 text-center text-[13px] text-[var(--text-muted)]">
+					No external plugin or theme repositories mounted into <code class="font-mono">{ p.Site.Slug }</code> yet.
+				</div>
+			} else {
+				<div class="divide-y divide-[var(--border-default)]">
+					for _, a := range p.SiteMounts {
+						<div data-site-mount-row={ a.MountID } class="p-4 flex flex-wrap items-start justify-between gap-3">
+							<div class="space-y-1 min-w-0">
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="px-2 py-0.5 rounded text-[11px] font-medium uppercase bg-[var(--bg-subtle)] border border-[var(--border-default)]">{ string(a.Kind) }</span>
+									<span class="px-2 py-0.5 rounded text-[11px] font-mono uppercase bg-[var(--bg-subtle)] border border-[var(--border-default)]">{ string(a.Mode) }</span>
+									if a.SourceMissing {
+										@components.StatusBadge(components.BadgeProps{Tone: "err", Label: "Source Missing on Host", Dot: true})
+									} else {
+										@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Mounted", Dot: true})
+									}
+									<code class="font-mono text-[12.5px] text-[var(--text-primary)]">{ a.TargetRel }</code>
+								</div>
+								<div class="text-[12px] text-[var(--text-secondary)] font-mono truncate" title={ a.HostPath }>
+									Host: { a.HostPath }
+								</div>
+								if a.ACLUndoCmd != "" {
+									<div class="text-[11px] text-[var(--text-muted)]">
+										Undo host ACLs anytime: <code class="font-mono">{ a.ACLUndoCmd }</code>
+									</div>
+								}
+							</div>
+							<button
+								type="button"
+								data-mount-detach={ a.MountID }
+								hx-post={ "/sites/" + p.Site.Slug + "/mounts/" + a.MountID + "/detach" }
+								hx-target="#site-detail-active-job"
+								hx-swap="innerHTML"
+								class="shrink-0 whitespace-nowrap h-8 px-3 rounded-md text-[12px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
+							>
+								Unlink
+							</button>
+						</div>
+					}
+				</div>
+			}
+		</section>
+
+		<!-- Attach New External Mount Form -->
+		<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+			<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
+				<h2 class="text-[14px] font-semibold">Attach External Plugin, Theme, or Custom Directory</h2>
+				<p class="text-[11.5px] text-[var(--text-muted)]">Directory must exist outside WooDev workspace. Read-write mode applies reversible POSIX ACLs.</p>
+			</div>
+			<form
+				hx-post={ "/sites/" + p.Site.Slug + "/mounts/attach" }
+				hx-target="#site-detail-active-job"
+				hx-swap="innerHTML"
+				class="p-4 space-y-3.5 text-[13px]"
+			>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+					<div class="space-y-1 md:col-span-2">
+						<label for="mount-host-path" class="block text-[12px] font-medium text-[var(--text-secondary)]">Host Directory Path (absolute)</label>
+						<input id="mount-host-path" name="host_path" type="text" required placeholder="/home/dev/src/my-woo-plugin" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+					</div>
+					<div class="space-y-1">
+						<label for="mount-kind" class="block text-[12px] font-medium text-[var(--text-secondary)]">Mount Kind</label>
+						<select id="mount-kind" name="kind" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12.5px]">
+							<option value="plugin">Plugin (wp-content/plugins/&lt;name&gt;)</option>
+							<option value="theme">Theme (wp-content/themes/&lt;name&gt;)</option>
+							<option value="custom">Custom relative path under public/</option>
+						</select>
+					</div>
+					<div class="space-y-1">
+						<label for="mount-target-name" class="block text-[12px] font-medium text-[var(--text-secondary)]">Target Name / Path (optional for plugin/theme)</label>
+						<input id="mount-target-name" name="target_name" type="text" placeholder="defaults to folder basename" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] font-mono text-[12.5px]"/>
+					</div>
+					<div class="space-y-1">
+						<label for="mount-mode" class="block text-[12px] font-medium text-[var(--text-secondary)]">Container Access Mode</label>
+						<select id="mount-mode" name="mode" class="w-full h-8 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12.5px]">
+							<option value="ro">Read-only (ro — recommended default)</option>
+							<option value="rw">Read-write (rw — requires ACL confirmation)</option>
+						</select>
+					</div>
+					<div class="flex items-end pb-1">
+						<label class="flex items-center gap-2 text-[12px] text-[var(--text-secondary)] cursor-pointer">
+							<input id="mount-confirm-acl" type="checkbox" name="confirm_acl" value="1" class="h-4 w-4 accent-[var(--accent)]"/>
+							<span>Confirm applying reversible POSIX ACLs for rw mode</span>
+						</label>
+					</div>
+				</div>
+				<div class="pt-1 flex justify-end">
+					<button type="submit" id="attach-mount-submit-btn" disabled?={ p.Busy } class="h-8 px-4 rounded-md text-[12.5px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50">
+						Attach Repository
+					</button>
+				</div>
+			</form>
+		</section>
+
+		<!-- Shared Repositories Registry across all sites -->
+		if len(p.SharedMounts) > 0 {
+			<section class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+				<div class="px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
+					<h2 class="text-[14px] font-semibold">Shared Host Repositories</h2>
+					<p class="text-[11.5px] text-[var(--text-muted)]">All external repositories currently registered across WooDev websites.</p>
+				</div>
+				<div class="divide-y divide-[var(--border-default)] text-[12.5px]">
+					for _, m := range p.SharedMounts {
+						<div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+							<div class="min-w-0">
+								<div class="font-mono text-[var(--text-primary)] truncate">{ m.HostPath }</div>
+								<div class="text-[11.5px] text-[var(--text-muted)]">
+									{ string(m.Kind) } · { string(m.Mode) } · Used by { fmt.Sprintf("%d", len(m.Sites)) } site(s)
+								</div>
+							</div>
+							if m.SourceMissing {
+								@components.StatusBadge(components.BadgeProps{Tone: "err", Label: "Missing"})
+							} else {
+								@components.StatusBadge(components.BadgeProps{Tone: "ok", Label: "Active"})
+							}
+						</div>
+					}
+				</div>
+			</section>
+		}
+	</div>
+}
+
+// Keep mounts package referenced cleanly.
+var _ mounts.Mount

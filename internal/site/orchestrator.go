@@ -105,6 +105,7 @@ type OrchestratorConfig struct {
 	WPConfig       WPConfigManager
 	StatusAgg      *StatusAggregator
 	ConfigProvider ConfigProvider
+	SiteMountDirs  func(ctx context.Context, siteID string) []string
 	Logger         *slog.Logger
 
 	// SkipHealthProbe disables the HTTP loopback probe in unit tests without live Nginx.
@@ -663,6 +664,21 @@ func (o *Orchestrator) FixPermissions(ctx context.Context, slug string) error {
 		slog.Int("uid", s.UID),
 	)
 	return nil
+}
+
+// RefreshSitePool re-renders and reloads the site's PHP-FPM pool (e.g. after attaching/detaching external mounts).
+func (o *Orchestrator) RefreshSitePool(ctx context.Context, slug string) error {
+	if o.cfg.Pools == nil {
+		return nil
+	}
+	s, err := o.cfg.Repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return err
+	}
+	if !s.Enabled || s.Lifecycle == LifecycleDisabled {
+		return nil
+	}
+	return o.cfg.Pools.ApplyPool(ctx, o.buildPoolSpec(ctx, s, s.RuntimeID))
 }
 
 // RefreshVhostAndAliases re-renders and reloads Nginx vhost & Docker network aliases for an existing site (SITE-21/TLS-02).

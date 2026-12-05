@@ -24,6 +24,11 @@ func (o *Orchestrator) buildPoolSpec(ctx context.Context, s *Site, runtimeID str
 	siteRaw, _ := o.cfg.Repo.GetPHPSettingsJSON(ctx, s.ID)
 	poolSet := runtime.ParsePoolSettings(siteRaw).Effective(rtSet)
 
+	var extDirs []string
+	if o.cfg.SiteMountDirs != nil {
+		extDirs = o.cfg.SiteMountDirs(ctx, s.ID)
+	}
+
 	return runtime.PoolSpec{
 		RuntimeID:         runtimeID,
 		Slug:              s.Slug,
@@ -37,6 +42,7 @@ func (o *Orchestrator) buildPoolSpec(ctx context.Context, s *Site, runtimeID str
 		MaxExecutionTime:  poolSet.MaxExecutionTime,
 		SlowlogEnabled:    poolSet.SlowlogEnabled,
 		SlowlogTimeout:    poolSet.SlowlogTimeout,
+		ExternalMountDirs: extDirs,
 		CustomINIContent:  o.readSiteCustomINI(s.Slug),
 	}
 }

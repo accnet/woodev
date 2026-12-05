@@ -25,6 +25,7 @@ import (
 	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
 	"github.com/accnet/woodev/internal/logs"
+	"github.com/accnet/woodev/internal/mounts"
 	"github.com/accnet/woodev/internal/platform"
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/settings"
@@ -70,6 +71,7 @@ type Daemon struct {
 	cacheMgr    *cache.Manager
 	backupRepo  *backup.Repository
 	backupMgr   *backup.Manager
+	mountsRepo  *mounts.Repository
 	adminerIdle *database.AdminerIdleController
 	watcher     *stack.Watcher
 	siteRepo  *site.Repository
@@ -179,6 +181,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	)
 	dbMgr := database.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	cacheMgr := cache.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
+	mountsRepo := mounts.NewRepository(st, cfg.Paths.SitesDir())
 	poolMgr := runtime.NewPoolManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	webMgr := webserver.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	dnsMgr := dns.NewManager(cfgLoaded.ProjectName, dock)
@@ -195,9 +198,10 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		Web:       webMgr,
 		DNS:       dnsMgr,
 		WP:        wpInst,
-		WPConfig:  wpInst,
-		StatusAgg: statusAgg,
-		Logger:    cfg.Logger,
+		WPConfig:      wpInst,
+		StatusAgg:     statusAgg,
+		SiteMountDirs: mountsRepo.SiteMountContainerDirs,
+		Logger:        cfg.Logger,
 		ConfigProvider: func(c context.Context) site.RuntimeConfig {
 			loaded, err := settingsSvc.Load(c, cfg.Paths.Root)
 			if err != nil {
@@ -258,6 +262,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		cacheMgr:   cacheMgr,
 		backupRepo: backupRepo,
 		backupMgr:  backupMgr,
+		mountsRepo: mountsRepo,
 		watcher:    watcher,
 		siteRepo:  siteRepo,
 		statusAgg: statusAgg,
@@ -290,6 +295,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.WPTools = d
 	webSrv.Backups = d
 	webSrv.SiteManage = d
+	webSrv.Mounts = d
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600
@@ -593,6 +599,9 @@ func (d *Daemon) buildCurrentSpec(ctx context.Context) stack.Spec {
 		if len(rts) > 0 {
 			spec.PHPRuntimes = rts
 		}
+	}
+	if d.mountsRepo != nil {
+		spec.ExternalMounts = d.mountsRepo.ActiveExternalMountSpecs(ctx)
 	}
 	return spec.WithDefaults()
 }

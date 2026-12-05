@@ -13,6 +13,7 @@ import (
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/database"
 	"github.com/accnet/woodev/internal/logs"
+	"github.com/accnet/woodev/internal/mounts"
 	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/stack"
@@ -134,6 +135,21 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		}
 	}
 
+	var (
+		siteMounts   []mounts.SiteAttachment
+		sharedMounts []mounts.Mount
+		mountImpact  mounts.Impact
+	)
+	if s.Mounts != nil && normalizeSiteTab(tab) == "mounts" {
+		if list, mErr := s.Mounts.ListSiteMounts(ctx, st.Slug); mErr == nil {
+			siteMounts = list
+		}
+		if all, aErr := s.Mounts.ListMounts(ctx); aErr == nil {
+			sharedMounts = all
+		}
+		mountImpact = s.Mounts.MountImpact(ctx)
+	}
+
 	siteDir := filepath.Join(wsRoot, "sites", st.Slug)
 	return views.SiteDetailPageProps{
 		Shell: components.ShellProps{
@@ -168,6 +184,9 @@ func (s *Server) buildSiteDetailProps(ctx context.Context, slug, tab string) (vi
 		PHPSettings:       phpSettings,
 		DBInfo:            dbInfo,
 		RedisStats:        redisStats,
+		SiteMounts:        siteMounts,
+		SharedMounts:      sharedMounts,
+		MountImpact:       mountImpact,
 		LogSources:        logSources,
 		Busy:              st.Lifecycle == site.LifecycleProvisioning || st.Lifecycle == site.LifecycleDeleting,
 	}, nil
