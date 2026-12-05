@@ -355,7 +355,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** mất mạng khi tải → dùng cache nếu có, nếu không fail rõ ràng + rollback.
 
 ### WP-02 · WooCommerce & WP constants — S
-- **Deps:** WP-01 · **Status:** In progress (gemini) · **Objective:** Option cài WooCommerce (`wp plugin install woocommerce --activate`, bỏ qua onboarding wizard), quản lý `WP_DEBUG`, `WP_DEBUG_LOG` (→ `sites/<slug>/logs/debug.log`), `WP_DEBUG_DISPLAY`, `WP_ENVIRONMENT_TYPE` qua `wp config set` (không sửa file bằng regex).
+- **Deps:** WP-01 · **Status:** Done · **Objective:** Option cài WooCommerce (`wp plugin install woocommerce --activate`, bỏ qua onboarding wizard), quản lý `WP_DEBUG`, `WP_DEBUG_LOG` (→ `sites/<slug>/logs/debug.log`), `WP_DEBUG_DISPLAY`, `WP_ENVIRONMENT_TYPE` qua `wp config set` (không sửa file bằng regex).
 - **AC:** Toggle từ UI phản ánh đúng trong `wp-config.php`; Woo trang shop load.
 
 ### MAIL-01 · Mailpit — S
@@ -376,7 +376,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright.
 
 ### SITE-07 · Enable / Disable — S
-- **Deps:** WP-02 · **Objective:** Disable = vhost trả trang disabled + pool removed (giải phóng tài nguyên); Enable ngược lại; dữ liệu không đổi.
+- **Deps:** WP-02 · **Status:** In progress (gemini) · **Objective:** Disable = vhost trả trang disabled + pool removed (giải phóng tài nguyên); Enable ngược lại; dữ liệu không đổi.
 - **Tests:** integration + Playwright toggle.
 
 ### SITE-08 · Delete site — M
