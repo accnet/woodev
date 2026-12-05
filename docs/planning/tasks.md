@@ -305,13 +305,13 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** `contracts/lifecycle.md` cập nhật; UI tasks và orchestration tasks dùng chung enum.
 
 ### FS-01 · Site directory & permissions — M
-- **Feature:** F07 · **Deps:** SITE-01, SPK-01 · **Status:** In progress (gemini) · **Objective:** Tạo `sites/<slug>/{public,logs,tmp,conf/{nginx,php}}`, áp ACL theo ADR-004 (hoặc shared-uid), user override files (`conf/nginx/custom.conf`, `conf/php/custom.ini`) không bao giờ bị ghi đè; `fix-permissions` idempotent.
+- **Feature:** F07 · **Deps:** SITE-01, SPK-01 · **Status:** Done · **Objective:** Tạo `sites/<slug>/{public,logs,tmp,conf/{nginx,php}}`, áp ACL theo ADR-004 (hoặc shared-uid), user override files (`conf/nginx/custom.conf`, `conf/php/custom.ini`) không bao giờ bị ghi đè; `fix-permissions` idempotent.
 - **AC:** Sau WP install, host user sửa được mọi file; site A UID không ghi được site B.
 - **Tests:** integration với FPM container thật (kịch bản SPK-01 thành test tự động).
 - **Failure handling:** thư mục đã tồn tại không thuộc WooDev → từ chối, không ghi đè.
 
 ### RT-01 · PHP runtime image (default) — M
-- **Feature:** F04 · **Deps:** STK-02, SPK-08 · **Objective:** Dockerfile embed cho PHP mặc định, build job stream progress, tag theo hash; entrypoint đồng bộ user site từ file `generated/php/<profile>/users` (thư mục mount) trước khi start FPM; WP-CLI, Composer, msmtp.
+- **Feature:** F04 · **Deps:** STK-02, SPK-08 · **Status:** In progress (gemini) · **Objective:** Dockerfile embed cho PHP mặc định, build job stream progress, tag theo hash; entrypoint đồng bộ user site từ file `generated/php/<profile>/users` (thư mục mount) trước khi start FPM; WP-CLI, Composer, msmtp.
 - **AC:** Rebuild chỉ khi hash đổi; build fail hiển thị log; offline với image đã có vẫn chạy.
 - **Tests:** integration build + `php -m` chứa đủ extension.
 
