@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P2 — Onboarding & Shared Stack** (STK-01..04, ONB-01..05 Done; đang làm ONB-06).
-- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..04, ONB-01..05.
-- Tiếp theo: ONB-06 → SET-01 (hoàn tất P2) → sang Phase P3 (Site lifecycle).
+- Phase: **P2 — Onboarding & Shared Stack** (10/11 task Done; đang làm SET-01 — task cuối P2).
+- Đã xong: toàn bộ P0 (16/16), toàn bộ P1 (13/13), STK-01..04, ONB-01..06.
+- Tiếp theo: hoàn tất SET-01 → sang Phase P3 (Site lifecycle MVP).
 
 ## Môi trường dev đã khảo sát
 
@@ -42,6 +42,7 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | SPK-05 | Mở `http://shop.localhost:<port>` từ Chrome/Edge/Firefox trên Windows (NAT/mirrored) và chạy thử script PowerShell elevated nếu dùng tùy chọn `.test` | `spikes/SPK-05/windows-hosts-helper.ps1` | Pending |
 | 2026-12-05 | SPK-06 | Cài Local CA vào trust store Windows (`certutil.exe -user -addstore Root`) và kiểm tra biểu tượng khóa xanh trên Chrome/Edge với `https://demo.localhost:8443` | `spikes/SPK-06/trust-helpers.md` | Pending |
 | 2026-12-05 | FND-01 | Cài `make` và `gcc` trên AlmaLinux host (`sudo dnf install -y make gcc`) để chạy `make` và `go test -race` trực tiếp trên host (tạm thời dùng `scripts/ci-local.sh`) | `sudo dnf install -y make gcc` | Pending |
+| 2026-12-05 | ONB-06 | Chạy `woodev autostart install`, `wsl --shutdown` từ Windows PowerShell rồi kiểm tra `systemctl --user status woodev.service` và `woodev status` tự khởi động lại | `docs/evidence/ONB-06.md` | Pending |
 
 ## Handoffs
 
@@ -92,3 +93,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | STK-04 | Done (gemini): `/services` UI + ImpactAnalysisDialog listing affected sites + live SSE JobProgress; Playwright E2E + Light/Dark/Impact screenshots PASS (0 console errors, 0 failed reqs) | docs/evidence/STK-04.md |
 | 2026-12-05 | ONB-04 | Done (gemini): `/onboarding` wizard UI + preflight checks + blocker guard + mid-job refresh persistence + `/sites` empty state; Playwright E2E + Light/Dark screenshots PASS | docs/evidence/ONB-04.md |
 | 2026-12-05 | ONB-05 | Done (gemini): `/api/v1/{init,services,stack/*,services/*}` + CLI `woodev init|start|stop|restart|status` sharing UI services; real binary CLI E2E PASS (0.71s) | docs/evidence/ONB-05.md |
+| 2026-12-05 | ONB-06 | Done (gemini): `Daemon.ReconcileOnStartup` (compose hash drift sync + AutoStart guard), user-level systemd unit `~/.config/systemd/user/woodev.service` + `woodev autostart`; reboot checklist logged in Needs human | docs/evidence/ONB-06.md |

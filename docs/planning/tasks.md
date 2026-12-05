@@ -281,12 +281,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration CLI end-to-end trên project test.
 
 ### ONB-06 · Startup reconcile & autostart — M
-- **Deps:** ONB-05, STK-03 · **Status:** In progress (gemini) · **Objective:** Khi daemon khởi động: recovery job (FND-07), so artifact hash, đảm bảo stack theo setting auto-start, cài/gỡ systemd user unit `woodev.service` (WSL có systemd).
+- **Deps:** ONB-05, STK-03 · **Status:** Done · **Objective:** Khi daemon khởi động: recovery job (FND-07), so artifact hash, đảm bảo stack theo setting auto-start, cài/gỡ systemd user unit `woodev.service` (WSL có systemd).
 - **AC:** Reboot WSL (`wsl --shutdown`) → panel và stack tự lên, site truy cập được; không có systemd → hướng dẫn thay thế.
 - **Tests:** integration restart daemon; manual checklist reboot.
 
 ### SET-01 · Settings (subset MVP) — S
-- **Feature:** F12 · **Deps:** FND-11 · **Objective:** Trang Settings: ports (read-only sau khi có site, link tới migration ở P9), workspace/backup path (read-only), domain suffix, default PHP, auto-start, appearance, diagnostics (copy thông tin môi trường).
+- **Feature:** F12 · **Deps:** FND-11 · **Status:** In progress (gemini) · **Objective:** Trang Settings: ports (read-only sau khi có site, link tới migration ở P9), workspace/backup path (read-only), domain suffix, default PHP, auto-start, appearance, diagnostics (copy thông tin môi trường).
 - **AC:** Thay đổi cần restart service hiển thị impact trước khi lưu.
 
 ---
