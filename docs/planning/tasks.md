@@ -446,11 +446,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration đổi 8.x → 8.y → lại; site khác không ảnh hưởng.
 
 ### RT-12 · Runtime & pool settings — M
-- **Deps:** RT-10 · **Status:** In progress (gemini) · **Objective:** Runtime-level: extensions bật/tắt (conf.d), OPcache, pm defaults; site-level: memory_limit, upload, max_execution_time, pm, max_children; UI hiển thị rõ cấp nào; thay đổi runtime-level liệt kê site bị ảnh hưởng.
+- **Deps:** RT-10 · **Status:** Done · **Objective:** Runtime-level: extensions bật/tắt (conf.d), OPcache, pm defaults; site-level: memory_limit, upload, max_execution_time, pm, max_children; UI hiển thị rõ cấp nào; thay đổi runtime-level liệt kê site bị ảnh hưởng.
 - **Tests:** golden + integration `php -i` trong pool.
 
 ### RT-13 · Runtimes page & site PHP tab — M
-- **Deps:** RT-11, RT-12 · **Objective:** UI Runtimes (bảng runtime, sites dùng, status, actions) + tab PHP của site.
+- **Deps:** RT-11, RT-12 · **Status:** In progress (gemini) · **Objective:** UI Runtimes (bảng runtime, sites dùng, status, actions) + tab PHP của site.
 - **Tests:** Playwright.
 
 ### RT-14 · Pool logging & slowlog — S
