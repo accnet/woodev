@@ -334,12 +334,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration + config lỗi cố ý.
 
 ### DNS-01 · Domain resolution — M
-- **Deps:** WEB-02, SPK-05 · **Status:** In progress (gemini) · **Objective:** Network alias cho nginx (WP loopback); với `.localhost`: cài mu-plugin `woodev-loopback.php` (hoặc forwarder theo kết quả SPK-05) — file do WooDev quản lý, có header, gỡ khi site đổi sang `.test`/xóa; với `.test`: hosts helper: sinh block marker `# woodev begin/end` cho Linux (`sudo woodev hosts apply` — lệnh riêng, chỉ sửa block của mình) và script PowerShell cho Windows (WSL), UI hiển thị trạng thái "domain resolvable?" (kiểm tra từ host).
+- **Deps:** WEB-02, SPK-05 · **Status:** Done · **Objective:** Network alias cho nginx (WP loopback); với `.localhost`: cài mu-plugin `woodev-loopback.php` (hoặc forwarder theo kết quả SPK-05) — file do WooDev quản lý, có header, gỡ khi site đổi sang `.test`/xóa; với `.test`: hosts helper: sinh block marker `# woodev begin/end` cho Linux (`sudo woodev hosts apply` — lệnh riêng, chỉ sửa block của mình) và script PowerShell cho Windows (WSL), UI hiển thị trạng thái "domain resolvable?" (kiểm tra từ host).
 - **AC:** Với `.localhost` (mặc định) không cần bước nào từ người dùng và Site Health loopback + WP-Cron pass; với `.test` UI hướng dẫn 1 lần, không tự leo quyền.
 - **Tests:** unit block editor (không đụng dòng ngoài marker); integration curl từ container PHP tới domain.
 
 ### DB-01 · MariaDB provisioning — S
-- **Feature:** F06 · **Deps:** STK-02 · **Objective:** Tạo DB `wp_<slug>`, user `u_<slug>@'%'` trong network (hoặc subnet woodev), password 32 ký tự crypto/rand, grant chỉ DB đó; drop khi Undo/delete; admin credentials trong `state/` 0600.
+- **Feature:** F06 · **Deps:** STK-02 · **Status:** In progress (gemini) · **Objective:** Tạo DB `wp_<slug>`, user `u_<slug>@'%'` trong network (hoặc subnet woodev), password 32 ký tự crypto/rand, grant chỉ DB đó; drop khi Undo/delete; admin credentials trong `state/` 0600.
 - **AC:** Idempotent (tạo lại không lỗi nếu đã tồn tại đúng của WooDev); không drop DB không thuộc registry.
 - **Tests:** integration; user site A không truy cập được DB site B.
 

@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P3 — Site lifecycle (MVP)** (SITE-01/02, FS-01, RT-01..03, WEB-01/02 Done; đang làm DNS-01).
-- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01, SITE-02, FS-01, RT-01..03, WEB-01/02.
-- Tiếp theo: DNS-01 → DB-01 → MAIL-01 → SITE-03 → WP-01/02 → SITE-04..10 → E2E-01.
+- Phase: **P3 — Site lifecycle (MVP)** (SITE-01/02, FS-01, RT-01..03, WEB-01/02, DNS-01 Done; đang làm DB-01).
+- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01, SITE-02, FS-01, RT-01..03, WEB-01/02, DNS-01.
+- Tiếp theo: DB-01 → MAIL-01 → SITE-03 → WP-01/02 → SITE-04..10 → E2E-01.
 
 ## Môi trường dev đã khảo sát
 
@@ -103,3 +103,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | RT-03 | Done (gemini): `runtime.PoolManager` (`ApplyPool`/`RemovePool`, per-runtime mutex, live user sync, `php-fpm -t`, `USR2` Engine API reload, socket probe, byte-for-byte rollback); real FPM container test PASS (1.57s) | docs/evidence/RT-03.md |
 | 2026-12-05 | WEB-01 | Done (gemini): `webserver.RenderVhost` (active HTTP/HTTPS + disabled 503 + `.git`/`wp-config.php` deny + per-site logs + `custom.conf` include) + 3 golden configs; real `nginx -t` PASS (0.46s) | docs/evidence/WEB-01.md |
 | 2026-12-05 | WEB-02 | Done (gemini): `webserver.Manager` (`ApplyVhost`/`RemoveVhost`, `nginx -t`, `nginx -s reload`, live HTTP probe, broken `custom.conf` rollback); real `nginx:1.27-alpine` + ADR-004 ACL test PASS (1.85s) | docs/evidence/WEB-02.md |
+| 2026-12-05 | DNS-01 | Done (gemini): `dns.Manager.SyncNginxAliases` (preserves `--alias nginx`), managed `woodev-loopback.php` mu-plugin, `# woodev begin/end` hosts block editor + PowerShell helper + `woodev hosts`; real PHP→Nginx cURL PASS (1.57s) | docs/evidence/DNS-01.md |
