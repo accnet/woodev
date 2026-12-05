@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/accnet/woodev/internal/api"
+	"github.com/accnet/woodev/internal/backup"
 	"github.com/accnet/woodev/internal/cache"
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/database"
@@ -67,6 +68,8 @@ type Daemon struct {
 	runtimeMgr  *runtime.Manager
 	dbMgr       *database.Manager
 	cacheMgr    *cache.Manager
+	backupRepo  *backup.Repository
+	backupMgr   *backup.Manager
 	adminerIdle *database.AdminerIdleController
 	watcher     *stack.Watcher
 	siteRepo  *site.Repository
@@ -233,21 +236,29 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		webSrv.RegisterDevRoutes()
 	}
 
+	backupRepo := backup.NewRepository(st)
+	backupMgr := backup.NewManager(cfg.Paths.BackupsDir(), backupRepo, backup.DBExporterFunc(func(ctx context.Context, dbName, dstPath string) error {
+		_, err := dbMgr.ExportSQLGzipToFile(ctx, dbName, dstPath, nil)
+		return err
+	}))
+
 	d := &Daemon{
-		cfg:      cfg,
-		logger:   cfg.Logger,
-		lock:     lock,
-		store:    st,
-		settings: settingsSvc,
-		bus:      bus,
-		locks:    lockMgr,
-		jobs:     eng,
-		docker:   dock,
-		compose:  comp,
-		stackMgr:  stackMgr,
-		dbMgr:     dbMgr,
-		cacheMgr:  cacheMgr,
-		watcher:   watcher,
+		cfg:        cfg,
+		logger:     cfg.Logger,
+		lock:       lock,
+		store:      st,
+		settings:   settingsSvc,
+		bus:        bus,
+		locks:      lockMgr,
+		jobs:       eng,
+		docker:     dock,
+		compose:    comp,
+		stackMgr:   stackMgr,
+		dbMgr:      dbMgr,
+		cacheMgr:   cacheMgr,
+		backupRepo: backupRepo,
+		backupMgr:  backupMgr,
+		watcher:    watcher,
 		siteRepo:  siteRepo,
 		statusAgg: statusAgg,
 		siteOrch:  siteOrch,

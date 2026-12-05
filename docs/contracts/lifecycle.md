@@ -104,21 +104,37 @@ Locks: `stack:R`, `runtime:<old>:W`, `runtime:<new>:W`, `site:<slug>:W`.
 
 ## 4. Backup Archive & Manifest Contract (`BKP-01`, v1.0)
 
-- **Định dạng tệp:** `<backups_dir>/<slug>-<kind>-<YYYYMMDD-HHMMSS>.tar.gz` (ghi vào `.tmp` rồi atomic rename sau khi verify).
-- **Cấu trúc bên trong archive:**
-  - `manifest.json`
-  - `db.sql.gz` (nếu `kind` = `db` | `full`)
-  - `files/` (bản sao `sites/<slug>/public`, **loại trừ** mọi external mounts, chỉ lưu tham chiếu trong `manifest.json`).
+- **Định dạng tệp:** `<backups_dir>/<slug>/<slug>-<kind>-<YYYYMMDD-HHMMSS>-<rand4>.woodev.tar.gz` (ghi vào tệp tạm `.tmp-*`, chạy `VerifyArchive` kiểm tra checksum, sau đó `os.Rename` atomic; mọi lỗi/cancel giữa chừng dọn sạch `.tmp-*` nên không bao giờ tồn tại bản backup "hợp lệ" bị hỏng).
+- **Cấu trúc bên trong archive (pure-Go `tar.gz`, không thêm dependency ngoài):**
+  - `manifest.json` (entry đầu tiên; xác nhận archive do WooDev tạo trước khi xóa/restore)
+  - `db.sql.gz` (nếu `backup_kind` = `db` | `full`)
+  - `files.tar.gz` (nếu `backup_kind` = `files` | `full` — bản sao `sites/<slug>/public`, **loại trừ** mọi external mounts / symlink trỏ ra ngoài `public`, `wp-content/cache/`, và `tmp/`; external mounts chỉ được lưu tham chiếu trong `manifest.json`).
+- **Quy tắc an toàn Verify & Restore (`BKP-01` / `BKP-03` / `BKP-04`):**
+  - `VerifyArchive(path)` kiểm `schema_version == 1`, đối chiếu SHA-256 của từng phần (`db.sql.gz`, `files.tar.gz`) khớp `manifest.json`, và kiểm tra mọi entry trong `files.tar.gz` không chứa path traversal (`..`, đường dẫn tuyệt đối) hay symlink thoát khỏi docroot.
+  - Restore vào site hiện có bắt buộc tạo **pre-restore safety backup** trước khi ghi đè và yêu cầu xác nhận tên site (`confirm_slug`).
+  - Xóa thủ công hoặc theo retention (`BKP-04`) **chỉ** xóa tệp nằm trong `backups_dir` có chứa `manifest.json` WooDev hợp lệ.
 - **Schema `manifest.json`:**
 ```json
 {
   "schema_version": 1,
-  "woodev_version": "1.0.0",
+  "woodev_version": "0.1.0",
   "backup_id": "bkp_...",
   "created_at": "2026-12-05T10:00:00Z",
-  "site": { "slug": "my-shop", "domain": "my-shop.localhost", "kind": "woo", "php_version": "8.3", "wp_version": "6.7" },
+  "site": {
+    "slug": "my-shop",
+    "domain": "my-shop.localhost",
+    "kind": "woo",
+    "runtime_id": "php-8.3",
+    "php_version": "8.3",
+    "wp_version": "6.7",
+    "http_port": 8080
+  },
   "backup_kind": "full",
-  "checksums": { "db.sql.gz": "sha256:...", "files": "sha256:..." },
+  "checksums": {
+    "db.sql.gz": "sha256:...",
+    "files.tar.gz": "sha256:..."
+  },
+  "excluded_paths": ["wp-content/cache"],
   "excluded_external_mounts": [
     { "host_path": "/home/accnet/src/my-plugin", "target_rel": "wp-content/plugins/my-plugin", "mode": "rw" }
   ]

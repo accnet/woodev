@@ -459,3 +459,10 @@ func (r *Repository) SetRedisEnabled(ctx context.Context, siteID string, enabled
 	}
 	return nil
 }
+
+// UpdateKind updates `sites.kind` (e.g. after restoring a WP/Woo backup into a blank site).
+func (r *Repository) UpdateKind(ctx context.Context, siteID string, kind Kind) error {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	_, err := r.store.Writer().ExecContext(ctx, `UPDATE sites SET kind = ?, updated_at = ? WHERE id = ?`, string(kind), now, siteID)
+	return err
+}
