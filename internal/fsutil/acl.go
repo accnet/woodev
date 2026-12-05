@@ -33,6 +33,13 @@ func ApplySiteACL(ctx context.Context, siteDir string, hostUID, siteUID, nginxUI
 	if err := runACL(ctx, "setfacl", "-R", "-P", "-d", "-m", spec, "--", absDir); err != nil {
 		return err
 	}
+	// Grant Nginx worker UID write access strictly inside sites/<slug>/logs so per-site nginx access/error logs work while public/ stays read-only for nginx.
+	logsDir := filepath.Join(absDir, "logs")
+	if st, err := os.Stat(logsDir); err == nil && st.IsDir() {
+		logSpec := fmt.Sprintf("u:%d:rwX,u:%d:rwX,u:%d:rwX,g::---,o::---,m::rwx", hostUID, siteUID, nginxUID)
+		_ = runACL(ctx, "setfacl", "-R", "-P", "-m", logSpec, "--", logsDir)
+		_ = runACL(ctx, "setfacl", "-R", "-P", "-d", "-m", logSpec, "--", logsDir)
+	}
 	return nil
 }
 

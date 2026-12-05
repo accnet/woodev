@@ -16,7 +16,7 @@ services:
       - "0.0.0.0:8444:8444"
       - "[::]:8444:8444"
     volumes:
-      - "/home/tester/WooDev/sites:/srv/sites:ro"
+      - "/home/tester/WooDev/sites:/srv/sites"
       - "/home/tester/WooDev/generated/nginx:/etc/nginx/conf.d:ro"
       - "/home/tester/WooDev/state/ca:/etc/woodev-ca:ro"
       - "woodev_fpm_sockets:/run/woodev-fpm"

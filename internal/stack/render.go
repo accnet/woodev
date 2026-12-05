@@ -101,7 +101,7 @@ func writeNginxService(b *strings.Builder, spec Spec, sitesDir, nginxDir, caDir 
 	fmt.Fprintf(b, "      - %s\n", yamlStr(fmt.Sprintf("%s:%d:%d", bind6, spec.HTTPSPort, spec.HTTPSPort)))
 
 	b.WriteString("    volumes:\n")
-	fmt.Fprintf(b, "      - %s\n", yamlStr(sitesDir+":/srv/sites:ro"))
+	fmt.Fprintf(b, "      - %s\n", yamlStr(sitesDir+":/srv/sites"))
 	fmt.Fprintf(b, "      - %s\n", yamlStr(nginxDir+":/etc/nginx/conf.d:ro"))
 	fmt.Fprintf(b, "      - %s\n", yamlStr(caDir+":/etc/woodev-ca:ro"))
 	b.WriteString("      - \"woodev_fpm_sockets:/run/woodev-fpm\"\n")
