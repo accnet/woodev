@@ -199,13 +199,13 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** concurrency test 50 job ngẫu nhiên không deadlock (timeout test); test kill process giữa step (subprocess test) → recovery đúng.
 
 ### FND-08 · Docker adapter — L
-- **Deps:** FND-03 · **Status:** In progress (gemini) · **Objective:** Interface `docker.Engine` (Ping, Version, Inspect, List by label, Events, Logs stream, Stats, Exec (attach/TTY, user, workdir, env, stdin), Build stream, Network connect/disconnect, Volume list) + `compose.Runner` (Up/Down/Ps/Config với project + file, args tách biệt).
+- **Deps:** FND-03 · **Status:** Done · **Objective:** Interface `docker.Engine` (Ping, Version, Inspect, List by label, Events, Logs stream, Stats, Exec (attach/TTY, user, workdir, env, stdin), Build stream, Network connect/disconnect, Volume list) + `compose.Runner` (Up/Down/Ps/Config với project + file, args tách biệt).
 - **AC:** Mọi list/cleanup lọc theo label `dev.woodev.managed=true` + project; không có hàm prune toàn cục.
 - **Tests:** integration với Docker thật (busybox): exec user uid, stream logs, events, compose up/down trong project test ngẫu nhiên; unit với fake.
 - **Failure handling:** Docker daemon không chạy / mất kết nối giữa chừng → `ErrExternal{Docker}` + reconnect events với backoff.
 
 ### FND-09 · HTTP server & security middleware (ADR-013) — M
-- **Deps:** FND-02 · **Objective:** Server bind `127.0.0.1:<panel_port>`, graceful shutdown, middleware: request ID, structured log, recover, Host allowlist, Origin check (non-GET + WS), CSRF, session cookie, bootstrap token `/auth?token=`.
+- **Deps:** FND-02 · **Status:** In progress (gemini) · **Objective:** Server bind `127.0.0.1:<panel_port>`, graceful shutdown, middleware: request ID, structured log, recover, Host allowlist, Origin check (non-GET + WS), CSRF, session cookie, bootstrap token `/auth?token=`.
 - **AC:** Request Host lạ → 421/403; POST không CSRF → 403; WS Origin lạ → từ chối.
 - **Tests:** unit middleware table tests; test DNS-rebinding (Host: evil.com) bị chặn.
 
