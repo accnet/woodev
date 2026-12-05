@@ -363,7 +363,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **AC:** WP gửi email reset password hiện trong Mailpit.
 
 ### SITE-04 · Create site form — M
-- **Deps:** SITE-02, FND-10 · **Objective:** Form đơn giản (tên site → slug/domain tự gợi ý, loại WP/Woo), advanced mở rộng (WP version, PHP runtime, admin user/email, debug on); validate inline qua HTMX; submit → job progress inline, không block UI.
+- **Deps:** SITE-02, FND-10 · **Status:** In progress (gemini) · **Objective:** Form đơn giản (tên site → slug/domain tự gợi ý, loại WP/Woo), advanced mở rộng (WP version, PHP runtime, admin user/email, debug on); validate inline qua HTMX; submit → job progress inline, không block UI.
 - **AC:** Theo `ui-contracts.md#create-site`; lỗi server hiển thị theo field.
 - **Tests:** Playwright happy + validation + job fail hiển thị lỗi và rollback.
 
@@ -389,7 +389,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit build command per platform.
 
 ### SITE-10 · Site status aggregation — S
-- **Deps:** SITE-03, STK-03 · **Status:** In progress (gemini) · **Objective:** Health site = lifecycle + pool có tồn tại + HTTP probe định kỳ (nhẹ) + trạng thái dịch vụ phụ thuộc; UI phân biệt "site lỗi" và "MariaDB đang dừng".
+- **Deps:** SITE-03, STK-03 · **Status:** Done · **Objective:** Health site = lifecycle + pool có tồn tại + HTTP probe định kỳ (nhẹ) + trạng thái dịch vụ phụ thuộc; UI phân biệt "site lỗi" và "MariaDB đang dừng".
 - **Tests:** stop mariadb → mọi site hiển thị "degraded: database service stopped".
 
 ### E2E-01 · Playwright harness & MVP flows — M
