@@ -492,7 +492,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Deps:** RDS-02 · **Status:** Done · **Objective:** Kịch bản bắt buộc "clear cache không ảnh hưởng website khác" (từ panel, từ WP admin, từ WP-CLI `wp cache flush`).
 
 ### WP-10 · WP tools & recovery — M
-- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Clear cache (object + transient + rewrite flush), recovery: tắt toàn bộ plugin (rename thư mục có thể hoàn tác), chuyển theme mặc định, reset mật khẩu admin, Composer trong terminal/CLI.
+- **Deps:** REL-02 · **Status:** Done · **Objective:** Clear cache (object + transient + rewrite flush), recovery: tắt toàn bộ plugin (rename thư mục có thể hoàn tác), chuyển theme mặc định, reset mật khẩu admin, Composer trong terminal/CLI.
 - **AC:** Mọi recovery action có hoàn tác hoặc backup.
 
 ---
@@ -500,19 +500,19 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P7 — Backup, Restore & Clone
 
 ### BKP-01 · Backup format & manifest [contract] — S
-- **Deps:** REL-02 · **Objective:** Định dạng `tar.zst` (hoặc tar.gz nếu không thêm dependency) gồm `manifest.json` (version, site, WP/PHP version, kiểu backup, checksum từng phần, loại trừ), `db.sql.gz`, `files/`; quy tắc: repo mount ngoài **không** nằm trong backup, chỉ ghi vào manifest.
+- **Deps:** REL-02 · **Status:** In progress (gemini) · **Objective:** Định dạng `tar.zst` (hoặc tar.gz nếu không thêm dependency) gồm `manifest.json` (version, site, WP/PHP version, kiểu backup, checksum từng phần, loại trừ), `db.sql.gz`, `files/`; quy tắc: repo mount ngoài **không** nằm trong backup, chỉ ghi vào manifest.
 - **AC:** Spec trong `contracts/lifecycle.md`; verify = kiểm checksum.
 
 ### BKP-02 · Backup jobs — M
-- **Deps:** BKP-01, DB-10 · **Objective:** DB-only, files-only, full; ghi tạm + rename khi xong; verify sau khi tạo.
+- **Deps:** BKP-01, DB-10 · **Status:** In progress (gemini) · **Objective:** DB-only, files-only, full; ghi tạm + rename khi xong; verify sau khi tạo.
 - **Tests:** integration; kill giữa chừng → không để backup "hợp lệ" bị hỏng.
 
 ### BKP-03 · Restore — M
-- **Deps:** BKP-02 · **Objective:** Restore vào site hiện có (safety backup trước, xác nhận ghi đè) hoặc site mới; search-replace nếu domain khác; fix-permissions sau restore.
+- **Deps:** BKP-02 · **Status:** In progress (gemini) · **Objective:** Restore vào site hiện có (safety backup trước, xác nhận ghi đè) hoặc site mới; search-replace nếu domain khác; fix-permissions sau restore.
 - **Tests:** round-trip backup→sửa→restore→so sánh (kịch bản bắt buộc).
 
 ### BKP-04 · Retention & storage — S
-- **Deps:** BKP-02 · **Objective:** Chính sách giữ N bản/site, dung lượng, xóa thủ công có xác nhận; chỉ xóa file trong `backups/` có manifest WooDev.
+- **Deps:** BKP-02 · **Status:** In progress (gemini) · **Objective:** Chính sách giữ N bản/site, dung lượng, xóa thủ công có xác nhận; chỉ xóa file trong `backups/` có manifest WooDev.
 
 ### BKP-05 · Backups page & CLI — M
 - **Deps:** BKP-03, BKP-04 · **Objective:** Trang Backups (lọc theo site, verify, restore, delete) + `woodev backup create|list|restore|verify`.
