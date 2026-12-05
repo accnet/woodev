@@ -11,6 +11,8 @@ type FakeEngine struct {
 	PingErr    error
 	Ver        VersionInfo
 	Containers []ContainerSummary
+	Details    map[string]ContainerDetail
+	Logs       map[string]string
 	ExecFn     func(ctx context.Context, containerID string, cfg ExecConfig) (ExecResult, error)
 	Killed     []string
 }
@@ -39,7 +41,13 @@ func (f *FakeEngine) ListContainers(ctx context.Context, project string) ([]Cont
 	return out, nil
 }
 func (f *FakeEngine) InspectContainer(ctx context.Context, id string) (ContainerDetail, error) {
-	return ContainerDetail{ID: id, Running: true, Status: "running", Health: "healthy"}, f.PingErr
+	if f.PingErr != nil {
+		return ContainerDetail{}, f.PingErr
+	}
+	if d, ok := f.Details[id]; ok {
+		return d, nil
+	}
+	return ContainerDetail{ID: id, Running: true, Status: "running", Health: "healthy"}, nil
 }
 func (f *FakeEngine) KillContainer(ctx context.Context, id, signal string) error {
 	f.Killed = append(f.Killed, id+":"+signal)
@@ -52,7 +60,13 @@ func (f *FakeEngine) StreamEvents(ctx context.Context, project string) (<-chan C
 	return ev, er
 }
 func (f *FakeEngine) StreamLogs(ctx context.Context, id string, opts LogOptions) (io.ReadCloser, error) {
-	return io.NopCloser(strings.NewReader("fake log line\n")), f.PingErr
+	if f.PingErr != nil {
+		return nil, f.PingErr
+	}
+	if txt, ok := f.Logs[id]; ok {
+		return io.NopCloser(strings.NewReader(txt)), nil
+	}
+	return io.NopCloser(strings.NewReader("fake log line\n")), nil
 }
 func (f *FakeEngine) ContainerStats(ctx context.Context, id string) (ContainerStats, error) {
 	return ContainerStats{CPUPercent: 1.5, MemUsage: 1024 * 1024, MemLimit: 1024 * 1024 * 1024}, f.PingErr

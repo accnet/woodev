@@ -440,6 +440,7 @@ func (e *Engine) rollbackSteps(task *queuedTask, lastCompleted int, l *slog.Logg
 	}
 
 	var rollbackErrs []string
+	ranUndo := 0
 	// Undo runs with a fresh background timeout so a cancelled job context doesn't abort cleanup.
 	undoBaseCtx, undoCancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer undoCancel()
@@ -449,6 +450,7 @@ func (e *Engine) rollbackSteps(task *queuedTask, lastCompleted int, l *slog.Logg
 		if step.Undo == nil {
 			continue
 		}
+		ranUndo++
 		sc := &StepContext{
 			JobID:  task.id,
 			Step:   step.Name + ".undo",
@@ -477,10 +479,17 @@ func (e *Engine) rollbackSteps(task *queuedTask, lastCompleted int, l *slog.Logg
 
 	payload := core.ToErrorPayload(origErr)
 	code := payload.Code
+	finalStatus := StatusRolledBack
+	if ranUndo == 0 {
+		finalStatus = StatusFailed
+	}
 	if errors.Is(origErr, context.Canceled) {
 		code = "cancelled"
+		if ranUndo == 0 {
+			finalStatus = StatusCancelled
+		}
 	}
-	e.finishJob(task.id, task.spec, StatusRolledBack, 0, code, origErr.Error())
+	e.finishJob(task.id, task.spec, finalStatus, 0, code, origErr.Error())
 }
 
 func (e *Engine) finishJob(id JobID, spec Spec, status Status, progress int, errCode, errMsg string) {

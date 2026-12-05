@@ -139,6 +139,7 @@ func writePHPService(b *strings.Builder, spec Spec, ws, sitesDir, caDir string, 
 	fmt.Fprintf(b, "\n  %s:\n", rt.ID)
 	fmt.Fprintf(b, "    image: %s\n", yamlStr(rt.Image))
 	fmt.Fprintf(b, "    restart: %s\n", yamlStr(spec.RestartPolicy))
+	b.WriteString("    command: [\"php-fpm\", \"-F\"]\n")
 	writeManagedLabels(b, "    ", spec.ProjectName, rt.ID, "php")
 
 	b.WriteString("    environment:\n")

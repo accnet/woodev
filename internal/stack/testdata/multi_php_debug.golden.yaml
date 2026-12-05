@@ -43,6 +43,7 @@ services:
   php-8.2:
     image: "woodev/php-8.2:local"
     restart: "unless-stopped"
+    command: ["php-fpm", "-F"]
     labels:
       dev.woodev.managed: "true"
       dev.woodev.project: "woodev"
@@ -72,6 +73,7 @@ services:
   php-8.3:
     image: "woodev/php-8.3:local"
     restart: "unless-stopped"
+    command: ["php-fpm", "-F"]
     labels:
       dev.woodev.managed: "true"
       dev.woodev.project: "woodev"
@@ -101,6 +103,7 @@ services:
   php-8.3-debug:
     image: "woodev/php-8.3-debug:local"
     restart: "unless-stopped"
+    command: ["php-fpm", "-F"]
     labels:
       dev.woodev.managed: "true"
       dev.woodev.project: "woodev"
