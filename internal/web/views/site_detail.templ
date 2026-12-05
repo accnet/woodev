@@ -94,6 +94,28 @@ templ SiteDetailContent(p SiteDetailPageProps) {
 						<span>Mailpit</span>
 					</a>
 				}
+				<button
+					type="button"
+					data-action-open-folder="true"
+					hx-post={ "/sites/" + p.Site.Slug + "/open-folder" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+					title="Open site folder"
+				>
+					<span>Folder</span>
+				</button>
+				<button
+					type="button"
+					data-action-open-ide="true"
+					hx-post={ "/sites/" + p.Site.Slug + "/open-ide" }
+					hx-target="#site-detail-active-job"
+					hx-swap="innerHTML"
+					class="whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12.5px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+					title="Open in IDE"
+				>
+					<span>IDE</span>
+				</button>
 				if p.Site.Lifecycle == site.LifecycleDisabled {
 					<button
 						type="button"

@@ -98,6 +98,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/secrets/reveal", s.handleSiteSecretReveal)
 	mux.HandleFunc("POST /sites/{slug}/wp-debug", s.handleSiteWPDebugSave)
 	mux.HandleFunc("POST /sites/{slug}/fix-permissions", s.handleSiteFixPermissions)
+	mux.HandleFunc("POST /sites/{slug}/open-folder", s.handleSiteOpenTarget("folder"))
+	mux.HandleFunc("POST /sites/{slug}/open-ide", s.handleSiteOpenTarget("ide"))
 	mux.HandleFunc("POST /sites/{slug}/enable", s.handleSiteToggle("enable"))
 	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))
 	mux.HandleFunc("POST /sites/{slug}/delete", s.handleSiteDelete)

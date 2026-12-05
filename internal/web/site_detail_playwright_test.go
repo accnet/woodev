@@ -42,6 +42,12 @@ func (e *stubSiteExtras) FixSitePermissions(context.Context, string) error {
 	e.fixCalls++
 	return nil
 }
+func (e *stubSiteExtras) OpenSiteFolder(_ context.Context, slug string) (string, error) {
+	return filepath.Join(e.wsRoot, "sites", slug), nil
+}
+func (e *stubSiteExtras) OpenSiteIDE(_ context.Context, slug string) (string, error) {
+	return filepath.Join(e.wsRoot, "sites", slug, "public"), nil
+}
 func (e *stubSiteExtras) WorkspaceRoot() string        { return e.wsRoot }
 func (e *stubSiteExtras) MailpitPort(context.Context) int { return e.mailpitPort }
 

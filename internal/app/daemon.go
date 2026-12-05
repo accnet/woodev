@@ -802,6 +802,34 @@ func (d *Daemon) FixSitePermissions(ctx context.Context, slug string) error {
 	return d.siteOrch.FixPermissions(ctx, slug)
 }
 
+// OpenSiteFolder launches the host file manager (explorer.exe on WSL2 / xdg-open on Linux) for a site (SITE-09).
+func (d *Daemon) OpenSiteFolder(ctx context.Context, slug string) (string, error) {
+	if _, err := d.siteOrch.Get(ctx, slug); err != nil {
+		return "", err
+	}
+	dir := d.cfg.Paths.SiteDir(slug)
+	spec, err := platform.BuildFolderCommand(platform.DefaultLaunchEnv(), dir)
+	if err != nil {
+		return spec.DisplayPath, err
+	}
+	return spec.DisplayPath, platform.StartDetached(spec)
+}
+
+// OpenSiteIDE launches the configured IDE (default `code`) for a site's public/ directory (SITE-09).
+func (d *Daemon) OpenSiteIDE(ctx context.Context, slug string) (string, error) {
+	if _, err := d.siteOrch.Get(ctx, slug); err != nil {
+		return "", err
+	}
+	dir := filepath.Join(d.cfg.Paths.SiteDir(slug), "public")
+	ideCmd := ""
+	_ = d.store.Reader().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'ide_command'`).Scan(&ideCmd)
+	spec, err := platform.BuildIDECommand(platform.DefaultLaunchEnv(), dir, ideCmd)
+	if err != nil {
+		return spec.DisplayPath, err
+	}
+	return spec.DisplayPath, platform.StartDetached(spec)
+}
+
 // WorkspaceRoot returns the configured workspace root path for UI display.
 func (d *Daemon) WorkspaceRoot() string {
 	return d.cfg.Paths.Root

@@ -2,6 +2,9 @@ package web
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"html"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -13,11 +16,13 @@ import (
 	"github.com/accnet/woodev/internal/web/views"
 )
 
-// SiteDetailsExtras provides optional WP-CLI config, FixPermissions, and workspace path metadata for Site Details (SITE-06).
+// SiteDetailsExtras provides optional WP-CLI config, FixPermissions, Launcher, and workspace path metadata for Site Details (SITE-06/SITE-09).
 type SiteDetailsExtras interface {
 	GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error)
 	SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error)
 	FixSitePermissions(ctx context.Context, slug string) error
+	OpenSiteFolder(ctx context.Context, slug string) (displayPath string, err error)
+	OpenSiteIDE(ctx context.Context, slug string) (displayPath string, err error)
 	WorkspaceRoot() string
 	MailpitPort(ctx context.Context) int
 }
@@ -201,6 +206,52 @@ func (s *Server) handleSiteFixPermissions(w http.ResponseWriter, r *http.Request
 		_, _ = w.Write([]byte(`<div role="alert" class="px-4 py-2 text-[12px] bg-[var(--status-err-bg)] text-[var(--status-err-fg)]">` + err.Error() + `</div>`))
 		return
 	}
-	w.Header().Set("HX-Trigger", `{"woodev:toast":{"tone":"ok","title":"Permissions repaired","message":"ADR-004 ACLs verified for ` + slug + `."}}`)
+	w.Header().Set("HX-Trigger", `{"woodev:toast":{"tone":"ok","title":"Permissions repaired","message":"ADR-004 ACLs verified for `+slug+`."}}`)
 	_, _ = w.Write([]byte(`<div role="status" class="px-4 py-2 text-[12px] bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)]">Permissions verified &amp; repaired (ADR-004).</div>`))
+}
+
+func (s *Server) handleSiteOpenTarget(target string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		slug := r.PathValue("slug")
+		if s.SiteExtras == nil {
+			http.Error(w, "launcher unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		var (
+			displayPath string
+			err         error
+			label       = "Folder"
+		)
+		if target == "ide" {
+			label = "IDE"
+			displayPath, err = s.SiteExtras.OpenSiteIDE(ctx, slug)
+		} else {
+			displayPath, err = s.SiteExtras.OpenSiteFolder(ctx, slug)
+		}
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err != nil {
+			// Graceful fallback: display the path + Copy button when launcher binary is missing (SITE-09 AC).
+			escapedPath := html.EscapeString(displayPath)
+			escapedErr := html.EscapeString(err.Error())
+			_, _ = fmt.Fprintf(w,
+				`<div role="status" class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2.5 text-[12.5px] flex flex-wrap items-center justify-between gap-2">`+
+					`<div><span class="font-medium text-[var(--text-primary)]">%s launcher unavailable: </span><span class="text-[var(--text-secondary)]">%s</span> <code class="font-mono text-[12px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)]">%s</code></div>`+
+					`<button type="button" data-copy-text="%s" class="px-2.5 py-1 rounded text-[12px] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">Copy Path</button>`+
+					`</div>`,
+				label, escapedErr, escapedPath, escapedPath,
+			)
+			return
+		}
+		trig, _ := json.Marshal(map[string]any{
+			"woodev:toast": map[string]string{
+				"tone":    "ok",
+				"title":   "Opened " + label,
+				"message": displayPath,
+			},
+		})
+		w.Header().Set("HX-Trigger", string(trig))
+		_, _ = w.Write([]byte(""))
+	}
 }
