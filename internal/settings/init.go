@@ -114,7 +114,7 @@ func InitWorkspace(ctx context.Context, st *store.Store, opts InitOptions) (Conf
 		perm os.FileMode
 	}{
 		{paths.Root, 0o750},
-		{paths.SitesDir(), 0o750},
+		{paths.SitesDir(), 0o751},
 		{paths.BackupsDir(), 0o750},
 		{paths.StateDir(), 0o700},
 		{filepath.Join(paths.StateDir(), "secrets"), 0o700},

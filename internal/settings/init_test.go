@@ -45,8 +45,8 @@ func TestInitWorkspaceIdempotentPreservesDataAndRejectsMnt(t *testing.T) {
 	if info, err := os.Stat(paths.StateDir()); err != nil || info.Mode().Perm() != 0o700 {
 		t.Errorf("state dir perm = %v err=%v, want 0700", info.Mode().Perm(), err)
 	}
-	if info, err := os.Stat(paths.SitesDir()); err != nil || info.Mode().Perm() != 0o750 {
-		t.Errorf("sites dir perm = %v err=%v, want 0750", info.Mode().Perm(), err)
+	if info, err := os.Stat(paths.SitesDir()); err != nil || info.Mode().Perm() != 0o751 {
+		t.Errorf("sites dir perm = %v err=%v, want 0751", info.Mode().Perm(), err)
 	}
 
 	// Capture generated MariaDB root password & place an existing user site file
