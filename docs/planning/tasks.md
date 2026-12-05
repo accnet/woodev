@@ -311,12 +311,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** thư mục đã tồn tại không thuộc WooDev → từ chối, không ghi đè.
 
 ### RT-01 · PHP runtime image (default) — M
-- **Feature:** F04 · **Deps:** STK-02, SPK-08 · **Status:** In progress (gemini) · **Objective:** Dockerfile embed cho PHP mặc định, build job stream progress, tag theo hash; entrypoint đồng bộ user site từ file `generated/php/<profile>/users` (thư mục mount) trước khi start FPM; WP-CLI, Composer, msmtp.
+- **Feature:** F04 · **Deps:** STK-02, SPK-08 · **Status:** Done · **Objective:** Dockerfile embed cho PHP mặc định, build job stream progress, tag theo hash; entrypoint đồng bộ user site từ file `generated/php/<profile>/users` (thư mục mount) trước khi start FPM; WP-CLI, Composer, msmtp.
 - **AC:** Rebuild chỉ khi hash đổi; build fail hiển thị log; offline với image đã có vẫn chạy.
 - **Tests:** integration build + `php -m` chứa đủ extension.
 
 ### RT-02 · FPM pool & site ini renderer — S
-- **Deps:** RT-01, SITE-01 · **Objective:** Render pool `<slug>.conf`: `user`, `listen` (theo SPK-02), `pm=ondemand`, `pm.max_children`, `pm.process_idle_timeout`, `php_admin_value[error_log]`, `open_basedir`, `upload_tmp_dir`, `sys_temp_dir`, memory/upload/time; `include` custom ini.
+- **Deps:** RT-01, SITE-01 · **Status:** In progress (gemini) · **Objective:** Render pool `<slug>.conf`: `user`, `listen` (theo SPK-02), `pm=ondemand`, `pm.max_children`, `pm.process_idle_timeout`, `php_admin_value[error_log]`, `open_basedir`, `upload_tmp_dir`, `sys_temp_dir`, memory/upload/time; `include` custom ini.
 - **Tests:** golden files; `php-fpm -t` trong container với output render.
 
 ### RT-03 · Pool apply pipeline — M
