@@ -1,0 +1,429 @@
+package components
+
+import "fmt"
+
+type ButtonProps struct {
+	ID       string
+	Label    string
+	Variant  string // primary | secondary | ghost | danger
+	Size     string // sm | md
+	Type     string // button | submit
+	Icon     string
+	Disabled bool
+	Loading  bool
+	Href     string
+	HxPost   string
+	HxGet    string
+	HxTarget string
+	HxSwap   string
+}
+
+templ Button(p ButtonProps) {
+	if p.Href != "" {
+		<a
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			href={ templ.SafeURL(p.Href) }
+			class={ buttonClass(p.Variant, p.Size, p.Disabled || p.Loading) }
+			if p.Disabled {
+				aria-disabled="true"
+			}
+		>
+			if p.Icon != "" {
+				@Icon(p.Icon, iconSizeForBtn(p.Size))
+			}
+			<span>{ p.Label }</span>
+		</a>
+	} else {
+		<button
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			type={ defaultString(p.Type, "button") }
+			disabled?={ p.Disabled || p.Loading }
+			if p.Loading {
+				aria-busy="true"
+			}
+			if p.HxPost != "" {
+				hx-post={ p.HxPost }
+				hx-disabled-elt="this"
+			}
+			if p.HxGet != "" {
+				hx-get={ p.HxGet }
+			}
+			if p.HxTarget != "" {
+				hx-target={ p.HxTarget }
+			}
+			if p.HxSwap != "" {
+				hx-swap={ p.HxSwap }
+			}
+			class={ buttonClass(p.Variant, p.Size, p.Disabled || p.Loading) }
+		>
+			if p.Loading {
+				<span class="animate-spin inline-flex">@Icon("loader-2", iconSizeForBtn(p.Size))</span>
+			} else if p.Icon != "" {
+				@Icon(p.Icon, iconSizeForBtn(p.Size))
+			}
+			<span>{ p.Label }</span>
+		</button>
+	}
+}
+
+type IconButtonProps struct {
+	Icon     string
+	Label    string // required for aria-label and title
+	Variant  string // secondary | ghost | danger
+	Size     string // sm | md
+	Disabled bool
+	Href     string
+	HxPost   string
+	HxGet    string
+	HxTarget string
+}
+
+templ IconButton(p IconButtonProps) {
+	if p.Href != "" {
+		<a
+			href={ templ.SafeURL(p.Href) }
+			aria-label={ p.Label }
+			title={ p.Label }
+			class={ iconBtnClass(p.Variant, p.Size, p.Disabled) }
+		>
+			@Icon(p.Icon, 15)
+		</a>
+	} else {
+		<button
+			type="button"
+			aria-label={ p.Label }
+			title={ p.Label }
+			disabled?={ p.Disabled }
+			if p.HxPost != "" {
+				hx-post={ p.HxPost }
+				hx-disabled-elt="this"
+			}
+			if p.HxGet != "" {
+				hx-get={ p.HxGet }
+			}
+			if p.HxTarget != "" {
+				hx-target={ p.HxTarget }
+			}
+			class={ iconBtnClass(p.Variant, p.Size, p.Disabled) }
+		>
+			@Icon(p.Icon, 15)
+		</button>
+	}
+}
+
+type BadgeProps struct {
+	Tone  string // ok | warn | err | info | muted
+	Label string
+	Dot   bool
+	Pulse bool
+}
+
+templ StatusBadge(p BadgeProps) {
+	<span class={ badgeClass(p.Tone) }>
+		if p.Dot {
+			<span class={ dotClass(p.Tone, p.Pulse) } aria-hidden="true"></span>
+		}
+		<span>{ p.Label }</span>
+	</span>
+}
+
+type TabItem struct {
+	ID              string
+	Label           string
+	Href            string
+	Badge           string
+	UnavailableNote string
+}
+
+templ Tabs(items []TabItem, activeID string) {
+	<div class="border-b border-[var(--border-default)] flex items-center gap-1 overflow-x-auto" role="tablist">
+		for _, item := range items {
+			<a
+				href={ templ.SafeURL(item.Href) }
+				role="tab"
+				aria-selected={ boolStr(item.ID == activeID) }
+				class={ tabClass(item.ID == activeID) }
+			>
+				<span>{ item.Label }</span>
+				if item.Badge != "" {
+					<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)]">{ item.Badge }</span>
+				}
+			</a>
+		}
+	</div>
+}
+
+templ ProgressBar(percent int, tone string, indeterminate bool) {
+	<div
+		role="progressbar"
+		aria-valuemin="0"
+		aria-valuemax="100"
+		if !indeterminate {
+			aria-valuenow={ fmt.Sprintf("%d", clampPct(percent)) }
+		}
+		class="w-full h-1.5 rounded bg-[var(--bg-subtle)] overflow-hidden"
+	>
+		if indeterminate {
+			<div class={ "h-full w-1/3 rounded animate-pulse " + progressFill(tone) }></div>
+		} else {
+			<div class={ "h-full rounded transition-all " + progressFill(tone) } style={ fmt.Sprintf("width:%d%%", clampPct(percent)) }></div>
+		}
+	</div>
+}
+
+type KeyValueItem struct {
+	ID       string
+	Key      string
+	Value    string
+	Mono     bool
+	Secret   bool
+	Copyable bool
+	Href     string
+}
+
+templ KeyValueList(items []KeyValueItem) {
+	<dl class="divide-y divide-[var(--border-default)] border border-[var(--border-default)] rounded-md bg-[var(--bg-surface)]">
+		for _, item := range items {
+			<div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
+				<dt class="w-40 shrink-0 text-[12px] font-medium text-[var(--text-secondary)]">{ item.Key }</dt>
+				<dd class="flex-1 flex items-center justify-between gap-2 min-w-0">
+					if item.Secret {
+						<span
+							id={ "secret-" + item.ID }
+							data-revealed="false"
+							data-secret-val={ item.Value }
+							class="font-mono text-[12.5px] text-[var(--text-primary)] truncate"
+						>••••••••••••</span>
+					} else if item.Href != "" {
+						<a href={ templ.SafeURL(item.Href) } target="_blank" rel="noopener" class="font-mono text-[12.5px] text-[var(--accent)] hover:underline truncate">
+							{ item.Value }
+						</a>
+					} else {
+						<span class={ kvValueClass(item.Mono) }>{ item.Value }</span>
+					}
+					<div class="flex items-center gap-1 shrink-0">
+						if item.Secret {
+							<button
+								type="button"
+								data-reveal-target={ "secret-" + item.ID }
+								aria-label="Reveal secret"
+								class="inline-flex items-center justify-center w-7 h-7 rounded border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+							>
+								@Icon("eye", 14)
+							</button>
+						}
+						if item.Copyable {
+							@CopyButton(item.Value)
+						}
+					</div>
+				</dd>
+			</div>
+		}
+	</dl>
+}
+
+templ CopyButton(text string) {
+	<button
+		type="button"
+		data-copy-text={ text }
+		aria-label="Copy to clipboard"
+		class="inline-flex items-center gap-1 h-7 px-2 rounded text-[11px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+	>
+		@Icon("copy", 13)
+		<span>Copy</span>
+	</button>
+}
+
+templ CodeBlock(title, content string) {
+	<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] overflow-hidden">
+		<div class="px-3 py-1.5 flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
+			<span class="text-[11px] font-medium text-[var(--text-secondary)]">{ title }</span>
+			@CopyButton(content)
+		</div>
+		<pre class="p-3 text-[12px] font-mono text-[var(--text-primary)] overflow-x-auto leading-5"><code>{ content }</code></pre>
+	</div>
+}
+
+templ EmptyState(iconName, title, description string, action templ.Component) {
+	<div class="py-12 px-6 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)]">
+		<div class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] mb-3">
+			@Icon(iconName, 20)
+		</div>
+		<h2 class="text-[15px] font-semibold text-[var(--text-primary)]">{ title }</h2>
+		<p class="text-[13px] text-[var(--text-secondary)] mt-1 max-w-md mx-auto">{ description }</p>
+		if action != nil {
+			<div class="mt-4 flex justify-center">
+				@action
+			</div>
+		}
+	</div>
+}
+
+templ ErrorBanner(title, message, hint string, action templ.Component) {
+	<div role="alert" class="p-3.5 rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] flex items-start justify-between gap-3">
+		<div class="flex items-start gap-2.5 min-w-0">
+			<span class="mt-0.5 shrink-0">@Icon("x-circle", 16)</span>
+			<div class="min-w-0">
+				<div class="font-semibold text-[13px]">{ title }</div>
+				if message != "" {
+					<div class="text-[12.5px] mt-0.5">{ message }</div>
+				}
+				if hint != "" {
+					<div class="text-[12px] opacity-90 mt-1">{ hint }</div>
+				}
+			</div>
+		</div>
+		if action != nil {
+			<div class="shrink-0">@action</div>
+		}
+	</div>
+}
+
+templ ToastStatic(tone, title, message string) {
+	<div role="status" class={ "p-3 rounded-md border bg-[var(--bg-elevated)] shadow-sm " + toastBorder(tone) }>
+		<div class="font-medium text-[13px] text-[var(--text-primary)]">{ title }</div>
+		if message != "" {
+			<div class="text-[12px] text-[var(--text-secondary)] mt-0.5">{ message }</div>
+		}
+	</div>
+}
+
+func buttonClass(variant, size string, disabled bool) string {
+	base := "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors whitespace-nowrap "
+	if size == "sm" {
+		base += "h-7 px-2.5 text-[12px] "
+	} else {
+		base += "h-[34px] px-3.5 text-[13px] "
+	}
+	if disabled {
+		base += "opacity-50 cursor-not-allowed "
+	} else {
+		base += "cursor-pointer "
+	}
+	switch variant {
+	case "primary":
+		return base + "bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+	case "danger":
+		return base + "bg-[var(--danger-bg)] text-white hover:bg-[var(--danger-bg-hover)]"
+	case "ghost":
+		return base + "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+	default:
+		return base + "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+	}
+}
+
+func iconBtnClass(variant, size string, disabled bool) string {
+	base := "inline-flex items-center justify-center rounded-md transition-colors "
+	if size == "sm" {
+		base += "w-7 h-7 "
+	} else {
+		base += "w-[34px] h-[34px] "
+	}
+	if disabled {
+		base += "opacity-50 cursor-not-allowed "
+	}
+	switch variant {
+	case "danger":
+		return base + "text-[var(--status-err-fg)] hover:bg-[var(--status-err-bg)]"
+	case "ghost":
+		return base + "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+	default:
+		return base + "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+	}
+}
+
+func iconSizeForBtn(size string) int {
+	if size == "sm" {
+		return 14
+	}
+	return 15
+}
+
+func badgeClass(tone string) string {
+	base := "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-medium "
+	switch tone {
+	case "ok":
+		return base + "bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)]"
+	case "warn":
+		return base + "bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]"
+	case "err":
+		return base + "bg-[var(--status-err-bg)] text-[var(--status-err-fg)]"
+	case "info":
+		return base + "bg-[var(--status-info-bg)] text-[var(--status-info-fg)]"
+	default:
+		return base + "bg-[var(--status-muted-bg)] text-[var(--status-muted-fg)]"
+	}
+}
+
+func dotClass(tone string, pulse bool) string {
+	c := "w-2 h-2 rounded-full "
+	if pulse {
+		c += "animate-pulse "
+	}
+	switch tone {
+	case "ok":
+		return c + "bg-[var(--status-ok-fg)]"
+	case "warn":
+		return c + "bg-[var(--status-warn-fg)]"
+	case "err":
+		return c + "bg-[var(--status-err-fg)]"
+	case "info":
+		return c + "bg-[var(--status-info-fg)]"
+	default:
+		return c + "bg-[var(--status-muted-fg)]"
+	}
+}
+
+func tabClass(active bool) string {
+	if active {
+		return "inline-flex items-center gap-1.5 px-3 h-9 text-[13px] font-medium text-[var(--accent)] border-b-2 border-[var(--accent)] -mb-px whitespace-nowrap"
+	}
+	return "inline-flex items-center gap-1.5 px-3 h-9 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-b-2 border-transparent -mb-px whitespace-nowrap"
+}
+
+func progressFill(tone string) string {
+	switch tone {
+	case "ok":
+		return "bg-[var(--status-ok-fg)]"
+	case "err":
+		return "bg-[var(--status-err-fg)]"
+	case "warn":
+		return "bg-[var(--status-warn-fg)]"
+	default:
+		return "bg-[var(--accent)]"
+	}
+}
+
+func clampPct(p int) int {
+	if p < 0 {
+		return 0
+	}
+	if p > 100 {
+		return 100
+	}
+	return p
+}
+
+func kvValueClass(mono bool) string {
+	if mono {
+		return "font-mono text-[12.5px] text-[var(--text-primary)] truncate"
+	}
+	return "text-[13px] text-[var(--text-primary)] truncate"
+}
+
+func toastBorder(tone string) string {
+	switch tone {
+	case "ok":
+		return "border-[var(--status-ok-fg)]/40"
+	case "warn":
+		return "border-[var(--status-warn-fg)]/40"
+	case "err":
+		return "border-[var(--status-err-fg)]/40"
+	default:
+		return "border-[var(--border-strong)]"
+	}
+}

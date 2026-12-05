@@ -1,0 +1,160 @@
+package components
+
+// ShowcasePage renders all reusable components across every required state at dev-only /_components (FND-10).
+templ ShowcasePage(csrfToken string) {
+	@AppShell(ShellProps{
+		Title:           "Design System Showcase",
+		ActiveNav:       "websites",
+		CSRFToken:       csrfToken,
+		Version:         "v0.1-dev",
+		StackTone:       "ok",
+		StackLabel:      "Stack: Healthy",
+		HTTPPort:        8080,
+		ActiveJobs:      1,
+		DrawerOpen:      false,
+		DrawerActiveTab: "activity",
+	}, nil) {
+		<div class="space-y-6 max-w-5xl">
+			<div class="flex items-center justify-between border-b border-[var(--border-default)] pb-3">
+				<div>
+					<h1 class="text-[20px] font-semibold tracking-tight">Design System Showcase</h1>
+					<p class="text-[12.5px] text-[var(--text-secondary)]">Reusable components across loading, empty, error, disabled, and success states.</p>
+				</div>
+				<div class="flex items-center gap-2">
+					@Button(ButtonProps{Label: "Light", Variant: "secondary", Size: "sm", ID: "btn-theme-light"})
+					@Button(ButtonProps{Label: "Dark", Variant: "secondary", Size: "sm", ID: "btn-theme-dark"})
+				</div>
+			</div>
+
+			<!-- Buttons & Badges -->
+			<section class="space-y-3">
+				<h2 class="text-[15px] font-semibold">Buttons &amp; Status Badges</h2>
+				<div class="flex flex-wrap items-center gap-2">
+					@Button(ButtonProps{Label: "Create Website", Variant: "primary", Icon: "plus"})
+					@Button(ButtonProps{Label: "Secondary", Variant: "secondary"})
+					@Button(ButtonProps{Label: "Ghost", Variant: "ghost"})
+					@Button(ButtonProps{Label: "Danger", Variant: "danger", Icon: "trash-2"})
+					@Button(ButtonProps{Label: "Loading", Variant: "primary", Loading: true})
+					@Button(ButtonProps{Label: "Disabled", Variant: "secondary", Disabled: true})
+					@IconButton(IconButtonProps{Icon: "folder-open", Label: "Open folder", Size: "sm"})
+					@IconButton(IconButtonProps{Icon: "terminal", Label: "Open terminal", Size: "sm"})
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					@StatusBadge(BadgeProps{Tone: "ok", Label: "Ready", Dot: true})
+					@StatusBadge(BadgeProps{Tone: "info", Label: "Provisioning", Dot: true, Pulse: true})
+					@StatusBadge(BadgeProps{Tone: "warn", Label: "Degraded · MariaDB stopped", Dot: true})
+					@StatusBadge(BadgeProps{Tone: "err", Label: "Error", Dot: true})
+					@StatusBadge(BadgeProps{Tone: "muted", Label: "Disabled", Dot: true})
+				</div>
+			</section>
+
+			<!-- Tabs -->
+			<section class="space-y-3">
+				<h2 class="text-[15px] font-semibold">Tabs</h2>
+				@Tabs([]TabItem{
+					{ID: "overview", Label: "Overview", Href: "#overview"},
+					{ID: "php", Label: "PHP", Href: "#php"},
+					{ID: "database", Label: "Database", Href: "#database", Badge: "v1.0"},
+					{ID: "mounts", Label: "Mounts", Href: "#mounts", Badge: "v1.0"},
+					{ID: "logs", Label: "Logs", Href: "#logs"},
+					{ID: "settings", Label: "Settings", Href: "#settings"},
+				}, "overview")
+			</section>
+
+			<!-- Form Controls -->
+			<section class="space-y-3">
+				<h2 class="text-[15px] font-semibold">Form Controls</h2>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)]">
+					@Field(FieldProps{ID: "f-slug", Label: "Site Domain", Hint: "Zero-config .localhost domain", Required: true}) {
+						@Input(InputProps{ID: "f-slug", Name: "slug", Value: "my-shop", Suffix: ".localhost:8080", Mono: true})
+					}
+					@Field(FieldProps{ID: "f-err", Label: "Slug (Validation Error)", Error: "Slug 'localhost' is reserved."}) {
+						@Input(InputProps{ID: "f-err", Name: "bad", Value: "localhost", Invalid: true, Mono: true})
+					}
+					@Field(FieldProps{ID: "f-php", Label: "PHP Runtime"}) {
+						@Select(SelectProps{ID: "f-php", Name: "php", Selected: "php-8.3", Options: []SelectOption{{Value: "php-8.3", Label: "PHP 8.3 (Default)"}, {Value: "php-8.1", Label: "PHP 8.1"}}})
+					}
+					@Field(FieldProps{ID: "f-ro", Label: "Workspace Path (Read-only)"}) {
+						@Input(InputProps{ID: "f-ro", Name: "ws", Value: "/home/accnet/WooDev", ReadOnly: true, Mono: true})
+					}
+					<div class="md:col-span-2 border-t border-[var(--border-default)] pt-2">
+						@Toggle(ToggleProps{ID: "t-debug", Name: "wp_debug", Label: "WP_DEBUG & WP_DEBUG_LOG", Description: "Writes PHP/WordPress errors to sites/my-shop/logs/debug.log", Checked: true})
+					</div>
+				</div>
+			</section>
+
+			<!-- DataTable (Populated + Loading + Empty) -->
+			<section class="space-y-3">
+				<h2 class="text-[15px] font-semibold">DataTable</h2>
+				@DataTable(DataTableProps{
+					ID: "demo-sites",
+					Columns: []TableColumn{
+						{Key: "name", Label: "Website", Sortable: true, SortHref: "#sort-name"},
+						{Key: "php", Label: "PHP"},
+						{Key: "status", Label: "Site Status"},
+						{Key: "stack", Label: "Shared Stack"},
+						{Key: "actions", Label: "Actions", Align: "right"},
+					},
+					SortBy:  "name",
+					SortDir: "asc",
+				}) {
+					<tr class="hover:bg-[var(--bg-subtle)]/60">
+						<td class="px-3 py-2.5">
+							<div class="font-medium text-[var(--text-primary)]">My Shop</div>
+							<div class="font-mono text-[12px] text-[var(--text-muted)]">my-shop.localhost:8080</div>
+						</td>
+						<td class="px-3 py-2.5 font-mono text-[12px]">8.3</td>
+						<td class="px-3 py-2.5">@StatusBadge(BadgeProps{Tone: "ok", Label: "Ready", Dot: true})</td>
+						<td class="px-3 py-2.5">@StatusBadge(BadgeProps{Tone: "ok", Label: "Healthy", Dot: true})</td>
+						<td class="px-3 py-2.5 text-right">
+							<div class="inline-flex items-center gap-1">
+								@IconButton(IconButtonProps{Icon: "external-link", Label: "Open site", Size: "sm"})
+								@IconButton(IconButtonProps{Icon: "folder-open", Label: "Open folder", Size: "sm"})
+								@IconButton(IconButtonProps{Icon: "trash-2", Label: "Delete site", Variant: "danger", Size: "sm"})
+							</div>
+						</td>
+					</tr>
+				}
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					@DataTable(DataTableProps{
+						ID:      "demo-loading",
+						Columns: []TableColumn{{Key: "a", Label: "Loading State"}, {Key: "b", Label: "Status"}},
+						Loading: true,
+					})
+					@EmptyState("globe", "No websites yet", "Create a WordPress or WooCommerce site on your shared LEMP stack.", Button(ButtonProps{Label: "Create Website", Variant: "primary", Size: "sm", Icon: "plus"}))
+				</div>
+			</section>
+
+			<!-- JobProgress, KeyValue, CodeBlock, ErrorBanner, Toast -->
+			<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+				@JobProgress(JobProgressProps{
+					JobID:   "j_demo01",
+					Title:   "Create site: my-shop",
+					Status:  "running",
+					Percent: 65,
+					Steps: []JobStepDisplay{
+						{Name: "Allocate UID & DB", Status: "done", Duration: "0.1s"},
+						{Name: "Apply FPM pool & Nginx vhost", Status: "done", Duration: "0.8s"},
+						{Name: "Install WordPress (WP-CLI)", Status: "running", OutputTail: "Downloading WordPress 6.7 from local cache..."},
+						{Name: "Verify HTTP health", Status: "pending"},
+					},
+					CanCancel: true,
+					CancelURL: "#cancel",
+				})
+				<div class="space-y-3">
+					@KeyValueList([]KeyValueItem{
+						{ID: "url", Key: "Site URL", Value: "http://my-shop.localhost:8080", Mono: true, Copyable: true, Href: "http://my-shop.localhost:8080"},
+						{ID: "pass", Key: "Admin Password", Value: "s3cr3t-dev-pass", Secret: true, Copyable: true},
+					})
+					@CodeBlock("Optional .test hosts helper", "sudo woodev hosts apply")
+					@ErrorBanner("Docker daemon unreachable", "Could not connect to /var/run/docker.sock", "Start Docker Engine and click Retry.", Button(ButtonProps{Label: "Retry", Variant: "secondary", Size: "sm"}))
+					@ToastStatic("ok", "Site created", "my-shop.localhost:8080 is ready.")
+				</div>
+			</section>
+		</div>
+		<script>
+			document.getElementById("btn-theme-light").onclick = function(){ window.woodevSetTheme("light"); };
+			document.getElementById("btn-theme-dark").onclick = function(){ window.woodevSetTheme("dark"); };
+		</script>
+	}
+}

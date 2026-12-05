@@ -1,0 +1,183 @@
+package components
+
+type FieldProps struct {
+	ID       string
+	Label    string
+	Hint     string
+	Error    string
+	Required bool
+}
+
+templ Field(p FieldProps) {
+	<div class="space-y-1">
+		<label for={ p.ID } class="block text-[13px] font-medium text-[var(--text-primary)]">
+			{ p.Label }
+			if p.Required {
+				<span class="text-[var(--status-err-fg)] ml-0.5" aria-hidden="true">*</span>
+			}
+		</label>
+		{ children... }
+		if p.Error != "" {
+			<p role="alert" class="text-[12px] text-[var(--status-err-fg)]">{ p.Error }</p>
+		} else if p.Hint != "" {
+			<p class="text-[12px] text-[var(--text-muted)]">{ p.Hint }</p>
+		}
+	</div>
+}
+
+type InputProps struct {
+	ID          string
+	Name        string
+	Type        string
+	Value       string
+	Placeholder string
+	Suffix      string
+	Mono        bool
+	Invalid     bool
+	ReadOnly    bool
+	Disabled    bool
+	Required    bool
+}
+
+templ Input(p InputProps) {
+	if p.Suffix != "" {
+		<div class="flex items-stretch">
+			<input
+				id={ p.ID }
+				name={ p.Name }
+				type={ defaultString(p.Type, "text") }
+				value={ p.Value }
+				placeholder={ p.Placeholder }
+				readonly?={ p.ReadOnly }
+				disabled?={ p.Disabled }
+				required?={ p.Required }
+				aria-invalid={ boolStr(p.Invalid) }
+				class={ inputClass(p.Mono, p.Invalid, p.ReadOnly || p.Disabled) + " rounded-r-none border-r-0" }
+			/>
+			<span class="inline-flex items-center px-2.5 text-[12px] font-mono text-[var(--text-secondary)] bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-r-md">
+				{ p.Suffix }
+			</span>
+		</div>
+	} else {
+		<input
+			id={ p.ID }
+			name={ p.Name }
+			type={ defaultString(p.Type, "text") }
+			value={ p.Value }
+			placeholder={ p.Placeholder }
+			readonly?={ p.ReadOnly }
+			disabled?={ p.Disabled }
+			required?={ p.Required }
+			aria-invalid={ boolStr(p.Invalid) }
+			class={ inputClass(p.Mono, p.Invalid, p.ReadOnly || p.Disabled) }
+		/>
+	}
+}
+
+type SelectOption struct {
+	Value string
+	Label string
+}
+
+type SelectProps struct {
+	ID       string
+	Name     string
+	Selected string
+	Options  []SelectOption
+	Invalid  bool
+	Disabled bool
+}
+
+templ Select(p SelectProps) {
+	<select
+		id={ p.ID }
+		name={ p.Name }
+		disabled?={ p.Disabled }
+		aria-invalid={ boolStr(p.Invalid) }
+		class={ inputClass(false, p.Invalid, p.Disabled) }
+	>
+		for _, opt := range p.Options {
+			<option value={ opt.Value } selected?={ opt.Value == p.Selected }>{ opt.Label }</option>
+		}
+	</select>
+}
+
+type ToggleProps struct {
+	ID          string
+	Name        string
+	Label       string
+	Description string
+	Checked     bool
+	Disabled    bool
+	HxPost      string
+	HxTarget    string
+}
+
+templ Toggle(p ToggleProps) {
+	<div class="flex items-center justify-between gap-4 py-1.5">
+		<div>
+			<div class="text-[13px] font-medium text-[var(--text-primary)]">{ p.Label }</div>
+			if p.Description != "" {
+				<div class="text-[12px] text-[var(--text-muted)]">{ p.Description }</div>
+			}
+		</div>
+		<button
+			type="button"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			role="switch"
+			aria-checked={ boolStr(p.Checked) }
+			aria-label={ p.Label }
+			disabled?={ p.Disabled }
+			if p.HxPost != "" {
+				hx-post={ p.HxPost }
+				hx-disabled-elt="this"
+			}
+			if p.HxTarget != "" {
+				hx-target={ p.HxTarget }
+			}
+			class={ toggleTrackClass(p.Checked, p.Disabled) }
+		>
+			<span class={ toggleThumbClass(p.Checked) }></span>
+		</button>
+	</div>
+}
+
+func inputClass(mono, invalid, muted bool) string {
+	base := "w-full h-[34px] px-3 rounded-md text-[13px] border transition-colors "
+	if mono {
+		base += "font-mono text-[12.5px] "
+	}
+	if muted {
+		base += "bg-[var(--bg-subtle)] text-[var(--text-muted)] cursor-not-allowed "
+	} else {
+		base += "bg-[var(--bg-surface)] text-[var(--text-primary)] "
+	}
+	if invalid {
+		base += "border-[var(--status-err-fg)]"
+	} else {
+		base += "border-[var(--border-default)] hover:border-[var(--border-strong)]"
+	}
+	return base
+}
+
+func toggleTrackClass(checked, disabled bool) string {
+	base := "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors "
+	if disabled {
+		base += "opacity-50 cursor-not-allowed "
+	} else {
+		base += "cursor-pointer "
+	}
+	if checked {
+		return base + "bg-[var(--accent)]"
+	}
+	return base + "bg-[var(--border-strong)]"
+}
+
+func toggleThumbClass(checked bool) string {
+	if checked {
+		return "inline-block h-3.5 w-3.5 rounded-full bg-white translate-x-[18px] transition-transform"
+	}
+	return "inline-block h-3.5 w-3.5 rounded-full bg-white translate-x-[3px] transition-transform"
+}

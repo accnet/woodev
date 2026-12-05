@@ -1,0 +1,226 @@
+package components
+
+import "fmt"
+
+type NavItem struct {
+	ID    string
+	Label string
+	Href  string
+	Icon  string
+}
+
+type ShellProps struct {
+	Title           string
+	ActiveNav       string
+	CSRFToken       string
+	Version         string
+	StackTone       string // ok | warn | err | muted
+	StackLabel      string
+	HTTPPort        int
+	ActiveJobs      int
+	DrawerOpen      bool
+	DrawerActiveTab string
+	EnableSSE       bool
+}
+
+var MainNavItems = []NavItem{
+	{ID: "websites", Label: "Websites", Href: "/sites", Icon: "globe"},
+	{ID: "services", Label: "Services", Href: "/services", Icon: "server"},
+	{ID: "runtimes", Label: "Runtimes", Href: "/runtimes", Icon: "cpu"},
+	{ID: "backups", Label: "Backups", Href: "/backups", Icon: "archive"},
+	{ID: "settings", Label: "Settings", Href: "/settings", Icon: "settings"},
+}
+
+templ AppShell(props ShellProps, drawerContent templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en" data-theme="light" data-theme-pref="system">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ props.Title } — WooDev</title>
+			<script>
+				(function(){
+					try {
+						var p = localStorage.getItem("woodev-theme") || "system";
+						var t = p === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : p;
+						document.documentElement.setAttribute("data-theme", t);
+						document.documentElement.setAttribute("data-theme-pref", p);
+					} catch(e){}
+				})();
+			</script>
+			<link rel="stylesheet" href="/assets/app.css"/>
+			<script src="/assets/htmx.min.js" defer></script>
+			<script src="/assets/woodev.js" defer></script>
+		</head>
+		<body
+			class="h-screen overflow-hidden flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased"
+			if props.CSRFToken != "" {
+				hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, props.CSRFToken) }
+			}
+		>
+			<a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:px-3 focus:py-1.5 focus:rounded focus:bg-[var(--accent)] focus:text-white">
+				Skip to main content
+			</a>
+
+			<!-- Top Bar -->
+			<header class="h-12 shrink-0 flex items-center justify-between px-4 bg-[var(--bg-surface)] border-b border-[var(--border-default)]">
+				<div class="flex items-center gap-3">
+					<a href="/sites" class="flex items-center gap-2 font-semibold text-[14px] text-[var(--text-primary)]">
+						<span class="inline-flex items-center justify-center w-6 h-6 rounded bg-[var(--accent)] text-white text-[12px] font-mono">W</span>
+						<span>WooDev</span>
+					</a>
+					if props.Version != "" {
+						<span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border-default)]">{ props.Version }</span>
+					}
+				</div>
+
+				<div class="flex items-center gap-3">
+					<a href="/services" id="topbar-stack-pill" class="inline-flex items-center gap-1.5 hover:opacity-90">
+						@StatusBadge(BadgeProps{
+							Tone:  defaultString(props.StackTone, "ok"),
+							Label: defaultString(props.StackLabel, "Stack: Healthy"),
+							Dot:   true,
+						})
+					</a>
+					if props.HTTPPort > 0 {
+						<span class="hidden sm:inline-block text-[12px] font-mono text-[var(--text-secondary)]">:{ fmt.Sprintf("%d", props.HTTPPort) }</span>
+					}
+					<button
+						type="button"
+						id="topbar-jobs-badge"
+						data-drawer-toggle="true"
+						class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
+					>
+						@Icon("activity", 14)
+						if props.ActiveJobs > 0 {
+							<span>Jobs: { fmt.Sprintf("%d", props.ActiveJobs) } running</span>
+						} else {
+							<span>Activity</span>
+						}
+					</button>
+					<button
+						type="button"
+						onclick="window.woodevCycleTheme()"
+						aria-label="Toggle color theme"
+						title="Cycle theme (System / Light / Dark)"
+						class="inline-flex items-center justify-center w-8 h-8 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+					>
+						@Icon("sun", 15)
+					</button>
+				</div>
+			</header>
+
+			<!-- Body: Sidebar + Workspace -->
+			<div class="flex-1 flex min-h-0">
+				<nav aria-label="Main navigation" class="w-[56px] lg:w-[220px] shrink-0 bg-[var(--bg-surface)] border-r border-[var(--border-default)] flex flex-col justify-between py-3 px-2">
+					<ul class="space-y-0.5">
+						for _, item := range MainNavItems {
+							<li>
+								<a
+									href={ templ.SafeURL(item.Href) }
+									if props.ActiveNav == item.ID {
+										aria-current="page"
+										class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium bg-[var(--accent-subtle)] text-[var(--accent)]"
+									} else {
+										class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+									}
+									title={ item.Label }
+								>
+									@Icon(item.Icon, 16)
+									<span class="hidden lg:inline">{ item.Label }</span>
+								</a>
+							</li>
+						}
+					</ul>
+					<div class="hidden lg:block px-2.5 pt-3 border-t border-[var(--border-default)] text-[11px] text-[var(--text-muted)]">
+						<div>Shared LEMP · Local Dev</div>
+						<div class="font-mono mt-0.5">Ctrl+` Drawer · / Search</div>
+					</div>
+				</nav>
+
+				<!-- Workspace + Bottom Drawer -->
+				<div class="flex-1 flex flex-col min-w-0 min-h-0">
+					<main id="main-content" tabindex="-1" class="flex-1 overflow-y-auto px-5 py-5">
+						{ children... }
+					</main>
+
+					<!-- Global Bottom Drawer -->
+					<section
+						id="bottom-drawer"
+						aria-label="Developer tools drawer"
+						data-open={ boolStr(props.DrawerOpen) }
+						class="shrink-0 bg-[var(--bg-elevated)] border-t border-[var(--border-default)]"
+					>
+						<div class="h-8 px-3 flex items-center justify-between bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
+							<div class="flex items-center gap-1" role="tablist" aria-label="Drawer tools">
+								for _, tab := range []struct{ id, label, icon string }{
+									{"terminal", "Terminal", "terminal"},
+									{"logs", "Logs", "scroll-text"},
+									{"activity", "Activity", "activity"},
+								} {
+									<button
+										type="button"
+										role="tab"
+										aria-selected={ boolStr(defaultString(props.DrawerActiveTab, "activity") == tab.id) }
+										data-drawer-toggle="true"
+										class={ drawerTabClass(defaultString(props.DrawerActiveTab, "activity") == tab.id) }
+									>
+										@Icon(tab.icon, 13)
+										<span>{ tab.label }</span>
+									</button>
+								}
+							</div>
+							<button
+								type="button"
+								data-drawer-toggle="true"
+								aria-label="Toggle developer drawer"
+								class="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-1.5 py-0.5 rounded"
+							>
+								@Icon("panel-bottom-open", 14)
+								<span class="hidden sm:inline">Drawer</span>
+							</button>
+						</div>
+						<div
+							id="bottom-drawer-body"
+							if !props.DrawerOpen {
+								style="display:none"
+							}
+							class="h-[240px] overflow-y-auto p-3"
+						>
+							if drawerContent != nil {
+								@drawerContent
+							} else {
+								<div class="text-[12px] text-[var(--text-muted)]">Select Terminal, Logs, or Activity to inspect live runtime state.</div>
+							}
+						</div>
+					</section>
+				</div>
+			</div>
+
+			<!-- Toast & Modal Portals -->
+			<div id="toast-region" aria-live="polite" class="fixed bottom-12 right-4 z-40 flex flex-col gap-2 w-[360px] max-w-[calc(100vw-2rem)]"></div>
+			<div id="modal-root"></div>
+		</body>
+	</html>
+}
+
+func defaultString(val, fallback string) string {
+	if val == "" {
+		return fallback
+	}
+	return val
+}
+
+func boolStr(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}
+
+func drawerTabClass(active bool) string {
+	if active {
+		return "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
+	}
+	return "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+}

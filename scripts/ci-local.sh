@@ -18,19 +18,23 @@ do_build()    { do_generate; do_css; mkdir -p bin; CGO_ENABLED=0 go build -trimp
 do_lint()     { do_generate; do_css; golangci-lint run ./...; }
 do_test()     {
   do_generate; do_css
+  local args=("$@")
+  if [[ ${#args[@]} -eq 0 ]]; then args=("./..."); fi
   if command -v gcc >/dev/null 2>&1; then
-    go test -timeout 60s -race ./... "$@"
+    go test -timeout 60s -race "${args[@]}"
   else
     echo "[WARN] gcc not found on host; running go test without -race (install gcc for race detector)." >&2
-    CGO_ENABLED=0 go test -timeout 60s ./... "$@"
+    CGO_ENABLED=0 go test -timeout 60s "${args[@]}"
   fi
 }
 do_test_int() {
   do_generate; do_css
+  local args=("$@")
+  if [[ ${#args[@]} -eq 0 ]]; then args=("./..."); fi
   if command -v gcc >/dev/null 2>&1; then
-    go test -tags=integration -race -v ./... "$@"
+    go test -tags=integration -race -v "${args[@]}"
   else
-    CGO_ENABLED=0 go test -tags=integration -v ./... "$@"
+    CGO_ENABLED=0 go test -tags=integration -v "${args[@]}"
   fi
 }
 do_e2e()      { do_build; (cd e2e && npx --no-install playwright test "$@"); }

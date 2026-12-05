@@ -1,0 +1,110 @@
+package components
+
+import "fmt"
+
+type JobStepDisplay struct {
+	Name       string
+	Status     string // pending | running | done | failed | rolled_back | skipped
+	Duration   string
+	OutputTail string
+	ErrorMsg   string
+}
+
+type JobProgressProps struct {
+	JobID        string
+	Title        string
+	Status       string // queued | running | succeeded | failed | rolled_back | failed_rollback | interrupted | cancelled
+	Percent      int
+	Steps        []JobStepDisplay
+	ErrorMessage string
+	CanCancel    bool
+	CanRetry     bool
+	CancelURL    string
+	RetryURL     string
+}
+
+templ JobProgress(p JobProgressProps) {
+	<div id={ "job-progress-" + p.JobID } class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden" aria-live="polite">
+		<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-3">
+			<div class="min-w-0">
+				<div class="flex items-center gap-2">
+					<span class="font-semibold text-[13.5px] text-[var(--text-primary)] truncate">{ p.Title }</span>
+					@StatusBadge(BadgeProps{
+						Tone:  jobTone(p.Status),
+						Label: p.Status,
+						Dot:   true,
+						Pulse: p.Status == "running" || p.Status == "queued",
+					})
+				</div>
+				<div class="text-[11.5px] font-mono text-[var(--text-muted)] mt-0.5">Job { p.JobID } · { fmt.Sprintf("%d%%", p.Percent) }</div>
+			</div>
+			<div class="flex items-center gap-2 shrink-0">
+				if p.CanCancel && p.CancelURL != "" {
+					@Button(ButtonProps{Label: "Cancel", Variant: "secondary", Size: "sm", HxPost: p.CancelURL, HxTarget: "#job-progress-" + p.JobID, HxSwap: "outerHTML"})
+				}
+				if p.CanRetry && p.RetryURL != "" {
+					@Button(ButtonProps{Label: "Retry", Variant: "primary", Size: "sm", Icon: "rotate-cw", HxPost: p.RetryURL})
+				}
+			</div>
+		</div>
+		<div class="px-4 pt-3 pb-2">
+			@ProgressBar(p.Percent, jobTone(p.Status), p.Status == "queued")
+		</div>
+		<ul class="divide-y divide-[var(--border-default)] px-4 pb-3">
+			for _, st := range p.Steps {
+				<li class="py-2 text-[12.5px]">
+					<div class="flex items-center justify-between gap-2">
+						<div class="flex items-center gap-2">
+							@stepIcon(st.Status)
+							<span class="font-medium text-[var(--text-primary)]">{ st.Name }</span>
+						</div>
+						if st.Duration != "" {
+							<span class="font-mono text-[11.5px] text-[var(--text-muted)]">{ st.Duration }</span>
+						}
+					</div>
+					if st.ErrorMsg != "" {
+						<div class="mt-1 ml-6 text-[12px] font-mono text-[var(--status-err-fg)]">{ st.ErrorMsg }</div>
+					}
+					if st.OutputTail != "" {
+						<pre class="mt-1 ml-6 p-2 rounded bg-[var(--bg-subtle)] text-[11.5px] font-mono text-[var(--text-secondary)] overflow-x-auto max-h-28">{ st.OutputTail }</pre>
+					}
+				</li>
+			}
+		</ul>
+		if p.ErrorMessage != "" {
+			<div class="px-4 py-2.5 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] text-[12px] border-t border-[var(--status-err-fg)]/25">
+				{ p.ErrorMessage }
+			</div>
+		}
+	</div>
+}
+
+templ stepIcon(status string) {
+	switch status {
+		case "done":
+			<span class="text-[var(--status-ok-fg)]">@Icon("check-circle-2", 14)</span>
+		case "running":
+			<span class="text-[var(--status-info-fg)] animate-spin inline-flex">@Icon("loader-2", 14)</span>
+		case "failed":
+			<span class="text-[var(--status-err-fg)]">@Icon("x-circle", 14)</span>
+		case "rolled_back":
+			<span class="text-[var(--status-warn-fg)]">@Icon("rotate-cw", 14)</span>
+		default:
+			<span class="w-3.5 h-3.5 rounded-full border border-[var(--border-strong)] inline-block"></span>
+	}
+}
+
+func jobTone(st string) string {
+	switch st {
+	case "succeeded":
+		return "ok"
+	case "running", "queued":
+		return "info"
+	case "rolled_back", "interrupted", "cancelled":
+		return "warn"
+	case "failed", "failed_rollback":
+		return "err"
+	default:
+		return "muted"
+	}
+}

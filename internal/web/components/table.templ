@@ -1,0 +1,92 @@
+package components
+
+type TableColumn struct {
+	Key      string
+	Label    string
+	Sortable bool
+	SortHref string
+	Align    string // left | right
+}
+
+type DataTableProps struct {
+	ID        string
+	Columns   []TableColumn
+	SortBy    string
+	SortDir   string
+	Loading   bool
+	Empty     bool
+	ErrorMsg  string
+	EmptyView templ.Component
+}
+
+templ DataTable(p DataTableProps) {
+	if p.ErrorMsg != "" {
+		@ErrorBanner("Failed to load data", p.ErrorMsg, "Retry or check WooDev daemon logs.", nil)
+	} else if p.Empty && !p.Loading {
+		if p.EmptyView != nil {
+			@p.EmptyView
+		} else {
+			@EmptyState("globe", "No items found", "There are no entries to display yet.", nil)
+		}
+	} else {
+		<div class="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-x-auto">
+			<table class="w-full border-collapse text-left">
+				<thead class="bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
+					<tr>
+						for _, col := range p.Columns {
+							<th
+								scope="col"
+								class={ thClass(col.Align) }
+								if col.Sortable {
+									aria-sort={ ariaSort(col.Key == p.SortBy, p.SortDir) }
+								}
+							>
+								if col.Sortable && col.SortHref != "" {
+									<a href={ templ.SafeURL(col.SortHref) } class="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
+										<span>{ col.Label }</span>
+										@Icon("arrow-up-down", 12)
+									</a>
+								} else {
+									{ col.Label }
+								}
+							</th>
+						}
+					</tr>
+				</thead>
+				<tbody id={ defaultString(p.ID, "data-table-body") } class="divide-y divide-[var(--border-default)]">
+					if p.Loading {
+						for range 4 {
+							<tr>
+								for range p.Columns {
+									<td class="px-3 py-3">
+										<div class="h-3.5 rounded bg-[var(--bg-subtle)] animate-pulse w-3/4"></div>
+									</td>
+								}
+							</tr>
+						}
+					} else {
+						{ children... }
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+func thClass(align string) string {
+	base := "h-9 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap"
+	if align == "right" {
+		return base + " text-right"
+	}
+	return base
+}
+
+func ariaSort(active bool, dir string) string {
+	if !active {
+		return "none"
+	}
+	if dir == "desc" {
+		return "descending"
+	}
+	return "ascending"
+}
