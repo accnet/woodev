@@ -33,6 +33,7 @@ type Server struct {
 	Logs         LogService
 	Terminal     TerminalService
 	Runtimes     RuntimesService
+	Database     DatabaseService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -110,6 +111,8 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/open-ide", s.handleSiteOpenTarget("ide"))
 	mux.HandleFunc("POST /sites/{slug}/php/switch", s.handleSitePHPSwitch)
 	mux.HandleFunc("POST /sites/{slug}/php/settings", s.handleSitePHPSettingsSave)
+	mux.HandleFunc("GET /sites/{slug}/db/export", s.handleSiteDBExportDownload)
+	mux.HandleFunc("POST /sites/{slug}/db/export", s.handleSiteDBExportToBackup)
 
 	// Register PHP Runtimes page & settings endpoints (RT-13).
 	mux.HandleFunc("GET /runtimes", s.handleRuntimesPage)

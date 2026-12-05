@@ -1,7 +1,6 @@
 package database
 
 import (
-	"compress/gzip"
 	"context"
 	"fmt"
 	"os"
@@ -97,66 +96,10 @@ func (m *Manager) DropSiteDB(ctx context.Context, dbName, dbUser string) error {
 	return err
 }
 
-// ExportSQLGzip dumps a managed database into a gzip-compressed file atomically (used by SITE-08 export-before-delete).
+// ExportSQLGzip dumps a managed database into a gzip-compressed file atomically via streaming exec (DB-01 / DB-10 / SITE-08).
 func (m *Manager) ExportSQLGzip(ctx context.Context, dbName, dstPath string) error {
-	if err := ValidateManagedDB(dbName); err != nil {
-		return err
-	}
-	cid, rootPass, err := m.findMariaDBAndPass(ctx)
-	if err != nil {
-		return err
-	}
-	res, err := m.Docker.Exec(ctx, cid, docker.ExecConfig{
-		User: "0:0",
-		Env:  []string{"MYSQL_PWD=" + rootPass},
-		Cmd: []string{
-			"mariadb-dump",
-			"-u", "root",
-			"--single-transaction",
-			"--quick",
-			"--routines",
-			"--triggers",
-			"--default-character-set=utf8mb4",
-			dbName,
-		},
-	})
-	if err != nil {
-		return core.ExternalError("mariadb-dump", "failed executing mariadb-dump", "Verify MariaDB container is running.", err)
-	}
-	if res.ExitCode != 0 {
-		return core.ExternalError("mariadb-dump", fmt.Sprintf("mariadb-dump failed (exit %d): %s", res.ExitCode, strings.TrimSpace(res.Stderr)), "Check database state.", nil)
-	}
-
-	if err := os.MkdirAll(filepath.Dir(dstPath), 0o750); err != nil {
-		return core.ExternalError("fs", "cannot create backup export directory", "", err)
-	}
-	tmpPath := dstPath + ".tmp"
-	f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return core.ExternalError("fs", "cannot create temporary SQL export file", "", err)
-	}
-	gw := gzip.NewWriter(f)
-	if _, err := gw.Write([]byte(res.Stdout)); err != nil {
-		_ = gw.Close()
-		_ = f.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := gw.Close(); err != nil {
-		_ = f.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		_ = f.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := f.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	return os.Rename(tmpPath, dstPath)
+	_, err := m.ExportSQLGzipToFile(ctx, dbName, dstPath, nil)
+	return err
 }
 
 func (m *Manager) execRootSQL(ctx context.Context, sql string) (string, error) {

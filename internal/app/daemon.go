@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -63,6 +64,7 @@ type Daemon struct {
 	compose  docker.ComposeRunner
 	stackMgr   *stack.Manager
 	runtimeMgr *runtime.Manager
+	dbMgr      *database.Manager
 	watcher    *stack.Watcher
 	siteRepo  *site.Repository
 	statusAgg *site.StatusAggregator
@@ -239,6 +241,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		docker:   dock,
 		compose:  comp,
 		stackMgr:  stackMgr,
+		dbMgr:     dbMgr,
 		watcher:   watcher,
 		siteRepo:  siteRepo,
 		statusAgg: statusAgg,
@@ -263,6 +266,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Logs = logsSvc
 	webSrv.Terminal = termSvc
 	webSrv.Runtimes = d
+	webSrv.Database = d
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600
@@ -1003,6 +1007,70 @@ func (d *Daemon) GetSitePHPSettings(ctx context.Context, slug string) (runtime.P
 
 func (d *Daemon) UpdateSitePHPSettings(ctx context.Context, slug string, settings runtime.PoolSettings, actor string) (jobs.JobID, error) {
 	return d.siteOrch.UpdatePHPSettings(ctx, slug, settings, actor)
+}
+
+// --- Database Operations (DB-10+) ---
+
+func (d *Daemon) ExportSiteDB(ctx context.Context, slug, actor string) (jobs.JobID, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	if actor == "" {
+		actor = "daemon"
+	}
+	dir, err := d.dbMgr.SiteDBBackupsDir(s.Slug)
+	if err != nil {
+		return "", err
+	}
+	fileName := fmt.Sprintf("%s-db-%s.sql.gz", s.Slug, time.Now().UTC().Format("20060102-150405"))
+	dstPath := filepath.Join(dir, fileName)
+
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "db.export",
+		TargetType: "site",
+		TargetID:   s.Slug,
+		Actor:      actor,
+		Locks: []jobs.LockRequest{
+			{Key: "stack", Mode: jobs.LockRead},
+			{Key: "site:" + s.Slug, Mode: jobs.LockRead},
+		},
+		Steps: []jobs.Step{
+			{
+				Name:      "stream_mariadb_dump_gzip",
+				Weight:    100,
+				Resumable: false,
+				Timeout:   10 * time.Minute,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					sc.Logf("Streaming mariadb-dump --single-transaction for %s -> %s", s.DBName, fileName)
+					sum, err := d.dbMgr.ExportSQLGzipToFile(ctx, s.DBName, dstPath, func(raw int64) {
+						sc.Logf("Exported %.2f MiB raw SQL...", float64(raw)/(1024*1024))
+					})
+					if err != nil {
+						return err
+					}
+					sc.Logf("Completed SQL export: %s (raw=%d B, gzip=%d B, %dms)", sum.FileName, sum.RawBytes, sum.CompressedBytes, sum.DurationMs)
+					return nil
+				},
+			},
+		},
+	})
+}
+
+func (d *Daemon) StreamSiteDBExport(ctx context.Context, slug string, dst io.Writer) (string, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	fileName := fmt.Sprintf("%s-db-%s.sql.gz", s.Slug, time.Now().UTC().Format("20060102-150405"))
+	if _, err := d.dbMgr.StreamExportSQLGzip(ctx, s.DBName, dst, nil); err != nil {
+		return "", err
+	}
+	return fileName, nil
+}
+
+func (d *Daemon) ListSiteDBExports(_ context.Context, slug string) ([]database.ExportFileEntry, error) {
+	return d.dbMgr.ListSiteDBExports(slug)
 }
 
 // RetryJob resubmits a failed/cancelled/rolled-back job (LOG-03).
