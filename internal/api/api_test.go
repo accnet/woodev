@@ -75,6 +75,12 @@ func (b *stubBackend) CreateSite(_ context.Context, req site.CreateRequest, _ st
 func (b *stubBackend) RevealSiteSecret(_ context.Context, _ string, _ site.SecretKind) (string, error) {
 	return "secret-val", nil
 }
+func (b *stubBackend) GetSiteWPConfig(_ context.Context, _ string) (site.WPConfigState, error) {
+	return site.WPConfigState{WPEnvType: "local"}, nil
+}
+func (b *stubBackend) SetSiteWPConfig(_ context.Context, _ string, desired site.WPConfigState) (site.WPConfigState, error) {
+	return desired, nil
+}
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "woodev.sock")

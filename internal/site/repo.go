@@ -269,6 +269,19 @@ func (r *Repository) UpdateLifecycle(ctx context.Context, siteID string, lc Life
 	return nil
 }
 
+// UpdateWPEnvType persists the site's WP_ENVIRONMENT_TYPE in SQLite (WP-02).
+func (r *Repository) UpdateWPEnvType(ctx context.Context, siteID, envType string) error {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	_, err := r.store.Writer().ExecContext(ctx,
+		`UPDATE sites SET wp_env_type = ?, updated_at = ? WHERE id = ?`,
+		envType, now, siteID,
+	)
+	if err != nil {
+		return core.ExternalError("sqlite", "failed to update wp_env_type", "", err)
+	}
+	return nil
+}
+
 // GetSecret retrieves a single secret from site_secrets.
 func (r *Repository) GetSecret(ctx context.Context, siteID string, kind SecretKind) (string, error) {
 	var val string

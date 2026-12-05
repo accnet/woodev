@@ -62,6 +62,12 @@ type WordPressInstaller interface {
 	Install(ctx context.Context, s Site, opts WPInstallOptions, sc *jobs.StepContext) error
 }
 
+// WPConfigManager reads and updates wp-config.php constants via WP-CLI `wp config set` (WP-02).
+type WPConfigManager interface {
+	GetWPConfig(ctx context.Context, s Site) (WPConfigState, error)
+	SetWPConfig(ctx context.Context, s Site, desired WPConfigState) (WPConfigState, error)
+}
+
 // RuntimeConfig holds live workspace settings read at job submission time.
 type RuntimeConfig struct {
 	DefaultSuffix  string
@@ -96,6 +102,7 @@ type OrchestratorConfig struct {
 	Web            VhostApplier
 	DNS            AliasSyncer
 	WP             WordPressInstaller
+	WPConfig       WPConfigManager
 	ConfigProvider ConfigProvider
 	Logger         *slog.Logger
 
@@ -565,6 +572,43 @@ func (o *Orchestrator) Disable(_ context.Context, _, _ string) (jobs.JobID, erro
 // Delete deletes a site safely (implemented in SITE-08).
 func (o *Orchestrator) Delete(_ context.Context, _ string, _ bool, _ string) (jobs.JobID, error) {
 	return "", core.PreconditionError("site delete is not yet implemented", "Implemented in SITE-08.", nil)
+}
+
+// GetWPConfig reads a site's WP_DEBUG/WP_ENVIRONMENT_TYPE constants via WP-CLI (WP-02).
+func (o *Orchestrator) GetWPConfig(ctx context.Context, slug string) (WPConfigState, error) {
+	if o.cfg.WPConfig == nil {
+		return WPConfigState{}, core.PreconditionError("WP config manager is not configured", "", nil)
+	}
+	s, err := o.cfg.Repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return WPConfigState{}, err
+	}
+	return o.cfg.WPConfig.GetWPConfig(ctx, *s)
+}
+
+// SetWPConfig updates a site's WP_DEBUG/WP_ENVIRONMENT_TYPE constants via WP-CLI and syncs SQLite metadata (WP-02).
+func (o *Orchestrator) SetWPConfig(ctx context.Context, slug string, desired WPConfigState) (WPConfigState, error) {
+	if o.cfg.WPConfig == nil {
+		return WPConfigState{}, core.PreconditionError("WP config manager is not configured", "", nil)
+	}
+	s, err := o.cfg.Repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return WPConfigState{}, err
+	}
+	applied, err := o.cfg.WPConfig.SetWPConfig(ctx, *s, desired)
+	if err != nil {
+		return WPConfigState{}, err
+	}
+	_ = o.cfg.Repo.UpdateWPEnvType(ctx, s.ID, applied.WPEnvType)
+	o.cfg.Logger.Info("updated wp-config constants",
+		slog.String("op", "site.set_wp_config"),
+		slog.String("site", slug),
+		slog.Bool("wp_debug", applied.WPDebug),
+		slog.Bool("wp_debug_log", applied.WPDebugLog),
+		slog.Bool("wp_debug_display", applied.WPDebugDisplay),
+		slog.String("wp_env_type", applied.WPEnvType),
+	)
+	return applied, nil
 }
 
 func (o *Orchestrator) collectActiveDomains(ctx context.Context, includeDomain, excludeDomain string) []string {

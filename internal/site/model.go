@@ -82,6 +82,14 @@ type ListFilter struct {
 	SortDir   string // asc | desc
 }
 
+// WPConfigState represents WordPress debug and environment constants managed via WP-CLI `wp config set` (WP-02).
+type WPConfigState struct {
+	WPDebug        bool   `json:"wp_debug"`
+	WPDebugLog     bool   `json:"wp_debug_log"`
+	WPDebugDisplay bool   `json:"wp_debug_display"`
+	WPEnvType      string `json:"wp_env_type"` // local | development | staging | production
+}
+
 // Service is the application-layer contract consumed by UI, JSON API, and CLI (SITE-01).
 type Service interface {
 	Create(ctx context.Context, req CreateRequest, actor string) (jobs.JobID, string, error)

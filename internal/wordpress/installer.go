@@ -383,6 +383,19 @@ func (in *Installer) Install(ctx context.Context, s site.Site, opts site.WPInsta
 		logf("WordPress already installed for %s; skipping core install.", s.Slug)
 	}
 
+	// 6. Install & activate WooCommerce when kind == woo (WP-02).
+	if s.Kind == site.KindWooCommerce {
+		if err := in.installWooCommerce(ctx, cid, s, containerPub, logf); err != nil {
+			return err
+		}
+	}
+
+	// Restore ACL mask on WP-CLI's 0700 cache dir inside tmp/ so host user retains full ADR-004 access without sudo.
+	_, _ = in.Docker.Exec(ctx, cid, docker.ExecConfig{
+		User: fmt.Sprintf("%d:%d", s.UID, s.UID),
+		Cmd:  []string{"chmod", "-R", "g+rwX", "/srv/sites/" + s.Slug + "/tmp"},
+	})
+
 	logf("WordPress installation completed for %s (%s)", s.Slug, siteURL)
 	return nil
 }

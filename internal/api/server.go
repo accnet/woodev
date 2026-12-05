@@ -40,6 +40,8 @@ type Backend interface {
 	GetSite(ctx context.Context, slug string) (*site.Site, error)
 	CreateSite(ctx context.Context, req site.CreateRequest, actor string) (jobs.JobID, string, error)
 	RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error)
+	GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error)
+	SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error)
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -78,6 +80,8 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("POST /api/v1/sites", s.handleCreateSite)
 	mux.HandleFunc("GET /api/v1/sites/{slug}", s.handleGetSite)
 	mux.HandleFunc("POST /api/v1/sites/{slug}/secrets/reveal", s.handleRevealSiteSecret)
+	mux.HandleFunc("GET /api/v1/sites/{slug}/wp-config", s.handleGetSiteWPConfig)
+	mux.HandleFunc("PATCH /api/v1/sites/{slug}/wp-config", s.handleSetSiteWPConfig)
 
 	s.HTTP = &http.Server{
 		Handler:           s.withHeaders(mux),
@@ -328,6 +332,31 @@ func (s *Server) handleRevealSiteSecret(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, RevealSecretResponse{Kind: req.Kind, Value: val})
+}
+
+func (s *Server) handleGetSiteWPConfig(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	cfg, err := s.Backend.GetSiteWPConfig(r.Context(), slug)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, cfg)
+}
+
+func (s *Server) handleSetSiteWPConfig(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	var req site.WPConfigState
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "Provide WP config fields.", err))
+		return
+	}
+	applied, err := s.Backend.SetSiteWPConfig(r.Context(), slug, req)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, applied)
 }
 
 // WriteError writes a structured ErrorEnvelope with the HTTP status mapped from core.AppError.

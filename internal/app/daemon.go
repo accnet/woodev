@@ -166,9 +166,10 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		DB:      dbMgr,
 		Pools:   poolMgr,
 		Web:     webMgr,
-		DNS:     dnsMgr,
-		WP:      wpInst,
-		Logger:  cfg.Logger,
+		DNS:      dnsMgr,
+		WP:       wpInst,
+		WPConfig: wpInst,
+		Logger:   cfg.Logger,
 		ConfigProvider: func(c context.Context) site.RuntimeConfig {
 			loaded, err := settingsSvc.Load(c, cfg.Paths.Root)
 			if err != nil {
@@ -756,6 +757,16 @@ func (d *Daemon) CreateSite(ctx context.Context, req site.CreateRequest, actor s
 // RevealSiteSecret retrieves a single site secret with audit logging (SITE-03).
 func (d *Daemon) RevealSiteSecret(ctx context.Context, slug string, kind site.SecretKind) (string, error) {
 	return d.siteOrch.RevealSecret(ctx, slug, kind)
+}
+
+// GetSiteWPConfig reads a site's WP_DEBUG and WP_ENVIRONMENT_TYPE constants via WP-CLI (WP-02).
+func (d *Daemon) GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error) {
+	return d.siteOrch.GetWPConfig(ctx, slug)
+}
+
+// SetSiteWPConfig updates a site's WP_DEBUG and WP_ENVIRONMENT_TYPE constants via WP-CLI (WP-02).
+func (d *Daemon) SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error) {
+	return d.siteOrch.SetWPConfig(ctx, slug, desired)
 }
 
 func loadOrCreateBootstrapToken(path string) (string, error) {

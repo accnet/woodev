@@ -198,6 +198,20 @@ func (c *Client) RevealSiteSecret(ctx context.Context, slug string, kind site.Se
 	return out.Value, err
 }
 
+// GetSiteWPConfig reads a site's WP_DEBUG and WP_ENVIRONMENT_TYPE constants via GET /api/v1/sites/{slug}/wp-config.
+func (c *Client) GetSiteWPConfig(ctx context.Context, slug string) (site.WPConfigState, error) {
+	var out site.WPConfigState
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/sites/"+slug+"/wp-config", nil, &out)
+	return out, err
+}
+
+// SetSiteWPConfig updates WP_DEBUG / WP_ENVIRONMENT_TYPE via PATCH /api/v1/sites/{slug}/wp-config.
+func (c *Client) SetSiteWPConfig(ctx context.Context, slug string, desired site.WPConfigState) (site.WPConfigState, error) {
+	var out site.WPConfigState
+	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/sites/"+slug+"/wp-config", desired, &out)
+	return out, err
+}
+
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).
 func CheckVersionCompat(cliVersion, daemonVersion string) string {
 	cv := strings.TrimSpace(cliVersion)
