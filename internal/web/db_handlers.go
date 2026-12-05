@@ -5,10 +5,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/database"
+	"github.com/accnet/woodev/internal/fsutil"
 	"github.com/accnet/woodev/internal/jobs"
 )
 
@@ -17,6 +21,7 @@ type DatabaseService interface {
 	ExportSiteDB(ctx context.Context, slug, actor string) (jobs.JobID, error)
 	StreamSiteDBExport(ctx context.Context, slug string, dst io.Writer) (string, error)
 	ListSiteDBExports(ctx context.Context, slug string) ([]database.ExportFileEntry, error)
+	ImportSiteDB(ctx context.Context, slug, srcPath, oldDomain string, cleanupSrc bool, actor string) (jobs.JobID, error)
 }
 
 // handleSiteDBExportDownload streams a live gzip SQL dump directly to the browser (DB-10).
@@ -45,6 +50,85 @@ func (s *Server) handleSiteDBExportToBackup(w http.ResponseWriter, r *http.Reque
 	slug := r.PathValue("slug")
 	jobID, err := s.Database.ExportSiteDB(r.Context(), slug, "web")
 	if err != nil {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(core.HTTPStatus(err))
+		_, _ = fmt.Fprintf(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">%s</div>`, err.Error())
+		return
+	}
+	s.renderJobProgressFragment(w, r, jobID)
+}
+
+// handleSiteDBImport handles uploading a .sql/.sql.gz file or selecting an existing backup dump for safe import (DB-11).
+func (s *Server) handleSiteDBImport(w http.ResponseWriter, r *http.Request) {
+	if s.Database == nil {
+		http.Error(w, "database service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	slug := r.PathValue("slug")
+	// Limit upload request body to 512 MiB to prevent accidental DoS.
+	r.Body = http.MaxBytesReader(w, r.Body, 512<<20)
+	if err := r.ParseMultipartForm(16 << 20); err != nil {
+		_ = r.ParseForm()
+	}
+
+	oldDomain := strings.TrimSpace(r.FormValue("old_domain"))
+	existingFile := strings.TrimSpace(r.FormValue("existing_file"))
+
+	var srcPath string
+	cleanupSrc := false
+
+	if existingFile != "" {
+		if strings.ContainsAny(existingFile, `/\`) || strings.Contains(existingFile, "..") {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = fmt.Fprint(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">Invalid backup filename.</div>`)
+			return
+		}
+		wsRoot := ""
+		if s.SiteExtras != nil {
+			wsRoot = s.SiteExtras.WorkspaceRoot()
+		}
+		joined, err := fsutil.SafeJoin(filepath.Join(wsRoot, "backups"), filepath.Join(slug, "sql", existingFile))
+		if err != nil {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = fmt.Fprintf(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">%s</div>`, err.Error())
+			return
+		}
+		srcPath = joined
+	} else {
+		f, hdr, err := r.FormFile("sql_file")
+		if err != nil {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = fmt.Fprint(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">Select a .sql or .sql.gz file to import.</div>`)
+			return
+		}
+		defer func() { _ = f.Close() }()
+		nameLower := strings.ToLower(hdr.Filename)
+		if !strings.HasSuffix(nameLower, ".sql") && !strings.HasSuffix(nameLower, ".sql.gz") {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = fmt.Fprint(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">Only .sql and .sql.gz files are supported.</div>`)
+			return
+		}
+		tmpFile, err := os.CreateTemp("", "woodev-sql-upload-*")
+		if err != nil {
+			http.Error(w, "cannot stage upload", http.StatusInternalServerError)
+			return
+		}
+		if _, err := io.Copy(tmpFile, f); err != nil {
+			_ = tmpFile.Close()
+			_ = os.Remove(tmpFile.Name())
+			http.Error(w, "failed reading uploaded SQL file", http.StatusInternalServerError)
+			return
+		}
+		_ = tmpFile.Close()
+		srcPath = tmpFile.Name()
+		cleanupSrc = true
+	}
+
+	jobID, err := s.Database.ImportSiteDB(r.Context(), slug, srcPath, oldDomain, cleanupSrc, "web")
+	if err != nil {
+		if cleanupSrc {
+			_ = os.Remove(srcPath)
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(core.HTTPStatus(err))
 		_, _ = fmt.Fprintf(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] px-4 py-2.5 text-[13px]">%s</div>`, err.Error())

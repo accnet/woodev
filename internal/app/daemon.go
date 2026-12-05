@@ -1073,6 +1073,114 @@ func (d *Daemon) ListSiteDBExports(_ context.Context, slug string) ([]database.E
 	return d.dbMgr.ListSiteDBExports(slug)
 }
 
+func (d *Daemon) ImportSiteDB(ctx context.Context, slug, srcPath, oldDomain string, cleanupSrc bool, actor string) (jobs.JobID, error) {
+	s, err := d.siteRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return "", err
+	}
+	if actor == "" {
+		actor = "daemon"
+	}
+	dir, err := d.dbMgr.SiteDBBackupsDir(s.Slug)
+	if err != nil {
+		return "", err
+	}
+	safetyPath := filepath.Join(dir, fmt.Sprintf("pre-import-%s-%s.sql.gz", s.Slug, time.Now().UTC().Format("20060102-150405")))
+	oldDomain = strings.TrimSpace(oldDomain)
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	targetURL := s.Domain
+	if cfg.HTTPPort > 0 && cfg.HTTPPort != 80 {
+		targetURL = fmt.Sprintf("%s:%d", s.Domain, cfg.HTTPPort)
+	}
+
+	steps := []jobs.Step{
+		{
+			Name:      "safe_import_sql",
+			Weight:    80,
+			Resumable: false,
+			Timeout:   15 * time.Minute,
+			Do: func(ctx context.Context, sc *jobs.StepContext) error {
+				if cleanupSrc {
+					defer func() { _ = os.Remove(srcPath) }()
+				}
+				sum, err := d.dbMgr.ImportSQLSafe(ctx, s.DBName, s.DBUser, srcPath, safetyPath, func(msg string) {
+					sc.Logf("%s", msg)
+				})
+				if err != nil {
+					return err
+				}
+				sc.Logf("SQL import complete (%s, %d tables, %dms)", sum.Strategy, sum.TablesImported, sum.DurationMs)
+				return nil
+			},
+		},
+	}
+
+	if oldDomain != "" && s.Kind != site.KindBlank {
+		steps = append(steps, jobs.Step{
+			Name:      "search_replace_domain",
+			Weight:    20,
+			Resumable: false,
+			Timeout:   5 * time.Minute,
+			Do: func(ctx context.Context, sc *jobs.StepContext) error {
+				sc.Logf("Running WP-CLI search-replace %q -> %q as non-root UID %d...", oldDomain, targetURL, s.UID)
+				return d.runSiteWPCLI(ctx, s, "search-replace", oldDomain, targetURL, "--all-tables", "--skip-columns=guid")
+			},
+		})
+	}
+
+	return d.jobs.Submit(ctx, jobs.Spec{
+		Type:       "db.import",
+		TargetType: "site",
+		TargetID:   s.Slug,
+		Actor:      actor,
+		Locks: []jobs.LockRequest{
+			{Key: "stack", Mode: jobs.LockRead},
+			{Key: "site:" + s.Slug, Mode: jobs.LockWrite},
+		},
+		Steps: steps,
+	})
+}
+
+// runSiteWPCLI runs WP-CLI inside a site's PHP runtime container strictly as `<uid>:<uid>` (never root!).
+func (d *Daemon) runSiteWPCLI(ctx context.Context, s *site.Site, wpArgs ...string) error {
+	if s.UID < 20001 || s.UID > 59999 {
+		return core.PreconditionError(fmt.Sprintf("invalid site UID %d", s.UID), "", nil)
+	}
+	cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+	list, err := d.docker.ListContainers(ctx, cfg.ProjectName)
+	if err != nil {
+		return err
+	}
+	var cid string
+	for _, c := range list {
+		if c.Labels[docker.ServiceLabelKey] == s.RuntimeID && c.State == "running" {
+			cid = c.ID
+			break
+		}
+	}
+	if cid == "" {
+		return core.PreconditionError(fmt.Sprintf("PHP runtime %q is not running", s.RuntimeID), "Start the stack first.", nil)
+	}
+	home := fmt.Sprintf("/srv/sites/%s/tmp", s.Slug)
+	res, err := d.docker.Exec(ctx, cid, docker.ExecConfig{
+		User:       fmt.Sprintf("%d:%d", s.UID, s.UID),
+		WorkingDir: fmt.Sprintf("/srv/sites/%s/public", s.Slug),
+		Env:        []string{"HOME=" + home, "WP_CLI_CACHE_DIR=" + home + "/.wp-cli/cache"},
+		Cmd:        append([]string{"wp"}, wpArgs...),
+	})
+	if err != nil {
+		return core.ExternalError("wp-cli", "failed executing wp-cli", "", err)
+	}
+	if res.ExitCode != 0 {
+		msg := strings.TrimSpace(res.Stderr)
+		if msg == "" {
+			msg = strings.TrimSpace(res.Stdout)
+		}
+		return core.ExternalError("wp-cli", fmt.Sprintf("wp %s failed (exit %d): %s", strings.Join(wpArgs, " "), res.ExitCode, msg), "", nil)
+	}
+	return nil
+}
+
 // RetryJob resubmits a failed/cancelled/rolled-back job (LOG-03).
 func (d *Daemon) RetryJob(ctx context.Context, id jobs.JobID, actor string) (jobs.JobID, error) {
 	return d.jobs.Retry(ctx, id, d.siteOrch.BuildRecoverySpec, actor)

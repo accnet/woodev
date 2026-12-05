@@ -110,7 +110,7 @@ func (m *Manager) execRootSQL(ctx context.Context, sql string) (string, error) {
 	res, err := m.Docker.Exec(ctx, cid, docker.ExecConfig{
 		User:  "0:0",
 		Env:   []string{"MYSQL_PWD=" + rootPass},
-		Cmd:   []string{"mariadb", "-u", "root", "--batch", "--raw"},
+		Cmd:   []string{"mariadb", "-u", "root", "--default-character-set=utf8mb4", "--batch", "--raw"},
 		Stdin: strings.NewReader(sql),
 	})
 	if err != nil {

@@ -113,6 +113,7 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /sites/{slug}/php/settings", s.handleSitePHPSettingsSave)
 	mux.HandleFunc("GET /sites/{slug}/db/export", s.handleSiteDBExportDownload)
 	mux.HandleFunc("POST /sites/{slug}/db/export", s.handleSiteDBExportToBackup)
+	mux.HandleFunc("POST /sites/{slug}/db/import", s.handleSiteDBImport)
 
 	// Register PHP Runtimes page & settings endpoints (RT-13).
 	mux.HandleFunc("GET /runtimes", s.handleRuntimesPage)
