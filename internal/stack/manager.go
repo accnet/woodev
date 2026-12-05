@@ -27,6 +27,7 @@ type Manager struct {
 	Docker        docker.Engine
 	Compose       docker.ComposeRunner
 	Jobs          JobSubmitter
+	Watcher       *Watcher
 	Logger        *slog.Logger
 	HealthTimeout time.Duration
 	PreStartCheck func(ctx context.Context, spec Spec) error
@@ -146,6 +147,11 @@ func (m *Manager) StartStack(ctx context.Context, raw Spec, actor string) (jobs.
 						return err
 					}
 					sc.Logf("All managed stack services are healthy.")
+					if m.Watcher != nil {
+						m.Watcher.ConfigureFromSpec(spec, "running")
+						m.Watcher.SetAllDesired("running")
+						m.Watcher.Refresh(ctx)
+					}
 					return nil
 				},
 			},
@@ -172,8 +178,14 @@ func (m *Manager) StopStack(ctx context.Context, project, actor string) (jobs.Jo
 				Timeout:   2 * time.Minute,
 				Do: func(ctx context.Context, sc *jobs.StepContext) error {
 					sc.Logf("Stopping compose project %s (preserving volumes)...", project)
+					if m.Watcher != nil {
+						m.Watcher.SetAllDesired("stopped")
+					}
 					if err := m.Compose.Stop(ctx, project, m.Paths.ComposeFile()); err != nil {
 						return err
+					}
+					if m.Watcher != nil {
+						m.Watcher.Refresh(ctx)
 					}
 					sc.Logf("All containers stopped cleanly.")
 					return nil
@@ -273,6 +285,10 @@ func (m *Manager) StartService(ctx context.Context, project, service, actor stri
 						return err
 					}
 					sc.Logf("Service %s is healthy.", service)
+					if m.Watcher != nil {
+						m.Watcher.SetServiceDesired(service, "running")
+						m.Watcher.Refresh(ctx)
+					}
 					return nil
 				},
 			},
@@ -302,7 +318,14 @@ func (m *Manager) StopService(ctx context.Context, project, service, actor strin
 				Timeout:   2 * time.Minute,
 				Do: func(ctx context.Context, sc *jobs.StepContext) error {
 					sc.Logf("Stopping service %s...", service)
-					return m.Compose.Stop(ctx, project, m.Paths.ComposeFile(), service)
+					if m.Watcher != nil {
+						m.Watcher.SetServiceDesired(service, "stopped")
+					}
+					err := m.Compose.Stop(ctx, project, m.Paths.ComposeFile(), service)
+					if m.Watcher != nil {
+						m.Watcher.Refresh(ctx)
+					}
+					return err
 				},
 			},
 		},
