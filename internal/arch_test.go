@@ -58,9 +58,14 @@ func TestModuleBoundaries(t *testing.T) {
 				}
 			}
 
-			// Rule 3: leaf packages (fsutil, execx, events, store) have zero internal/ dependencies.
+			// Rule 3: leaf packages (core, fsutil, execx, events, store) have zero internal/ dependencies (except core).
+			if rel == "internal/core" {
+				if strings.HasPrefix(impRel, "internal/") {
+					t.Errorf("leaf package %s must not import %s", rel, impRel)
+				}
+			}
 			if rel == "internal/fsutil" || rel == "internal/execx" || rel == "internal/events" || rel == "internal/store" {
-				if strings.HasPrefix(impRel, "internal/") && !strings.HasPrefix(impRel, rel+"/") {
+				if strings.HasPrefix(impRel, "internal/") && impRel != "internal/core" && !strings.HasPrefix(impRel, rel+"/") {
 					t.Errorf("leaf package %s must not import %s", rel, impRel)
 				}
 			}

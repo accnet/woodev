@@ -2,7 +2,7 @@
 bin/
 *.exe
 *.out
-woodev
+/woodev
 
 # Test results & Playwright
 test-results/
