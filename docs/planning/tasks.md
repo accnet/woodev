@@ -368,11 +368,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright happy + validation + job fail hiển thị lỗi và rollback.
 
 ### SITE-05 · Websites list — M
-- **Deps:** SITE-02, FND-10 · **Status:** In progress (gemini) · **Objective:** Trang mặc định: DataTable (name, domain, PHP, status, shared-service health, created), search, filter (status, PHP), sort, quick actions (open, admin, folder, IDE, enable/disable, delete), empty state, cập nhật realtime qua SSE.
+- **Deps:** SITE-02, FND-10 · **Status:** Done · **Objective:** Trang mặc định: DataTable (name, domain, PHP, status, shared-service health, created), search, filter (status, PHP), sort, quick actions (open, admin, folder, IDE, enable/disable, delete), empty state, cập nhật realtime qua SSE.
 - **Tests:** Playwright với 0/1/20 site; keyboard navigation.
 
 ### SITE-06 · Site details — Overview — M
-- **Deps:** SITE-05, WP-02 · **Objective:** Header (status, actions), tabs (Overview, PHP, Database, Mounts, Logs, Settings — tab chưa có feature hiển thị trạng thái "available in v1.0", không placeholder giả dữ liệu); Overview: URLs, admin credentials (reveal/copy), DB connection info, paths, runtime, toggles WP_DEBUG.
+- **Deps:** SITE-05, WP-02 · **Status:** In progress (gemini) · **Objective:** Header (status, actions), tabs (Overview, PHP, Database, Mounts, Logs, Settings — tab chưa có feature hiển thị trạng thái "available in v1.0", không placeholder giả dữ liệu); Overview: URLs, admin credentials (reveal/copy), DB connection info, paths, runtime, toggles WP_DEBUG.
 - **Tests:** Playwright.
 
 ### SITE-07 · Enable / Disable — S
