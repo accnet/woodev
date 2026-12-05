@@ -107,19 +107,19 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "><a href=\"#main-content\" class=\"sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:px-3 focus:py-1.5 focus:rounded focus:bg-[var(--accent)] focus:text-white\">Skip to main content</a><!-- Top Bar --><header class=\"h-12 shrink-0 flex items-center justify-between px-4 bg-[var(--bg-surface)] border-b border-[var(--border-default)]\"><div class=\"flex items-center gap-3\"><a href=\"/sites\" class=\"flex items-center gap-2 font-semibold text-[14px] text-[var(--text-primary)]\"><span class=\"inline-flex items-center justify-center w-6 h-6 rounded bg-[var(--accent)] text-white text-[12px] font-mono\">W</span> <span>WooDev</span></a> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "><a href=\"#main-content\" class=\"sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:px-3 focus:py-1.5 focus:rounded-lg focus:bg-[var(--accent-solid)] focus:text-white\">Skip to main content</a><!-- Top Bar --><header class=\"h-12 shrink-0 flex items-center justify-between px-4 bg-[var(--bg-overlay)] backdrop-blur-md border-b border-[var(--border-default)] z-20\"><div class=\"flex items-center gap-3\"><a href=\"/sites\" class=\"flex items-center gap-2 font-semibold text-[14px] text-[var(--text-primary)] tracking-tight\"><span class=\"inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[var(--accent-solid)] text-white text-[12px] font-mono shadow-[var(--shadow-primary)]\">W</span> <span>WooDev</span></a> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if props.Version != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<span class=\"text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border-default)]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<span class=\"text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border-default)]\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(props.Version)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/shell.templ`, Line: 77, Col: 164}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/shell.templ`, Line: 77, Col: 167}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -130,7 +130,7 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"flex items-center gap-3\"><a href=\"/services\" id=\"topbar-stack-pill\" class=\"inline-flex items-center gap-1.5 hover:opacity-90\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"flex items-center gap-2.5\"><a href=\"/services\" id=\"topbar-stack-pill\" class=\"inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -169,7 +169,7 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<button type=\"button\" onclick=\"window.woodevCycleTheme()\" aria-label=\"Toggle color theme\" title=\"Cycle theme (System / Light / Dark)\" class=\"inline-flex items-center justify-center w-8 h-8 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<button type=\"button\" onclick=\"window.woodevCycleTheme()\" aria-label=\"Toggle color theme\" title=\"Cycle theme (System / Light / Dark)\" class=\"inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-95 cursor-pointer\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -177,7 +177,7 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</button></div></header><div id=\"sse-disconnect-banner\" role=\"status\" class=\"hidden px-4 py-1.5 text-[12px] bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] border-b border-[var(--status-warn-fg)]/25 flex items-center justify-between\"><span>Live connection lost — reconnecting to WooDev daemon…</span></div><!-- Body: Sidebar + Workspace --><div class=\"flex-1 flex min-h-0\"><nav aria-label=\"Main navigation\" class=\"w-[56px] lg:w-[220px] shrink-0 bg-[var(--bg-surface)] border-r border-[var(--border-default)] flex flex-col justify-between py-3 px-2\"><ul class=\"space-y-0.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</button></div></header><div id=\"sse-disconnect-banner\" role=\"status\" class=\"hidden px-4 py-1.5 text-[12px] bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] border-b border-[var(--status-warn-fg)]/25 flex items-center justify-between\"><span>Live connection lost — reconnecting to WooDev daemon…</span></div><!-- Body: Sidebar + Workspace --><div class=\"flex-1 flex min-h-0\"><nav aria-label=\"Main navigation\" class=\"w-[56px] lg:w-[220px] shrink-0 bg-[var(--bg-surface)] border-r border-[var(--border-default)] flex flex-col justify-between py-3 px-2.5\"><ul class=\"space-y-1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -200,12 +200,12 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if props.ActiveNav == item.ID {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " aria-current=\"page\" class=\"flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium bg-[var(--accent-subtle)] text-[var(--accent)]\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " aria-current=\"page\" class=\"flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium bg-[var(--accent-subtle)] text-[var(--accent)] transition-all duration-150\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " class=\"flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " class=\"flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-all duration-150\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -270,7 +270,7 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\" class=\"shrink-0 bg-[var(--bg-elevated)] border-t border-[var(--border-default)]\"><div class=\"h-8 px-3 flex items-center justify-between bg-[var(--bg-subtle)] border-b border-[var(--border-default)]\"><div class=\"flex items-center gap-1\" role=\"tablist\" aria-label=\"Drawer tools\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\" class=\"shrink-0 bg-[var(--bg-elevated)] border-t border-[var(--border-default)]\"><div class=\"h-9 px-3 flex items-center justify-between bg-[var(--bg-subtle)] border-b border-[var(--border-default)]\"><div class=\"flex items-center gap-1\" role=\"tablist\" aria-label=\"Drawer tools\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -390,7 +390,7 @@ func AppShell(props ShellProps, drawerContent templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</div><button type=\"button\" data-drawer-toggle=\"true\" aria-label=\"Toggle developer drawer\" class=\"inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-1.5 py-0.5 rounded\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</div><button type=\"button\" data-drawer-toggle=\"true\" aria-label=\"Toggle developer drawer\" class=\"inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-2 py-0.5 rounded-md hover:bg-[var(--bg-surface)] transition-colors cursor-pointer\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -447,9 +447,9 @@ func boolStr(b bool) string {
 
 func drawerTabClass(active bool) string {
 	if active {
-		return "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
+		return "inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-default)] transition-all duration-150 cursor-pointer"
 	}
-	return "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+	return "inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer"
 }
 
 var _ = templruntime.GeneratedTemplate

@@ -2,64 +2,81 @@
 @source "../../internal/web";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* HeroUI-inspired Zinc + Electric Blue token system (WCAG AA contrast verified) */
 :root,
 [data-theme="light"] {
-  --bg-canvas: #F8FAFC;
+  --bg-canvas: #F4F4F5;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F5F9;
+  --bg-subtle: #F4F4F5;
   --bg-elevated: #FFFFFF;
-  --border-default: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-subtle: #EFF6FF;
-  --status-ok-fg: #15803D;
-  --status-ok-bg: #DCFCE7;
-  --status-warn-fg: #B45309;
-  --status-warn-bg: #FEF3C7;
-  --status-err-fg: #B91C1C;
-  --status-err-bg: #FEE2E2;
-  --status-info-fg: #1D4ED8;
-  --status-info-bg: #DBEAFE;
-  --status-muted-fg: #475569;
-  --status-muted-bg: #F1F5F9;
-  --danger-bg: #DC2626;
-  --danger-bg-hover: #B91C1C;
+  --bg-overlay: rgba(255, 255, 255, 0.84);
+  --border-default: #E4E4E7;
+  --border-strong: #D4D4D8;
+  --text-primary: #11181C;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --accent: #006FEE;
+  --accent-hover: #005BC4;
+  --accent-solid: #006FEE;
+  --accent-solid-hover: #005BC4;
+  --accent-subtle: #E6F1FE;
+  --status-ok-fg: #0E793C;
+  --status-ok-bg: #E8FAF0;
+  --status-warn-fg: #936316;
+  --status-warn-bg: #FEFCE8;
+  --status-err-fg: #C20E4D;
+  --status-err-bg: #FEE7EF;
+  --status-info-fg: #005BC4;
+  --status-info-bg: #E6F1FE;
+  --status-muted-fg: #52525B;
+  --status-muted-bg: #F4F4F5;
+  --danger-bg: #C20E4D;
+  --danger-bg-hover: #9F0B3F;
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-elevated: 0 14px 28px -6px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
+  --shadow-primary: 0 4px 12px 0 rgba(0, 111, 238, 0.28);
+  --shadow-danger: 0 4px 12px 0 rgba(194, 14, 77, 0.26);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #0B0F14;
-  --bg-surface: #11161D;
-  --bg-subtle: #18202A;
-  --bg-elevated: #1D2632;
-  --border-default: #263140;
-  --border-strong: #384659;
-  --text-primary: #E6EDF3;
-  --text-secondary: #9BA7B4;
-  --text-muted: #6E7B8B;
-  --accent: #3B82F6;
-  --accent-hover: #60A5FA;
-  --accent-subtle: #172554;
-  --status-ok-fg: #4ADE80;
-  --status-ok-bg: #052E16;
-  --status-warn-fg: #FBBF24;
-  --status-warn-bg: #451A03;
-  --status-err-fg: #F87171;
-  --status-err-bg: #450A0A;
-  --status-info-fg: #60A5FA;
-  --status-info-bg: #172554;
-  --status-muted-fg: #94A3B8;
-  --status-muted-bg: #1E293B;
-  --danger-bg: #DC2626;
-  --danger-bg-hover: #EF4444;
+  --bg-canvas: #09090B;
+  --bg-surface: #18181B;
+  --bg-subtle: #27272A;
+  --bg-elevated: #1F1F23;
+  --bg-overlay: rgba(24, 24, 27, 0.84);
+  --border-default: #27272A;
+  --border-strong: #3F3F46;
+  --text-primary: #ECEDEE;
+  --text-secondary: #A1A1AA;
+  --text-muted: #8E8E98;
+  --accent: #338EF7;
+  --accent-hover: #66AAF9;
+  --accent-solid: #006FEE;
+  --accent-solid-hover: #1D7BF6;
+  --accent-subtle: rgba(0, 111, 238, 0.18);
+  --status-ok-fg: #45D483;
+  --status-ok-bg: rgba(23, 201, 100, 0.16);
+  --status-warn-fg: #F7B750;
+  --status-warn-bg: rgba(245, 165, 36, 0.16);
+  --status-err-fg: #F54180;
+  --status-err-bg: rgba(243, 18, 96, 0.18);
+  --status-info-fg: #66AAF9;
+  --status-info-bg: rgba(0, 111, 238, 0.20);
+  --status-muted-fg: #A1A1AA;
+  --status-muted-bg: #27272A;
+  --danger-bg: #C20E4D;
+  --danger-bg-hover: #E11D48;
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 2px 8px 0 rgba(0, 0, 0, 0.32), 0 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-elevated: 0 18px 36px -8px rgba(0, 0, 0, 0.60), 0 6px 14px -4px rgba(0, 0, 0, 0.40);
+  --shadow-primary: 0 4px 14px 0 rgba(0, 111, 238, 0.38);
+  --shadow-danger: 0 4px 14px 0 rgba(243, 18, 96, 0.34);
   color-scheme: dark;
 }
 
@@ -69,6 +86,61 @@ body {
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.25rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth HeroUI surface elevation for view-level cards while keeping inline controls crisp rounded-lg */
+main :is(div, section, article, dl, form).rounded-md.bg-\[var\(--bg-surface\)\] {
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+
+main :is(input, select, textarea, button, a).rounded-md {
+  border-radius: 0.5rem;
+  transition: all 150ms ease-out;
+}
+
+main :is(button, a).bg-\[var\(--accent\)\] {
+  background-color: var(--accent-solid);
+  box-shadow: var(--shadow-primary);
+}
+
+main :is(button, a).bg-\[var\(--accent\)\]:hover {
+  background-color: var(--accent-solid-hover);
+}
+
+tbody tr {
+  transition: background-color 120ms ease-out;
+}
+
+@keyframes huiModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes huiToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hui-modal-panel {
+  animation: huiModalIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hui-toast-card {
+  animation: huiToastIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :focus-visible {

@@ -43,20 +43,20 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.ID + "-title").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/dialogs.templ`, Line: 21, Col: 151}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/dialogs.templ`, Line: 21, Col: 164}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div class=\"w-full max-w-lg rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg overflow-hidden\"><div class=\"px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between\"><h2 id=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div class=\"hui-modal-panel w-full max-w-lg rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)] overflow-hidden\"><div class=\"px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between\"><h2 id=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -69,11 +69,11 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2\"><span class=\"text-[var(--status-err-fg)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" class=\"text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2\"><span class=\"inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--status-err-bg)] text-[var(--status-err-fg)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = Icon("alert-triangle", 16).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Icon("alert-triangle", 15).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -90,7 +90,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></h2><button type=\"button\" onclick=\"document.dispatchEvent(new Event('woodev:modal-close'))\" aria-label=\"Close dialog\" class=\"text-[var(--text-muted)] hover:text-[var(--text-primary)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></h2><button type=\"button\" onclick=\"document.dispatchEvent(new Event('woodev:modal-close'))\" aria-label=\"Close dialog\" class=\"inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -140,7 +140,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, " class=\"p-4 space-y-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, " class=\"p-5 space-y-3.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -164,7 +164,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 			}
 		}
 		if len(p.WillDelete) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"p-3 rounded-md bg-[var(--status-err-bg)] border border-[var(--status-err-fg)]/25\"><div class=\"text-[12px] font-semibold text-[var(--status-err-fg)]\">Will be permanently deleted:</div><ul class=\"mt-1 space-y-0.5 text-[12px] font-mono text-[var(--status-err-fg)] list-disc list-inside\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"p-3.5 rounded-xl bg-[var(--status-err-bg)] border border-[var(--status-err-fg)]/20\"><div class=\"text-[12px] font-semibold text-[var(--status-err-fg)]\">Will be permanently deleted:</div><ul class=\"mt-1 space-y-0.5 text-[12px] font-mono text-[var(--status-err-fg)] list-disc list-inside\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -193,7 +193,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 			}
 		}
 		if len(p.WillKeep) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"p-3 rounded-md bg-[var(--bg-subtle)] border border-[var(--border-default)]\"><div class=\"text-[12px] font-semibold text-[var(--text-primary)]\">Will NOT be touched:</div><ul class=\"mt-1 space-y-0.5 text-[12px] text-[var(--text-secondary)] list-disc list-inside\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-default)]\"><div class=\"text-[12px] font-semibold text-[var(--text-primary)]\">Will NOT be touched:</div><ul class=\"mt-1 space-y-0.5 text-[12px] text-[var(--text-secondary)] list-disc list-inside\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -222,7 +222,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 			}
 		}
 		if p.ExtraCheckLbl != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<label class=\"flex items-center gap-2 text-[13px] text-[var(--text-primary)]\"><input type=\"checkbox\" name=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<label class=\"flex items-center gap-2 text-[13px] text-[var(--text-primary)] cursor-pointer\"><input type=\"checkbox\" name=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -245,7 +245,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, " class=\"rounded\"> <span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, " class=\"rounded accent-[var(--accent-solid)]\"> <span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -263,7 +263,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"space-y-1\"><label for=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"space-y-1.5\"><label for=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -276,14 +276,14 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"block text-[12.5px] text-[var(--text-secondary)]\">Type <code class=\"font-mono font-semibold text-[var(--text-primary)] px-1 py-0.5 rounded bg-[var(--bg-subtle)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"block text-[12.5px] text-[var(--text-secondary)]\">Type <code class=\"font-mono font-semibold text-[var(--text-primary)] px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var13 string
 		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(p.ConfirmToken)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/dialogs.templ`, Line: 72, Col: 134}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/dialogs.templ`, Line: 72, Col: 139}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
@@ -341,7 +341,7 @@ func ConfirmDestructive(p ConfirmDestructiveProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\" class=\"w-full h-[34px] px-3 rounded-md font-mono text-[12.5px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]\"></div><div class=\"pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-default)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\" class=\"w-full h-9 px-3 rounded-lg font-mono text-[12.5px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none transition-all duration-150\"></div><div class=\"pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-default)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -489,20 +489,20 @@ func ImpactAnalysisDialog(p ImpactAnalysisProps) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<div class=\"fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<div class=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var25 string
 		templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.ID + "-title").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/dialogs.templ`, Line: 116, Col: 151}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/dialogs.templ`, Line: 116, Col: 164}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "\"><div class=\"w-full max-w-lg rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg overflow-hidden\"><div class=\"px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between\"><h2 id=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "\"><div class=\"hui-modal-panel w-full max-w-lg rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)] overflow-hidden\"><div class=\"px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between\"><h2 id=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -515,11 +515,11 @@ func ImpactAnalysisDialog(p ImpactAnalysisProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "\" class=\"text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2\"><span class=\"text-[var(--status-warn-fg)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "\" class=\"text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2\"><span class=\"inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = Icon("alert-triangle", 16).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Icon("alert-triangle", 15).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -536,7 +536,7 @@ func ImpactAnalysisDialog(p ImpactAnalysisProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "</span></h2><button type=\"button\" onclick=\"document.dispatchEvent(new Event('woodev:modal-close'))\" aria-label=\"Close dialog\" class=\"text-[var(--text-muted)] hover:text-[var(--text-primary)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "</span></h2><button type=\"button\" onclick=\"document.dispatchEvent(new Event('woodev:modal-close'))\" aria-label=\"Close dialog\" class=\"inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -544,7 +544,7 @@ func ImpactAnalysisDialog(p ImpactAnalysisProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "</button></div><div class=\"p-4 space-y-3\"><p class=\"text-[13px] text-[var(--text-secondary)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "</button></div><div class=\"p-5 space-y-3.5\"><p class=\"text-[13px] text-[var(--text-secondary)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -562,12 +562,12 @@ func ImpactAnalysisDialog(p ImpactAnalysisProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(p.AffectedSites) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<div class=\"rounded-md border border-[var(--border-default)] divide-y divide-[var(--border-default)]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<div class=\"rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/40 divide-y divide-[var(--border-default)] overflow-hidden\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, s := range p.AffectedSites {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "<div class=\"px-3 py-2 flex items-center justify-between text-[12.5px]\"><div><span class=\"font-medium text-[var(--text-primary)]\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "<div class=\"px-3.5 py-2 flex items-center justify-between text-[12.5px]\"><div><span class=\"font-medium text-[var(--text-primary)]\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -630,7 +630,7 @@ func ImpactAnalysisDialog(p ImpactAnalysisProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<div class=\"pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-default)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<div class=\"pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-default)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

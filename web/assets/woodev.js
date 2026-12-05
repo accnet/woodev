@@ -49,7 +49,7 @@
     else if (tone === "warn") toneBorder = "border-l-4 border-l-[var(--status-warn-fg)]";
     else if (tone === "err") toneBorder = "border-l-4 border-l-[var(--status-err-fg)]";
     var el = document.createElement("div");
-    el.className = "rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-lg px-3.5 py-2.5 " + toneBorder;
+    el.className = "hui-toast-card rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-elevated)] px-3.5 py-2.5 " + toneBorder;
     el.setAttribute("role", tone === "err" ? "alert" : "status");
     var title = document.createElement("div");
     title.className = "font-medium text-[13px]";
@@ -165,8 +165,8 @@
   });
 
   // 6. Global Bottom Drawer & Keyboard Shortcuts
-  var DRAWER_TAB_ACTIVE = "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]";
-  var DRAWER_TAB_IDLE = "inline-flex items-center gap-1.5 px-2.5 h-6 rounded text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
+  var DRAWER_TAB_ACTIVE = "inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] border border-[var(--border-default)] transition-all duration-150 cursor-pointer";
+  var DRAWER_TAB_IDLE = "inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer";
 
   window.woodevSelectDrawerTab = function (tabId) {
     window.woodevToggleDrawer(true);

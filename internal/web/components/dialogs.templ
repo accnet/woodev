@@ -18,14 +18,14 @@ type ConfirmDestructiveProps struct {
 }
 
 templ ConfirmDestructive(p ConfirmDestructiveProps) {
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby={ p.ID + "-title" }>
-		<div class="w-full max-w-lg rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg overflow-hidden">
-			<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between">
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby={ p.ID + "-title" }>
+		<div class="hui-modal-panel w-full max-w-lg rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)] overflow-hidden">
+			<div class="px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between">
 				<h2 id={ p.ID + "-title" } class="text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
-					<span class="text-[var(--status-err-fg)]">@Icon("alert-triangle", 16)</span>
+					<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--status-err-bg)] text-[var(--status-err-fg)]">@Icon("alert-triangle", 15)</span>
 					<span>{ p.Title }</span>
 				</h2>
-				<button type="button" onclick="document.dispatchEvent(new Event('woodev:modal-close'))" aria-label="Close dialog" class="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+				<button type="button" onclick="document.dispatchEvent(new Event('woodev:modal-close'))" aria-label="Close dialog" class="inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer">
 					@Icon("x", 16)
 				</button>
 			</div>
@@ -36,13 +36,13 @@ templ ConfirmDestructive(p ConfirmDestructiveProps) {
 				if p.Target != "" {
 					hx-target={ p.Target }
 				}
-				class="p-4 space-y-3"
+				class="p-5 space-y-3.5"
 			>
 				if p.Summary != "" {
 					<p class="text-[13px] text-[var(--text-secondary)]">{ p.Summary }</p>
 				}
 				if len(p.WillDelete) > 0 {
-					<div class="p-3 rounded-md bg-[var(--status-err-bg)] border border-[var(--status-err-fg)]/25">
+					<div class="p-3.5 rounded-xl bg-[var(--status-err-bg)] border border-[var(--status-err-fg)]/20">
 						<div class="text-[12px] font-semibold text-[var(--status-err-fg)]">Will be permanently deleted:</div>
 						<ul class="mt-1 space-y-0.5 text-[12px] font-mono text-[var(--status-err-fg)] list-disc list-inside">
 							for _, item := range p.WillDelete {
@@ -52,7 +52,7 @@ templ ConfirmDestructive(p ConfirmDestructiveProps) {
 					</div>
 				}
 				if len(p.WillKeep) > 0 {
-					<div class="p-3 rounded-md bg-[var(--bg-subtle)] border border-[var(--border-default)]">
+					<div class="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-default)]">
 						<div class="text-[12px] font-semibold text-[var(--text-primary)]">Will NOT be touched:</div>
 						<ul class="mt-1 space-y-0.5 text-[12px] text-[var(--text-secondary)] list-disc list-inside">
 							for _, item := range p.WillKeep {
@@ -62,14 +62,14 @@ templ ConfirmDestructive(p ConfirmDestructiveProps) {
 					</div>
 				}
 				if p.ExtraCheckLbl != "" {
-					<label class="flex items-center gap-2 text-[13px] text-[var(--text-primary)]">
-						<input type="checkbox" name={ p.ExtraCheckID } value="1" checked?={ p.ExtraChecked } class="rounded"/>
+					<label class="flex items-center gap-2 text-[13px] text-[var(--text-primary)] cursor-pointer">
+						<input type="checkbox" name={ p.ExtraCheckID } value="1" checked?={ p.ExtraChecked } class="rounded accent-[var(--accent-solid)]"/>
 						<span>{ p.ExtraCheckLbl }</span>
 					</label>
 				}
-				<div class="space-y-1">
+				<div class="space-y-1.5">
 					<label for={ p.ID + "-input" } class="block text-[12.5px] text-[var(--text-secondary)]">
-						Type <code class="font-mono font-semibold text-[var(--text-primary)] px-1 py-0.5 rounded bg-[var(--bg-subtle)]">{ p.ConfirmToken }</code> to confirm:
+						Type <code class="font-mono font-semibold text-[var(--text-primary)] px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)]">{ p.ConfirmToken }</code> to confirm:
 					</label>
 					<input
 						id={ p.ID + "-input" }
@@ -79,10 +79,10 @@ templ ConfirmDestructive(p ConfirmDestructiveProps) {
 						data-confirm-expected={ p.ConfirmToken }
 						data-confirm-btn={ p.ID + "-submit" }
 						placeholder={ p.ConfirmToken }
-						class="w-full h-[34px] px-3 rounded-md font-mono text-[12.5px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+						class="w-full h-9 px-3 rounded-lg font-mono text-[12.5px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 focus:outline-none transition-all duration-150"
 					/>
 				</div>
-				<div class="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-default)]">
+				<div class="pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-default)]">
 					<button type="button" onclick="document.dispatchEvent(new Event('woodev:modal-close'))" class={ buttonClass("secondary", "md", false) }>
 						Cancel
 					</button>
@@ -113,23 +113,23 @@ type ImpactAnalysisProps struct {
 }
 
 templ ImpactAnalysisDialog(p ImpactAnalysisProps) {
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby={ p.ID + "-title" }>
-		<div class="w-full max-w-lg rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-lg overflow-hidden">
-			<div class="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between">
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby={ p.ID + "-title" }>
+		<div class="hui-modal-panel w-full max-w-lg rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-elevated)] overflow-hidden">
+			<div class="px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between">
 				<h2 id={ p.ID + "-title" } class="text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
-					<span class="text-[var(--status-warn-fg)]">@Icon("alert-triangle", 16)</span>
+					<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]">@Icon("alert-triangle", 15)</span>
 					<span>{ p.Title }</span>
 				</h2>
-				<button type="button" onclick="document.dispatchEvent(new Event('woodev:modal-close'))" aria-label="Close dialog" class="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+				<button type="button" onclick="document.dispatchEvent(new Event('woodev:modal-close'))" aria-label="Close dialog" class="inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer">
 					@Icon("x", 16)
 				</button>
 			</div>
-			<div class="p-4 space-y-3">
+			<div class="p-5 space-y-3.5">
 				<p class="text-[13px] text-[var(--text-secondary)]">{ p.Summary }</p>
 				if len(p.AffectedSites) > 0 {
-					<div class="rounded-md border border-[var(--border-default)] divide-y divide-[var(--border-default)]">
+					<div class="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/40 divide-y divide-[var(--border-default)] overflow-hidden">
 						for _, s := range p.AffectedSites {
-							<div class="px-3 py-2 flex items-center justify-between text-[12.5px]">
+							<div class="px-3.5 py-2 flex items-center justify-between text-[12.5px]">
 								<div>
 									<span class="font-medium text-[var(--text-primary)]">{ s.Name }</span>
 									<span class="font-mono text-[var(--text-muted)] ml-2">{ s.Domain }</span>
@@ -142,7 +142,7 @@ templ ImpactAnalysisDialog(p ImpactAnalysisProps) {
 				if p.DowntimeNote != "" {
 					<div class="text-[12px] text-[var(--text-muted)]">{ p.DowntimeNote }</div>
 				}
-				<div class="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-default)]">
+				<div class="pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-default)]">
 					<button type="button" onclick="document.dispatchEvent(new Event('woodev:modal-close'))" class={ buttonClass("secondary", "md", false) }>
 						Cancel
 					</button>

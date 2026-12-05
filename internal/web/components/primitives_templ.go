@@ -776,7 +776,7 @@ func Tabs(items []TabItem, activeID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, "<div class=\"border-b border-[var(--border-default)] flex items-center gap-1 overflow-x-auto\" role=\"tablist\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, "<div class=\"inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-default)]/80 max-w-full overflow-x-auto\" role=\"tablist\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -861,14 +861,14 @@ func Tabs(items []TabItem, activeID string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if item.Badge != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "<span class=\"text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)]\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "<span class=\"text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)]\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var41 string
 				templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.JoinStringErrs(item.Badge)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 153, Col: 122}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 153, Col: 127}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var41))
 				if templ_7745c5c3_Err != nil {
@@ -932,7 +932,7 @@ func ProgressBar(percent int, tone string, indeterminate bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, " class=\"w-full h-1.5 rounded bg-[var(--bg-subtle)] overflow-hidden\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, " class=\"w-full h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -945,7 +945,7 @@ func ProgressBar(percent int, tone string, indeterminate bool) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var44 = []any{"h-full w-1/3 rounded animate-pulse " + progressFill(tone)}
+				var templ_7745c5c3_Var44 = []any{"h-full w-1/3 rounded-full animate-pulse " + progressFill(tone)}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var44...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -986,7 +986,7 @@ func ProgressBar(percent int, tone string, indeterminate bool) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var46 = []any{"h-full rounded transition-all " + progressFill(tone)}
+				var templ_7745c5c3_Var46 = []any{"h-full rounded-full transition-all duration-300 ease-out " + progressFill(tone)}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var46...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1007,7 +1007,7 @@ func ProgressBar(percent int, tone string, indeterminate bool) templ.Component {
 				var templ_7745c5c3_Var48 string
 				templ_7745c5c3_Var48, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width:%d%%", clampPct(percent)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 173, Col: 124}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 173, Col: 151}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var48))
 				if templ_7745c5c3_Err != nil {
@@ -1067,12 +1067,12 @@ func KeyValueList(items []KeyValueItem) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<dl class=\"divide-y divide-[var(--border-default)] border border-[var(--border-default)] rounded-md bg-[var(--bg-surface)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<dl class=\"divide-y divide-[var(--border-default)] border border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for _, item := range items {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "<div class=\"px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4\"><dt class=\"w-40 shrink-0 text-[12px] font-medium text-[var(--text-secondary)]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "<div class=\"px-4 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 hover:bg-[var(--bg-subtle)]/40 transition-colors\"><dt class=\"w-40 shrink-0 text-[12px] font-medium text-[var(--text-secondary)]\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1206,7 +1206,7 @@ func KeyValueList(items []KeyValueItem) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "<div class=\"flex items-center gap-1 shrink-0\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "<div class=\"flex items-center gap-1.5 shrink-0\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1224,7 +1224,7 @@ func KeyValueList(items []KeyValueItem) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 100, "\" aria-label=\"Reveal secret\" class=\"inline-flex items-center justify-center w-7 h-7 rounded border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 100, "\" aria-label=\"Reveal secret\" class=\"inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-95 cursor-pointer\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1286,7 +1286,7 @@ func CopyButton(text string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "\" aria-label=\"Copy to clipboard\" class=\"inline-flex items-center gap-1 h-7 px-2 rounded text-[11px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "\" aria-label=\"Copy to clipboard\" class=\"inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.96] cursor-pointer\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1319,14 +1319,14 @@ func CodeBlock(title, content string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 107, "<div class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] overflow-hidden\"><div class=\"px-3 py-1.5 flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)]\"><span class=\"text-[11px] font-medium text-[var(--text-secondary)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 107, "<div class=\"rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] shadow-[var(--shadow-card)] overflow-hidden\"><div class=\"px-3.5 py-2 flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)]\"><span class=\"text-[11.5px] font-medium text-[var(--text-secondary)]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var62 string
 		templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 244, Col: 77}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 244, Col: 79}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var62))
 		if templ_7745c5c3_Err != nil {
@@ -1340,14 +1340,14 @@ func CodeBlock(title, content string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 109, "</div><pre class=\"p-3 text-[12px] font-mono text-[var(--text-primary)] overflow-x-auto leading-5\"><code>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 109, "</div><pre class=\"p-3.5 text-[12px] font-mono text-[var(--text-primary)] overflow-x-auto leading-5\"><code>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var63 string
 		templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(content)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 247, Col: 109}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components/primitives.templ`, Line: 247, Col: 111}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 		if templ_7745c5c3_Err != nil {
@@ -1378,7 +1378,7 @@ func EmptyState(iconName, title, description string, action templ.Component) tem
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 111, "<div class=\"py-12 px-6 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)]\"><div class=\"inline-flex items-center justify-center w-10 h-10 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] mb-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 111, "<div class=\"py-12 px-6 text-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]\"><div class=\"inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent)] mb-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1455,7 +1455,7 @@ func ErrorBanner(title, message, hint string, action templ.Component) templ.Comp
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "<div role=\"alert\" class=\"p-3.5 rounded-md border border-[var(--status-err-fg)]/30 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] flex items-start justify-between gap-3\"><div class=\"flex items-start gap-2.5 min-w-0\"><span class=\"mt-0.5 shrink-0\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "<div role=\"alert\" class=\"p-3.5 rounded-xl border border-[var(--status-err-fg)]/25 bg-[var(--status-err-bg)] text-[var(--status-err-fg)] flex items-start justify-between gap-3\"><div class=\"flex items-start gap-2.5 min-w-0\"><span class=\"mt-0.5 shrink-0\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1569,7 +1569,7 @@ func ToastStatic(tone, title, message string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var72 = []any{"p-3 rounded-md border bg-[var(--bg-elevated)] shadow-sm " + toastBorder(tone)}
+			var templ_7745c5c3_Var72 = []any{"p-3.5 rounded-xl border bg-[var(--bg-elevated)] shadow-[var(--shadow-card)] " + toastBorder(tone)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var72...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1642,38 +1642,40 @@ func ToastStatic(tone, title, message string) templ.Component {
 }
 
 func buttonClass(variant, size string, disabled bool) string {
-	base := "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors whitespace-nowrap "
+	base := "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all duration-150 ease-out whitespace-nowrap select-none "
 	if size == "sm" {
 		base += "h-7 px-2.5 text-[12px] "
 	} else {
-		base += "h-[34px] px-3.5 text-[13px] "
+		base += "h-9 px-3.5 text-[13px] "
 	}
 	if disabled {
 		base += "opacity-50 cursor-not-allowed "
 	} else {
-		base += "cursor-pointer "
+		base += "cursor-pointer active:scale-[0.97] "
 	}
 	switch variant {
 	case "primary":
-		return base + "bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+		return base + "bg-[var(--accent-solid)] text-white shadow-[var(--shadow-primary)] hover:bg-[var(--accent-solid-hover)]"
 	case "danger":
-		return base + "bg-[var(--danger-bg)] text-white hover:bg-[var(--danger-bg-hover)]"
+		return base + "bg-[var(--danger-bg)] text-white shadow-[var(--shadow-danger)] hover:bg-[var(--danger-bg-hover)]"
 	case "ghost":
 		return base + "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
 	default:
-		return base + "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+		return base + "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]"
 	}
 }
 
 func iconBtnClass(variant, size string, disabled bool) string {
-	base := "inline-flex items-center justify-center rounded-md transition-colors "
+	base := "inline-flex items-center justify-center rounded-lg transition-all duration-150 ease-out "
 	if size == "sm" {
 		base += "w-7 h-7 "
 	} else {
-		base += "w-[34px] h-[34px] "
+		base += "w-9 h-9 "
 	}
 	if disabled {
 		base += "opacity-50 cursor-not-allowed "
+	} else {
+		base += "cursor-pointer active:scale-[0.95] "
 	}
 	switch variant {
 	case "danger":
@@ -1681,7 +1683,7 @@ func iconBtnClass(variant, size string, disabled bool) string {
 	case "ghost":
 		return base + "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
 	default:
-		return base + "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+		return base + "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
 	}
 }
 
@@ -1693,7 +1695,7 @@ func iconSizeForBtn(size string) int {
 }
 
 func badgeClass(tone string) string {
-	base := "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-medium "
+	base := "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium tracking-tight "
 	switch tone {
 	case "ok":
 		return base + "bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)]"
@@ -1709,7 +1711,7 @@ func badgeClass(tone string) string {
 }
 
 func dotClass(tone string, pulse bool) string {
-	c := "w-2 h-2 rounded-full "
+	c := "w-1.5 h-1.5 rounded-full "
 	if pulse {
 		c += "animate-pulse "
 	}
@@ -1729,9 +1731,9 @@ func dotClass(tone string, pulse bool) string {
 
 func tabClass(active bool) string {
 	if active {
-		return "inline-flex items-center gap-1.5 px-3 h-9 text-[13px] font-medium text-[var(--accent)] border-b-2 border-[var(--accent)] -mb-px whitespace-nowrap"
+		return "inline-flex items-center gap-1.5 px-3 h-7 rounded-lg text-[12.5px] font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-all duration-150 whitespace-nowrap"
 	}
-	return "inline-flex items-center gap-1.5 px-3 h-9 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-b-2 border-transparent -mb-px whitespace-nowrap"
+	return "inline-flex items-center gap-1.5 px-3 h-7 rounded-lg text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 whitespace-nowrap"
 }
 
 func progressFill(tone string) string {
@@ -1743,7 +1745,7 @@ func progressFill(tone string) string {
 	case "warn":
 		return "bg-[var(--status-warn-fg)]"
 	default:
-		return "bg-[var(--accent)]"
+		return "bg-[var(--accent-solid)]"
 	}
 }
 

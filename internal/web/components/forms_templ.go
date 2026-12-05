@@ -35,7 +35,7 @@ func Field(p FieldProps) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		templ_7745c5c3_Var1 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-1\"><label for=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-1.5\"><label for=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -296,7 +296,7 @@ func Input(p InputProps) templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "> <span class=\"inline-flex items-center px-2.5 text-[12px] font-mono text-[var(--text-secondary)] bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-r-md\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "> <span class=\"inline-flex items-center px-3 text-[12px] font-mono text-[var(--text-secondary)] bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-r-lg\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -879,7 +879,7 @@ func Toggle(p ToggleProps) templ.Component {
 }
 
 func inputClass(mono, invalid, muted bool) string {
-	base := "w-full h-[34px] px-3 rounded-md text-[13px] border transition-colors "
+	base := "w-full h-9 px-3 rounded-lg text-[13px] border shadow-[var(--shadow-xs)] transition-all duration-150 focus:outline-none focus:ring-2 "
 	if mono {
 		base += "font-mono text-[12.5px] "
 	}
@@ -889,31 +889,31 @@ func inputClass(mono, invalid, muted bool) string {
 		base += "bg-[var(--bg-surface)] text-[var(--text-primary)] "
 	}
 	if invalid {
-		base += "border-[var(--status-err-fg)]"
+		base += "border-[var(--status-err-fg)] focus:border-[var(--status-err-fg)] focus:ring-[var(--status-err-fg)]/20"
 	} else {
-		base += "border-[var(--border-default)] hover:border-[var(--border-strong)]"
+		base += "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:ring-[var(--accent)]/20"
 	}
 	return base
 }
 
 func toggleTrackClass(checked, disabled bool) string {
-	base := "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors "
+	base := "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-all duration-200 ease-out "
 	if disabled {
 		base += "opacity-50 cursor-not-allowed "
 	} else {
-		base += "cursor-pointer "
+		base += "cursor-pointer active:scale-95 "
 	}
 	if checked {
-		return base + "bg-[var(--accent)]"
+		return base + "bg-[var(--accent-solid)] shadow-[var(--shadow-primary)]"
 	}
 	return base + "bg-[var(--border-strong)]"
 }
 
 func toggleThumbClass(checked bool) string {
 	if checked {
-		return "inline-block h-3.5 w-3.5 rounded-full bg-white translate-x-[18px] transition-transform"
+		return "inline-block h-4 w-4 rounded-full bg-white shadow-sm translate-x-[22px] transition-transform duration-200 ease-out"
 	}
-	return "inline-block h-3.5 w-3.5 rounded-full bg-white translate-x-[3px] transition-transform"
+	return "inline-block h-4 w-4 rounded-full bg-white shadow-sm translate-x-[4px] transition-transform duration-200 ease-out"
 }
 
 var _ = templruntime.GeneratedTemplate

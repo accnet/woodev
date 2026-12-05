@@ -64,7 +64,7 @@ func DataTable(p DataTableProps) templ.Component {
 				}
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-x-auto\"><table class=\"w-full border-collapse text-left\"><thead class=\"bg-[var(--bg-subtle)] border-b border-[var(--border-default)]\"><tr>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-x-auto\"><table class=\"w-full border-collapse text-left\"><thead class=\"bg-[var(--bg-subtle)]/80 border-b border-[var(--border-default)]\"><tr>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -142,7 +142,7 @@ func DataTable(p DataTableProps) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"inline-flex items-center gap-1 hover:text-[var(--text-primary)]\"><span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors\"><span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -207,7 +207,7 @@ func DataTable(p DataTableProps) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					for range p.Columns {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<td class=\"px-3 py-3\"><div class=\"h-3.5 rounded bg-[var(--bg-subtle)] animate-pulse w-3/4\"></div></td>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<td class=\"px-3.5 py-3\"><div class=\"h-3.5 rounded-full bg-[var(--bg-subtle)] animate-pulse w-3/4\"></div></td>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -233,7 +233,7 @@ func DataTable(p DataTableProps) templ.Component {
 }
 
 func thClass(align string) string {
-	base := "h-9 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap"
+	base := "h-9 px-3.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap"
 	if align == "right" {
 		return base + " text-right"
 	}

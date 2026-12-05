@@ -104,7 +104,7 @@ func JobProgress(p JobProgressProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" class=\"rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden\" aria-live=\"polite\"><div class=\"px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-3\"><div class=\"min-w-0\"><div class=\"flex items-center gap-2\"><span class=\"font-semibold text-[13.5px] text-[var(--text-primary)] truncate\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" class=\"rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-hidden\" aria-live=\"polite\"><div class=\"px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between gap-3\"><div class=\"min-w-0\"><div class=\"flex items-center gap-2\"><span class=\"font-semibold text-[13.5px] text-[var(--text-primary)] truncate\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -382,7 +382,7 @@ func TopBarJobsBadge(active int, enableSSE bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, " class=\"inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[12px] font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:border-[var(--border-strong)]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, " class=\"inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.97] cursor-pointer\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -493,7 +493,7 @@ func ActivityDrawerList(items []JobSummaryItem) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<ul class=\"divide-y divide-[var(--border-default)] border border-[var(--border-default)] rounded-md bg-[var(--bg-surface)]\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<ul class=\"divide-y divide-[var(--border-default)] border border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)] shadow-[var(--shadow-xs)] overflow-hidden\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
