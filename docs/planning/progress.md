@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P3 — Site lifecycle (MVP)** (SITE-01/02, FS-01, RT-01..03 Done; đang làm WEB-01).
-- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01, SITE-02, FS-01, RT-01..03.
-- Tiếp theo: WEB-01/02 → DNS-01 → DB-01 → MAIL-01 → SITE-03 → WP-01/02 → SITE-04..10 → E2E-01.
+- Phase: **P3 — Site lifecycle (MVP)** (SITE-01/02, FS-01, RT-01..03, WEB-01 Done; đang làm WEB-02).
+- Đã xong: toàn bộ P0, P1, P2 (40/40) + SITE-01, SITE-02, FS-01, RT-01..03, WEB-01.
+- Tiếp theo: WEB-02 → DNS-01 → DB-01 → MAIL-01 → SITE-03 → WP-01/02 → SITE-04..10 → E2E-01.
 
 ## Môi trường dev đã khảo sát
 
@@ -101,3 +101,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | RT-01 | Done (gemini): embedded PHP 8.3 Dockerfile + entrypoint user/CA/Xdebug sync + msmtp + OPcache hardening; real image `woodev/php-8.3:7ecf98897ae6` built & verified all 12 extensions + WP-CLI/Composer/msmtp/acl + offline cache skip (0.66s) | docs/evidence/RT-01.md |
 | 2026-12-05 | RT-02 | Done (gemini): `runtime.RenderPool` + `ParseCustomINI` (syntax line errors + isolation guard) + 2 golden configs; real `php-fpm -t` PASS inside `woodev/php-8.3:7ecf98897ae6` (0.50s) | docs/evidence/RT-02.md |
 | 2026-12-05 | RT-03 | Done (gemini): `runtime.PoolManager` (`ApplyPool`/`RemovePool`, per-runtime mutex, live user sync, `php-fpm -t`, `USR2` Engine API reload, socket probe, byte-for-byte rollback); real FPM container test PASS (1.57s) | docs/evidence/RT-03.md |
+| 2026-12-05 | WEB-01 | Done (gemini): `webserver.RenderVhost` (active HTTP/HTTPS + disabled 503 + `.git`/`wp-config.php` deny + per-site logs + `custom.conf` include) + 3 golden configs; real `nginx -t` PASS (0.46s) | docs/evidence/WEB-01.md |

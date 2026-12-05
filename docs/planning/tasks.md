@@ -325,11 +325,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration + failure injection (config lỗi, container stop giữa chừng).
 
 ### WEB-01 · Nginx vhost renderer — S
-- **Feature:** F05 · **Deps:** STK-02 · **Status:** In progress (gemini) · **Objective:** Vhost per site: server_name, root `/srv/sites/<slug>/public`, WP rewrite (`try_files`), PHP upstream theo runtime, `client_max_body_size` = upload limit, access/error log per site trong `sites/<slug>/logs`, chặn `.git`, `wp-config.php`, hidden files, include custom.conf; vhost disabled trả trang "site disabled".
+- **Feature:** F05 · **Deps:** STK-02 · **Status:** Done · **Objective:** Vhost per site: server_name, root `/srv/sites/<slug>/public`, WP rewrite (`try_files`), PHP upstream theo runtime, `client_max_body_size` = upload limit, access/error log per site trong `sites/<slug>/logs`, chặn `.git`, `wp-config.php`, hidden files, include custom.conf; vhost disabled trả trang "site disabled".
 - **Tests:** golden; `nginx -t` trong container.
 
 ### WEB-02 · Nginx apply pipeline — S
-- **Deps:** WEB-01 · **Objective:** Staging → `nginx -t` (với toàn bộ cây config mới) → swap thư mục → `nginx -s reload` → probe HTTP → rollback.
+- **Deps:** WEB-01 · **Status:** In progress (gemini) · **Objective:** Staging → `nginx -t` (với toàn bộ cây config mới) → swap thư mục → `nginx -s reload` → probe HTTP → rollback.
 - **AC:** Custom.conf lỗi của user → apply fail với dòng lỗi, config cũ vẫn chạy.
 - **Tests:** integration + config lỗi cố ý.
 
