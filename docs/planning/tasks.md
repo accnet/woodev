@@ -372,7 +372,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** Playwright với 0/1/20 site; keyboard navigation.
 
 ### SITE-06 · Site details — Overview — M
-- **Deps:** SITE-05, WP-02 · **Status:** In progress (gemini) · **Objective:** Header (status, actions), tabs (Overview, PHP, Database, Mounts, Logs, Settings — tab chưa có feature hiển thị trạng thái "available in v1.0", không placeholder giả dữ liệu); Overview: URLs, admin credentials (reveal/copy), DB connection info, paths, runtime, toggles WP_DEBUG.
+- **Deps:** SITE-05, WP-02 · **Status:** Done · **Objective:** Header (status, actions), tabs (Overview, PHP, Database, Mounts, Logs, Settings — tab chưa có feature hiển thị trạng thái "available in v1.0", không placeholder giả dữ liệu); Overview: URLs, admin credentials (reveal/copy), DB connection info, paths, runtime, toggles WP_DEBUG.
 - **Tests:** Playwright.
 
 ### SITE-07 · Enable / Disable — S
@@ -385,7 +385,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration safety tests bắt buộc.
 
 ### SITE-09 · Open folder / IDE — S
-- **Deps:** SITE-06, FND-13 · **Objective:** Open site/admin (browser), folder (`xdg-open` hoặc WSL: `explorer.exe` với đường dẫn `\\wsl.localhost\<distro>\…`), IDE (`code` mặc định, cấu hình được) — exec args tách biệt; nếu không có tool → hiển thị đường dẫn + copy.
+- **Deps:** SITE-06, FND-13 · **Status:** In progress (gemini) · **Objective:** Open site/admin (browser), folder (`xdg-open` hoặc WSL: `explorer.exe` với đường dẫn `\\wsl.localhost\<distro>\…`), IDE (`code` mặc định, cấu hình được) — exec args tách biệt; nếu không có tool → hiển thị đường dẫn + copy.
 - **Tests:** unit build command per platform.
 
 ### SITE-10 · Site status aggregation — S
