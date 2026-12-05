@@ -283,6 +283,10 @@ func VerifyArchive(archivePath string) (*VerifyResult, error) {
 			actualHashes[entryFilesTarGz] = "sha256:" + hex.EncodeToString(h.Sum(nil))
 		}
 	}
+	// Drain remaining gzip stream so gzip.Reader verifies CRC32 + ISIZE trailer on every archive!
+	if _, err := io.Copy(io.Discard, gz); err != nil {
+		return nil, core.ValidationError("archive", "corrupt gzip trailer or CRC mismatch in backup archive", "The backup archive is corrupt or tampered with.", err)
+	}
 	// Drain any remaining bytes in outer file so archiveHash covers the complete file.
 	_, _ = io.Copy(io.Discard, tee)
 

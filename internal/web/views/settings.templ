@@ -109,15 +109,15 @@ templ SettingsContent(p SettingsPageProps) {
 					<div>
 						<h2 class="text-[14px] font-semibold">Shared Stack Ports</h2>
 						if p.HasSites {
-							<p class="text-[12px] text-[var(--status-warn-fg)]">
-								Locked while { fmt.Sprintf("%d", p.SitesCount) } website(s) exist (changing ports requires WordPress URL migration — planned for v1.0).
+							<p class="text-[12px] text-[var(--text-muted)]">
+								Changing ports with { fmt.Sprintf("%d", p.SitesCount) } website(s) automatically backs up all databases, migrates WordPress URLs, and recreates Nginx.
 							</p>
 						} else {
 							<p class="text-[12px] text-[var(--text-muted)]">Changing ports restarts the shared stack after confirmation.</p>
 						}
 					</div>
 					if p.HasSites {
-						@components.StatusBadge(components.BadgeProps{Tone: "muted", Label: "Read-only", Dot: false})
+						@components.StatusBadge(components.BadgeProps{Tone: "info", Label: "Safe Migration", Dot: false})
 					}
 				</div>
 				<div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -132,7 +132,6 @@ templ SettingsContent(p SettingsPageProps) {
 							Type:     "number",
 							Value:    fmt.Sprintf("%d", p.Config.HTTPPort),
 							Mono:     true,
-							ReadOnly: p.HasSites,
 							Invalid:  p.FieldErrors["http_port"] != "",
 						})
 					}
@@ -147,7 +146,6 @@ templ SettingsContent(p SettingsPageProps) {
 							Type:     "number",
 							Value:    fmt.Sprintf("%d", p.Config.HTTPSPort),
 							Mono:     true,
-							ReadOnly: p.HasSites,
 							Invalid:  p.FieldErrors["https_port"] != "",
 						})
 					}
@@ -162,7 +160,6 @@ templ SettingsContent(p SettingsPageProps) {
 							Type:     "number",
 							Value:    fmt.Sprintf("%d", p.Config.MailpitPort),
 							Mono:     true,
-							ReadOnly: p.HasSites,
 							Invalid:  p.FieldErrors["mailpit_port"] != "",
 						})
 					}

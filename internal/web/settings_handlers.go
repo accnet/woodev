@@ -95,31 +95,29 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	next := cur
 	fieldErrs := map[string]string{}
 
-	if !hasSites {
-		if v := strings.TrimSpace(r.FormValue("http_port")); v != "" {
-			if n, pErr := strconv.Atoi(v); pErr != nil || n < 1 || n > 65535 {
-				fieldErrs["http_port"] = "Enter a valid TCP port (1..65535)."
-			} else {
-				next.HTTPPort = n
-			}
+	if v := strings.TrimSpace(r.FormValue("http_port")); v != "" {
+		if n, pErr := strconv.Atoi(v); pErr != nil || n < 1 || n > 65535 {
+			fieldErrs["http_port"] = "Enter a valid TCP port (1..65535)."
+		} else {
+			next.HTTPPort = n
 		}
-		if v := strings.TrimSpace(r.FormValue("https_port")); v != "" {
-			if n, pErr := strconv.Atoi(v); pErr != nil || n < 1 || n > 65535 {
-				fieldErrs["https_port"] = "Enter a valid TCP port (1..65535)."
-			} else {
-				next.HTTPSPort = n
-			}
+	}
+	if v := strings.TrimSpace(r.FormValue("https_port")); v != "" {
+		if n, pErr := strconv.Atoi(v); pErr != nil || n < 1 || n > 65535 {
+			fieldErrs["https_port"] = "Enter a valid TCP port (1..65535)."
+		} else {
+			next.HTTPSPort = n
 		}
-		if v := strings.TrimSpace(r.FormValue("mailpit_port")); v != "" {
-			if n, pErr := strconv.Atoi(v); pErr != nil || n < 1 || n > 65535 {
-				fieldErrs["mailpit_port"] = "Enter a valid TCP port (1..65535)."
-			} else {
-				next.MailpitPort = n
-			}
+	}
+	if v := strings.TrimSpace(r.FormValue("mailpit_port")); v != "" {
+		if n, pErr := strconv.Atoi(v); pErr != nil || n < 1 || n > 65535 {
+			fieldErrs["mailpit_port"] = "Enter a valid TCP port (1..65535)."
+		} else {
+			next.MailpitPort = n
 		}
-		if next.HTTPPort == next.HTTPSPort {
-			fieldErrs["https_port"] = "HTTPS port must differ from HTTP port."
-		}
+	}
+	if next.HTTPPort == next.HTTPSPort {
+		fieldErrs["https_port"] = "HTTPS port must differ from HTTP port."
 	}
 
 	if v := strings.TrimSpace(r.FormValue("domain_suffix")); v != "" {
@@ -166,10 +164,12 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	needsRestart := portsChanged || lanChanged
 	confirmed := r.FormValue("confirm_restart") == "1"
 
-	// AC: changes requiring service restart must display impact confirmation before saving!
+	// AC: changes requiring service restart (or port migration when sites exist) must display impact confirmation before saving!
 	if needsRestart && !confirmed {
 		summary := fmt.Sprintf("Updating shared ports (HTTP %d→%d, HTTPS %d→%d, Mailpit %d→%d) requires re-rendering compose.yaml and restarting the shared stack.", cur.HTTPPort, next.HTTPPort, cur.HTTPSPort, next.HTTPSPort, cur.MailpitPort, next.MailpitPort)
-		if lanChanged && !portsChanged {
+		if portsChanged && hasSites {
+			summary = fmt.Sprintf("Migrating shared ports (HTTP %d→%d, HTTPS %d→%d, Mailpit %d→%d) with existing website(s) will automatically back up all site databases, update Nginx vhosts, recreate Nginx, and run WP-CLI search-replace.", cur.HTTPPort, next.HTTPPort, cur.HTTPSPort, next.HTTPSPort, cur.MailpitPort, next.MailpitPort)
+		} else if lanChanged && !portsChanged {
 			if next.LANAccess {
 				summary = "Enabling LAN access publishes Nginx HTTP/HTTPS on 0.0.0.0 so devices on your local network can reach your sites (WooDev panel stays 127.0.0.1-only). This restarts Nginx."
 			} else {
@@ -194,6 +194,26 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_ = views.SettingsContent(props).Render(ctx, w)
+		return
+	}
+
+	if portsChanged && hasSites && s.Hardening != nil {
+		// Save non-port settings first, then run safe transactional port migration job (HRD-04)!
+		nonPort := next
+		nonPort.HTTPPort = cur.HTTPPort
+		nonPort.HTTPSPort = cur.HTTPSPort
+		nonPort.MailpitPort = cur.MailpitPort
+		_ = s.Settings.SaveSettings(ctx, nonPort, lanChanged)
+		jobID, mErr := s.Hardening.MigratePorts(ctx, next.HTTPPort, next.HTTPSPort, next.MailpitPort, "web")
+		if mErr != nil {
+			props := s.buildSettingsProps(ctx, next)
+			props.FormError = mErr.Error()
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_ = views.SettingsContent(props).Render(ctx, w)
+			return
+		}
+		s.renderJobProgressFragment(w, r, jobID)
 		return
 	}
 

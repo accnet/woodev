@@ -40,6 +40,7 @@ type Server struct {
 	Mounts       MountsService
 	TLS          TLSService
 	Xdebug       XdebugService
+	Hardening    HardeningService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -186,6 +187,7 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("POST /stack/start", s.handleStackAction("start"))
 	mux.HandleFunc("POST /stack/stop", s.handleStackAction("stop"))
 	mux.HandleFunc("POST /stack/restart", s.handleStackAction("restart"))
+	mux.HandleFunc("POST /stack/repair-drift", s.handleStackRepairDrift)
 
 	return s
 }

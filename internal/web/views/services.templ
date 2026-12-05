@@ -9,11 +9,14 @@ import (
 )
 
 type ServicesPageProps struct {
-	Shell       components.ShellProps
-	Initialized bool
-	Snapshot    stack.Snapshot
-	ActiveJob   *components.JobProgressProps
-	Busy        bool
+	Shell          components.ShellProps
+	Initialized    bool
+	Snapshot       stack.Snapshot
+	DriftItems     []stack.DriftItem
+	RecoveryAlerts []stack.RecoveryAlert
+	ServiceStats   map[string]stack.ServiceStats
+	ActiveJob      *components.JobProgressProps
+	Busy           bool
 }
 
 templ ServicesPage(p ServicesPageProps) {
@@ -73,11 +76,11 @@ templ ServicesContent(p ServicesPageProps) {
 			}
 		</div>
 
-		@ServicesTableWrap(p.Initialized, p.Snapshot, p.Busy)
+		@ServicesTableWrap(p.Initialized, p.Snapshot, p.DriftItems, p.RecoveryAlerts, p.ServiceStats, p.Busy)
 	</div>
 }
 
-templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
+templ ServicesTableWrap(initialized bool, snap stack.Snapshot, driftItems []stack.DriftItem, recoveryAlerts []stack.RecoveryAlert, svcStats map[string]stack.ServiceStats, busy bool) {
 	<div
 		id="services-table-wrap"
 		hx-get="/services/table"
@@ -102,6 +105,53 @@ templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
 				)
 			}
 
+			if len(driftItems) > 0 {
+				<div data-drift-banner="true" role="alert" class="rounded-md border border-[var(--status-warn-fg)]/35 bg-[var(--status-warn-bg)] px-4 py-3 text-[12.5px] text-[var(--status-warn-fg)] flex flex-wrap items-center justify-between gap-3">
+					<div class="space-y-1">
+						<div class="font-semibold">Configuration Drift Detected ({ fmt.Sprintf("%d", len(driftItems)) } item(s))</div>
+						<ul class="list-disc pl-4 text-[12px] opacity-90">
+							for _, d := range driftItems {
+								<li><code class="font-mono">{ d.Target }</code> — { d.Reason }</li>
+							}
+						</ul>
+					</div>
+					<button
+						type="button"
+						id="repair-drift-btn"
+						disabled?={ busy }
+						hx-post="/stack/repair-drift"
+						hx-target="#services-active-job"
+						hx-swap="innerHTML"
+						class="shrink-0 whitespace-nowrap h-8 px-3.5 rounded-md text-[12px] font-medium bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+					>
+						Repair Drift
+					</button>
+				</div>
+			}
+
+			if len(recoveryAlerts) > 0 {
+				for _, al := range recoveryAlerts {
+					<div data-service-recovery-alert={ al.Service } role="alert" class="rounded-md border border-[var(--status-err-fg)]/40 bg-[var(--status-err-bg)] px-4 py-3 text-[12.5px] text-[var(--status-err-fg)] space-y-2">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div class="font-semibold">Service Recovery Needed: <code class="font-mono">{ al.Service }</code> ({ al.State } / { al.Health })</div>
+							<button
+								type="button"
+								hx-post="/stack/repair-drift"
+								hx-target="#services-active-job"
+								hx-swap="innerHTML"
+								class="h-7 px-3 rounded text-[11.5px] font-medium bg-[var(--status-err-fg)] text-white hover:opacity-90"
+							>
+								Repair Config &amp; Recover
+							</button>
+						</div>
+						<div class="text-[12px] opacity-95">{ al.Guidance }</div>
+						if al.RecentLogs != "" {
+							<pre class="p-2.5 rounded bg-[var(--bg-canvas)] text-[var(--text-primary)] border border-[var(--border-default)] font-mono text-[11px] max-h-36 overflow-auto whitespace-pre-wrap">{ al.RecentLogs }</pre>
+						}
+					</div>
+				}
+			}
+
 			if len(snap.Services) == 0 {
 				@components.EmptyState("server", "No managed services detected", "Start the shared stack to bring Nginx, PHP-FPM, MariaDB, Valkey, and Mailpit online.", nil)
 			} else {
@@ -114,6 +164,7 @@ templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
 								<th class="px-4">Health</th>
 								<th class="px-4">Image</th>
 								<th class="px-4">Ports</th>
+								<th class="px-4">CPU / RAM</th>
 								<th class="px-4">Uptime</th>
 								<th class="px-4 text-right">Actions</th>
 							</tr>
@@ -144,6 +195,13 @@ templ ServicesTableWrap(initialized bool, snap stack.Snapshot, busy bool) {
 									</td>
 									<td class="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">
 										{ svc.Ports }
+									</td>
+									<td class="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap">
+										if st, ok := svcStats[svc.Name]; ok && st.Display != "" {
+											{ st.Display }
+										} else {
+											<span class="text-[var(--text-muted)]">—</span>
+										}
 									</td>
 									<td class="px-4 py-3 text-[12px] font-mono text-[var(--text-muted)]">
 										{ formatUptime(svc.Observed, svc.Since) }

@@ -14,6 +14,15 @@ import (
 	"github.com/accnet/woodev/internal/web/views"
 )
 
+// HardeningService exposes HRD-01..HRD-04 (drift detect/repair, crash-loop recovery, CPU/RAM stats, port migration).
+type HardeningService interface {
+	DetectDrift(ctx context.Context) ([]stack.DriftItem, error)
+	RepairDrift(ctx context.Context, actor string) (jobs.JobID, error)
+	DetectServiceRecoveryAlerts(ctx context.Context) []stack.RecoveryAlert
+	SampleServiceStats(ctx context.Context) map[string]stack.ServiceStats
+	MigratePorts(ctx context.Context, newHTTP, newHTTPS, newMailpit int, actor string) (jobs.JobID, error)
+}
+
 // ServiceImpact describes sites affected by stopping or restarting a shared service (STK-04).
 type ServiceImpact struct {
 	Service       string
@@ -99,6 +108,19 @@ func (s *Server) handleServicesPage(w http.ResponseWriter, r *http.Request) {
 	activeJob, busy := s.activeStackJob(ctx)
 	tone, label, httpPort, activeCount := s.stackShellMeta(ctx)
 
+	var (
+		driftItems     []stack.DriftItem
+		recoveryAlerts []stack.RecoveryAlert
+		svcStats       map[string]stack.ServiceStats
+	)
+	if s.Hardening != nil && initOK {
+		if items, err := s.Hardening.DetectDrift(ctx); err == nil {
+			driftItems = items
+		}
+		recoveryAlerts = s.Hardening.DetectServiceRecoveryAlerts(ctx)
+		svcStats = s.Hardening.SampleServiceStats(ctx)
+	}
+
 	props := views.ServicesPageProps{
 		Shell: components.ShellProps{
 			Title:           "Services",
@@ -112,10 +134,13 @@ func (s *Server) handleServicesPage(w http.ResponseWriter, r *http.Request) {
 			DrawerActiveTab: "activity",
 			EnableSSE:       true,
 		},
-		Initialized: initOK,
-		Snapshot:    snap,
-		ActiveJob:   activeJob,
-		Busy:        busy,
+		Initialized:    initOK,
+		Snapshot:       snap,
+		DriftItems:     driftItems,
+		RecoveryAlerts: recoveryAlerts,
+		ServiceStats:   svcStats,
+		ActiveJob:      activeJob,
+		Busy:           busy,
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -135,8 +160,35 @@ func (s *Server) handleServicesTable(w http.ResponseWriter, r *http.Request) {
 		snap = s.Stack.Snapshot(ctx)
 	}
 	_, busy := s.activeStackJob(ctx)
+	var (
+		driftItems     []stack.DriftItem
+		recoveryAlerts []stack.RecoveryAlert
+		svcStats       map[string]stack.ServiceStats
+	)
+	if s.Hardening != nil && initOK {
+		if items, err := s.Hardening.DetectDrift(ctx); err == nil {
+			driftItems = items
+		}
+		recoveryAlerts = s.Hardening.DetectServiceRecoveryAlerts(ctx)
+		svcStats = s.Hardening.SampleServiceStats(ctx)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = views.ServicesTableWrap(initOK, snap, busy).Render(ctx, w)
+	_ = views.ServicesTableWrap(initOK, snap, driftItems, recoveryAlerts, svcStats, busy).Render(ctx, w)
+}
+
+func (s *Server) handleStackRepairDrift(w http.ResponseWriter, r *http.Request) {
+	if s.Hardening == nil {
+		http.Error(w, "drift repair unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	jobID, err := s.Hardening.RepairDrift(r.Context(), "web")
+	if err != nil {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(core.HTTPStatus(err))
+		_, _ = fmt.Fprintf(w, `<div role="alert" class="rounded-md border border-[var(--status-err-fg)]/35 bg-[var(--status-err-bg)] px-4 py-2.5 text-[12.5px] text-[var(--status-err-fg)]">%s</div>`, err.Error())
+		return
+	}
+	s.renderJobProgressFragment(w, r, jobID)
 }
 
 func (s *Server) handleServiceImpact(w http.ResponseWriter, r *http.Request) {

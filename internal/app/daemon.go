@@ -84,6 +84,10 @@ type Daemon struct {
 	web       *web.Server
 	api      *api.Server
 
+	statsMu    sync.Mutex
+	statsAt    time.Time
+	statsCache map[string]stack.ServiceStats
+
 	closeOnce sync.Once
 }
 
@@ -303,6 +307,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Mounts = d
 	webSrv.TLS = d
 	webSrv.Xdebug = d
+	webSrv.Hardening = d
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600
