@@ -28,6 +28,7 @@ import (
 	"github.com/accnet/woodev/internal/site"
 	"github.com/accnet/woodev/internal/stack"
 	"github.com/accnet/woodev/internal/store"
+	"github.com/accnet/woodev/internal/terminal"
 	"github.com/accnet/woodev/internal/web"
 	"github.com/accnet/woodev/internal/web/components"
 	"github.com/accnet/woodev/internal/webserver"
@@ -66,6 +67,7 @@ type Daemon struct {
 	statusAgg *site.StatusAggregator
 	siteOrch  *site.Orchestrator
 	logsSvc   *logs.Service
+	termSvc   *terminal.Service
 	web       *web.Server
 	api      *api.Server
 
@@ -213,6 +215,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		}
 		return slugs, nil
 	})
+	termSvc := terminal.NewService(cfgLoaded.ProjectName, dock, siteRepo.GetBySlug, cfg.Logger)
 
 	// 6. Web panel server (127.0.0.1:<port>)
 	webSrv := web.NewServer(cfg.Port, tok, cfg.Logger)
@@ -240,6 +243,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		statusAgg: statusAgg,
 		siteOrch:  siteOrch,
 		logsSvc:   logsSvc,
+		termSvc:   termSvc,
 		web:       webSrv,
 	}
 	webSrv.Stack = d
@@ -248,6 +252,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	webSrv.Sites = siteOrch
 	webSrv.SiteExtras = d
 	webSrv.Logs = logsSvc
+	webSrv.Terminal = termSvc
 	webSrv.JobActions = d
 
 	// 7. JSON API server over Unix socket 0600

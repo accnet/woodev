@@ -31,6 +31,7 @@ type Server struct {
 	Sites        site.Service
 	SiteExtras   SiteDetailsExtras
 	Logs         LogService
+	Terminal     TerminalService
 	Version      string
 	SSEHeartbeat time.Duration
 
@@ -112,6 +113,9 @@ func NewServer(port int, bootstrapToken string, logger *slog.Logger) *Server {
 	mux.HandleFunc("GET /logs/sources", s.handleLogSources)
 	mux.HandleFunc("GET /logs/stream", s.handleLogStream)
 	mux.HandleFunc("GET /logs/download", s.handleLogDownload)
+
+	// Register Per-Site Container PTY WebSocket endpoint (TERM-01; never opens a host shell!).
+	mux.HandleFunc("GET /terminal/site/{slug}", s.handleSiteTerminalWS)
 	mux.HandleFunc("POST /sites/{slug}/enable", s.handleSiteToggle("enable"))
 	mux.HandleFunc("POST /sites/{slug}/disable", s.handleSiteToggle("disable"))
 	mux.HandleFunc("POST /sites/{slug}/delete", s.handleSiteDelete)
