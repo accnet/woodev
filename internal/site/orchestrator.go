@@ -103,6 +103,7 @@ type OrchestratorConfig struct {
 	DNS            AliasSyncer
 	WP             WordPressInstaller
 	WPConfig       WPConfigManager
+	StatusAgg      *StatusAggregator
 	ConfigProvider ConfigProvider
 	Logger         *slog.Logger
 
@@ -556,14 +557,29 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 	}, nil
 }
 
-// Get loads a site by slug (without exposing secrets).
+// Get loads a site by slug (without exposing secrets), enriched with live StatusView when StatusAgg is wired.
 func (o *Orchestrator) Get(ctx context.Context, slug string) (*Site, error) {
-	return o.cfg.Repo.GetBySlug(ctx, slug)
+	s, err := o.cfg.Repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	if o.cfg.StatusAgg != nil {
+		v := o.cfg.StatusAgg.EvaluateSite(ctx, *s)
+		s.Status = &v
+	}
+	return s, nil
 }
 
-// List queries sites matching filter.
+// List queries sites matching filter, enriched with live StatusView when StatusAgg is wired.
 func (o *Orchestrator) List(ctx context.Context, filter ListFilter) ([]Site, error) {
-	return o.cfg.Repo.List(ctx, filter)
+	list, err := o.cfg.Repo.List(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	if o.cfg.StatusAgg != nil {
+		list = o.cfg.StatusAgg.EnrichSites(ctx, list)
+	}
+	return list, nil
 }
 
 // RevealSecret loads a specific site secret and records a structured audit log entry (FR-08.4 / SITE-01).

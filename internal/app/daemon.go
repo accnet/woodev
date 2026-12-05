@@ -60,10 +60,11 @@ type Daemon struct {
 	docker   docker.Engine
 	compose  docker.ComposeRunner
 	stackMgr *stack.Manager
-	watcher  *stack.Watcher
-	siteRepo *site.Repository
-	siteOrch *site.Orchestrator
-	web      *web.Server
+	watcher   *stack.Watcher
+	siteRepo  *site.Repository
+	statusAgg *site.StatusAggregator
+	siteOrch  *site.Orchestrator
+	web       *web.Server
 	api      *api.Server
 
 	closeOnce sync.Once
@@ -151,25 +152,38 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	stackMgr.Watcher = watcher
 
 	siteRepo := site.NewRepository(st)
+	statusAgg := site.NewStatusAggregator(
+		cfg.Paths,
+		siteRepo,
+		bus,
+		watcher.Snapshot,
+		func(c context.Context) int {
+			if loaded, err := settingsSvc.Load(c, cfg.Paths.Root); err == nil && loaded.HTTPPort > 0 {
+				return loaded.HTTPPort
+			}
+			return 8080
+		},
+	)
 	dbMgr := database.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	poolMgr := runtime.NewPoolManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	webMgr := webserver.NewManager(cfg.Paths, cfgLoaded.ProjectName, dock)
 	dnsMgr := dns.NewManager(cfgLoaded.ProjectName, dock)
 	wpInst := wordpress.NewInstaller(cfg.Paths, cfgLoaded.ProjectName, dock, cfg.Logger)
 	siteOrch := site.NewOrchestrator(site.OrchestratorConfig{
-		Paths:   cfg.Paths,
-		Project: cfgLoaded.ProjectName,
-		Repo:    siteRepo,
-		Jobs:    eng,
-		Bus:     bus,
-		Docker:  dock,
-		DB:      dbMgr,
-		Pools:   poolMgr,
-		Web:     webMgr,
-		DNS:      dnsMgr,
-		WP:       wpInst,
-		WPConfig: wpInst,
-		Logger:   cfg.Logger,
+		Paths:     cfg.Paths,
+		Project:   cfgLoaded.ProjectName,
+		Repo:      siteRepo,
+		Jobs:      eng,
+		Bus:       bus,
+		Docker:    dock,
+		DB:        dbMgr,
+		Pools:     poolMgr,
+		Web:       webMgr,
+		DNS:       dnsMgr,
+		WP:        wpInst,
+		WPConfig:  wpInst,
+		StatusAgg: statusAgg,
+		Logger:    cfg.Logger,
 		ConfigProvider: func(c context.Context) site.RuntimeConfig {
 			loaded, err := settingsSvc.Load(c, cfg.Paths.Root)
 			if err != nil {
@@ -207,11 +221,12 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		jobs:     eng,
 		docker:   dock,
 		compose:  comp,
-		stackMgr: stackMgr,
-		watcher:  watcher,
-		siteRepo: siteRepo,
-		siteOrch: siteOrch,
-		web:      webSrv,
+		stackMgr:  stackMgr,
+		watcher:   watcher,
+		siteRepo:  siteRepo,
+		statusAgg: statusAgg,
+		siteOrch:  siteOrch,
+		web:       webSrv,
 	}
 	webSrv.Stack = d
 	webSrv.Onboarding = d
@@ -232,6 +247,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer cancel()
 
 	go d.watcher.Run(runCtx)
+	go d.statusAgg.Run(runCtx)
 	go func() {
 		d.ReconcileOnStartup(runCtx)
 	}()
@@ -315,22 +331,18 @@ func (d *Daemon) Status(ctx context.Context) (api.StatusResponse, error) {
 	}
 
 	var sitesSummary api.SitesSummary
-	rows, err := d.store.Reader().QueryContext(ctx, `SELECT lifecycle, COUNT(*) FROM sites GROUP BY lifecycle`)
-	if err == nil {
-		defer func() { _ = rows.Close() }()
-		for rows.Next() {
-			var lc string
-			var cnt int
-			if scanErr := rows.Scan(&lc, &cnt); scanErr == nil {
-				sitesSummary.Total += cnt
-				switch lc {
-				case "ready":
-					sitesSummary.Ready += cnt
-				case "disabled":
-					sitesSummary.Disabled += cnt
-				case "failed":
-					sitesSummary.Error += cnt
-				}
+	if allSites, err := d.siteOrch.List(ctx, site.ListFilter{}); err == nil {
+		sitesSummary.Total = len(allSites)
+		for _, s := range allSites {
+			switch {
+			case s.Lifecycle == site.LifecycleDisabled:
+				sitesSummary.Disabled++
+			case s.Lifecycle == site.LifecycleFailed || (s.Status != nil && s.Status.DisplayTone == "err"):
+				sitesSummary.Error++
+			case s.Status != nil && s.Status.DependencyWarning != "":
+				sitesSummary.Degraded++
+			case s.Lifecycle == site.LifecycleReady:
+				sitesSummary.Ready++
 			}
 		}
 	}

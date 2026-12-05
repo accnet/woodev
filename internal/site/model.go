@@ -54,10 +54,11 @@ type Site struct {
 	RedisEnabled  bool      `json:"redis_enabled"`
 	WPVersion     string    `json:"wp_version"`
 	WPEnvType     string    `json:"wp_env_type"`
-	Lifecycle     Lifecycle `json:"lifecycle"`
-	LastError     string    `json:"last_error,omitempty"`
-	CreatedAt     string    `json:"created_at"`
-	UpdatedAt     string    `json:"updated_at"`
+	Lifecycle     Lifecycle   `json:"lifecycle"`
+	LastError     string      `json:"last_error,omitempty"`
+	Status        *StatusView `json:"status,omitempty"`
+	CreatedAt     string      `json:"created_at"`
+	UpdatedAt     string      `json:"updated_at"`
 }
 
 // CreateRequest holds validated user input for creating a new website.
