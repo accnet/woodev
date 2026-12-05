@@ -401,11 +401,11 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 ## P4 — Observability & MVP release
 
 ### LOG-01 · Log sources & streaming — M
-- **Feature:** F10 · **Deps:** SITE-03 · **Status:** In progress (gemini) · **Objective:** Registry nguồn log: per-site (nginx access/error, PHP pool error, WP debug.log), per-service (Docker logs); tail từ offset, follow (inotify/poll), xử lý rotate/truncate, giới hạn tốc độ; filter level/text phía server.
+- **Feature:** F10 · **Deps:** SITE-03 · **Status:** Done · **Objective:** Registry nguồn log: per-site (nginx access/error, PHP pool error, WP debug.log), per-service (Docker logs); tail từ offset, follow (inotify/poll), xử lý rotate/truncate, giới hạn tốc độ; filter level/text phía server.
 - **Tests:** unit tail với rotate; integration Docker logs follow.
 
 ### LOG-02 · Log viewer UI — M
-- **Deps:** LOG-01, FND-11 · **Objective:** Component LogViewer dùng chung (site Logs tab, Services, bottom drawer): chọn nguồn, follow/pause, search, filter, highlight error, tải xuống.
+- **Deps:** LOG-01, FND-11 · **Status:** In progress (gemini) · **Objective:** Component LogViewer dùng chung (site Logs tab, Services, bottom drawer): chọn nguồn, follow/pause, search, filter, highlight error, tải xuống.
 - **Tests:** Playwright: lỗi PHP cố ý xuất hiện realtime.
 
 ### LOG-03 · Activity & job detail — S
