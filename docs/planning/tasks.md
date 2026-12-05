@@ -210,12 +210,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit middleware table tests; test DNS-rebinding (Host: evil.com) bị chặn.
 
 ### FND-10 · Design system & layout shell — L
-- **Deps:** FND-09, DOC-03 · **Status:** In progress (gemini) · **Objective:** templ components dùng chung: AppShell (sidebar nav 5 mục, top bar, bottom drawer), Button, IconButton, Input/Select/Toggle/Field+error, DataTable (sort/filter header, empty/loading/error), StatusBadge, Tabs, Dialog/ConfirmDestructive (gõ tên để xác nhận), Toast, ProgressBar, KeyValue, CodeBlock/CopyButton; Light/Dark/System; keyboard focus rõ.
+- **Deps:** FND-09, DOC-03 · **Status:** Done · **Objective:** templ components dùng chung: AppShell (sidebar nav 5 mục, top bar, bottom drawer), Button, IconButton, Input/Select/Toggle/Field+error, DataTable (sort/filter header, empty/loading/error), StatusBadge, Tabs, Dialog/ConfirmDestructive (gõ tên để xác nhận), Toast, ProgressBar, KeyValue, CodeBlock/CopyButton; Light/Dark/System; keyboard focus rõ.
 - **AC:** Trang `/_components` (chỉ dev build) hiển thị mọi component ở mọi state; Playwright screenshot light/dark; không component nào duplicate trong module.
 - **Tests:** templ render unit tests; Playwright visual smoke; a11y check cơ bản (axe).
 
 ### FND-11 · SSE & job progress UI — M
-- **Deps:** FND-10, FND-06 · **Objective:** Endpoint `/events` SSE (filter theo topic), component JobProgress (step list, %, log tail, cancel), Activity drawer skeleton dùng dữ liệu job thật.
+- **Deps:** FND-10, FND-06 · **Status:** In progress (gemini) · **Objective:** Endpoint `/events` SSE (filter theo topic), component JobProgress (step list, %, log tail, cancel), Activity drawer skeleton dùng dữ liệu job thật.
 - **AC:** Job demo dev-only (sleep steps) hiển thị realtime, reconnect SSE sau khi server restart; nhiều tab không lỗi.
 - **Tests:** integration HTTP SSE; Playwright xem progress.
 

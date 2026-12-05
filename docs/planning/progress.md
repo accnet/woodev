@@ -2,9 +2,9 @@
 
 ## Trạng thái hiện tại (2026-12-05)
 
-- Phase: **P1 — Foundation** (Phase P0 hoàn tất 100% — 16/16 task Done, 17/17 ADR Accepted; đang bắt đầu FND-01).
-- Đã xong: toàn bộ P0 (ENV-01, SPK-01..11, DOC-01..04).
-- Tiếp theo: FND-01 → FND-02 → FND-03/04/05/06/07/08/09/10/11/12/13.
+- Phase: **P1 — Foundation** (10/13 task Done; còn FND-11, FND-12).
+- Đã xong: toàn bộ P0 + FND-01..10, FND-13.
+- Tiếp theo: FND-11 (SSE & Job Progress UI) → FND-12 (JSON API, Unix socket, CLI skeleton) → sang Phase P2.
 
 ## Môi trường dev đã khảo sát
 
@@ -80,3 +80,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-08 | Done (gemini): internal/docker Engine socket API + ComposeRunner (label dev.woodev.managed=true, no prune, Docker 29.9.1 / Compose v5.6.0 integration PASS 11.06s) | docs/evidence/FND-08.md |
 | 2026-12-05 | FND-09 | Done (gemini): internal/web localhost server + ADR-013 middleware (Host allowlist 421, Origin/WS 403, CSRF 403, HttpOnly session, /auth?token=), 16/16 tests PASS | docs/evidence/FND-09.md |
 | 2026-12-05 | FND-13 | Done (gemini): internal/platform detect AlmaLinux 9.8, WSL2 nat, Docker 29.9.1, Compose v5.6.0, ext4+ACL, ports 80/3306 busy (real host integration PASS 0.09s) | docs/evidence/FND-13.md |
+| 2026-12-05 | FND-10 | Done (gemini): templ design system + AppShell + woodev.js + /_components showcase; Playwright Light/Dark/A11y PASS (0 console errors, 0 failed reqs, 0 a11y issues) | docs/evidence/FND-10.md |
