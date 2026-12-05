@@ -3,6 +3,7 @@ package settings
 import (
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -35,9 +36,13 @@ type Config struct {
 // DefaultConfig returns canonical WooDev defaults matching user decisions (2026-12-05).
 func DefaultConfig(workspacePath string) Config {
 	paths := core.Paths{Root: workspacePath}
+	proj := strings.TrimSpace(os.Getenv("WOODEV_PROJECT_NAME"))
+	if proj == "" {
+		proj = "woodev"
+	}
 	return Config{
 		Initialized:      false,
-		ProjectName:      "woodev",
+		ProjectName:      proj,
 		WorkspacePath:    paths.Root,
 		BackupsPath:      paths.BackupsDir(),
 		HTTPPort:         8080,

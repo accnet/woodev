@@ -37,7 +37,16 @@ do_test_int() {
     CGO_ENABLED=0 go test -tags=integration -v "${args[@]}"
   fi
 }
-do_e2e()      { do_build; (cd e2e && npx --no-install playwright test "$@"); }
+do_e2e() {
+  do_build
+  local pw_bin="./e2e/node_modules/.bin/playwright"
+  local node_path=""
+  if [[ ! -x "${pw_bin}" && -x "/home/accnet/woodev/e2e/node_modules/.bin/playwright" ]]; then
+    pw_bin="/home/accnet/woodev/e2e/node_modules/.bin/playwright"
+    node_path="/home/accnet/woodev/e2e/node_modules"
+  fi
+  (cd e2e && NODE_PATH="${node_path}" "${pw_bin}" test "$@")
+}
 do_ci()       {
   echo "=== [1/4] Codegen & CSS ==="
   do_generate; do_css

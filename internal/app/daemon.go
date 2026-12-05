@@ -704,8 +704,40 @@ func (d *Daemon) StartInitJob(ctx context.Context, req web.OnboardingInitRequest
 				},
 			},
 			{
-				Name:      "Render & validate compose.yaml",
+				Name:      "Build / verify PHP runtime image",
 				Weight:    20,
+				Resumable: true,
+				Timeout:   10 * time.Minute,
+				Do: func(ctx context.Context, sc *jobs.StepContext) error {
+					cfg, _ := d.settings.Load(ctx, d.cfg.Paths.Root)
+					rtID := cfg.DefaultRuntimeID
+					if rtID == "" {
+						rtID = "php-8.3"
+					}
+					phpVer := strings.TrimPrefix(rtID, "php-")
+					art, built, err := runtime.EnsureImage(ctx, d.docker, phpVer, func(line string) {
+						sc.Logf("%s", line)
+					})
+					if err != nil {
+						return err
+					}
+					if _, uErr := d.store.Writer().ExecContext(ctx,
+						`UPDATE runtimes SET image_tag = ?, dockerfile_hash = ?, status = 'ready' WHERE id = ?`,
+						art.ImageTag, art.Hash, rtID,
+					); uErr != nil {
+						return uErr
+					}
+					if built {
+						sc.Logf("Built managed PHP runtime image %s.", art.ImageTag)
+					} else {
+						sc.Logf("Verified cached PHP runtime image %s.", art.ImageTag)
+					}
+					return nil
+				},
+			},
+			{
+				Name:      "Render & validate compose.yaml",
+				Weight:    15,
 				Resumable: true,
 				Timeout:   30 * time.Second,
 				Do: func(ctx context.Context, sc *jobs.StepContext) error {
