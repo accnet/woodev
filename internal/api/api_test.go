@@ -119,6 +119,18 @@ func (b *stubBackend) SetDefaultRuntime(context.Context, string) error {
 func (b *stubBackend) SwitchSiteRuntime(context.Context, string, string, string) (jobs.JobID, error) {
 	return "job_switch_rt", nil
 }
+func (b *stubBackend) GetRuntimeSettings(context.Context, string) (runtime.RuntimeSettings, error) {
+	return runtime.DefaultRuntimeSettings(), nil
+}
+func (b *stubBackend) UpdateRuntimeSettings(context.Context, string, runtime.RuntimeSettings, string) (jobs.JobID, error) {
+	return "job_upd_rt", nil
+}
+func (b *stubBackend) GetSitePHPSettings(context.Context, string) (runtime.PoolSettings, error) {
+	return runtime.DefaultPoolSettings(), nil
+}
+func (b *stubBackend) UpdateSitePHPSettings(context.Context, string, runtime.PoolSettings, string) (jobs.JobID, error) {
+	return "job_upd_site_php", nil
+}
 
 func TestUnixSocket0600AndRoundTrip(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "woodev.sock")

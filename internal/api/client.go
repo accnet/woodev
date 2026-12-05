@@ -369,6 +369,34 @@ func (c *Client) SwitchSiteRuntime(ctx context.Context, slug, runtimeID string) 
 	return out.JobID, err
 }
 
+// GetRuntimeSettings reads runtime-level PHP settings via GET /api/v1/runtimes/{id}/settings.
+func (c *Client) GetRuntimeSettings(ctx context.Context, runtimeID string) (runtime.RuntimeSettings, error) {
+	var out runtime.RuntimeSettings
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/runtimes/"+url.PathEscape(runtimeID)+"/settings", nil, &out)
+	return out, err
+}
+
+// UpdateRuntimeSettings updates runtime-level PHP settings via PATCH /api/v1/runtimes/{id}/settings.
+func (c *Client) UpdateRuntimeSettings(ctx context.Context, runtimeID string, settings runtime.RuntimeSettings) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/runtimes/"+url.PathEscape(runtimeID)+"/settings", settings, &out)
+	return out.JobID, err
+}
+
+// GetSitePHPSettings reads site-level PHP pool settings via GET /api/v1/sites/{slug}/php-settings.
+func (c *Client) GetSitePHPSettings(ctx context.Context, slug string) (runtime.PoolSettings, error) {
+	var out runtime.PoolSettings
+	err := c.doJSON(ctx, http.MethodGet, "/api/v1/sites/"+url.PathEscape(slug)+"/php-settings", nil, &out)
+	return out, err
+}
+
+// UpdateSitePHPSettings updates site-level PHP pool settings via PATCH /api/v1/sites/{slug}/php-settings.
+func (c *Client) UpdateSitePHPSettings(ctx context.Context, slug string, settings runtime.PoolSettings) (jobs.JobID, error) {
+	var out JobAcceptedResponse
+	err := c.doJSON(ctx, http.MethodPatch, "/api/v1/sites/"+url.PathEscape(slug)+"/php-settings", settings, &out)
+	return out.JobID, err
+}
+
 // CheckVersionCompat returns a warning string if CLI and daemon binary versions differ (non-fatal when API v1 matches).
 func CheckVersionCompat(cliVersion, daemonVersion string) string {
 	cv := strings.TrimSpace(cliVersion)

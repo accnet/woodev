@@ -401,3 +401,41 @@ func (r *Repository) UpdateRuntimeID(ctx context.Context, siteID, runtimeID stri
 	}
 	return nil
 }
+
+// GetPHPSettingsJSON loads raw `sites.php_settings_json` for siteID.
+func (r *Repository) GetPHPSettingsJSON(ctx context.Context, siteID string) (string, error) {
+	var raw string
+	err := r.store.Reader().QueryRowContext(ctx, `SELECT php_settings_json FROM sites WHERE id = ?`, siteID).Scan(&raw)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", core.NotFoundError("site not found", "", err)
+		}
+		return "", core.ExternalError("sqlite", "failed to read site php_settings_json", "", err)
+	}
+	return raw, nil
+}
+
+// UpdatePHPSettingsJSON persists `sites.php_settings_json` for siteID (RT-12).
+func (r *Repository) UpdatePHPSettingsJSON(ctx context.Context, siteID, rawJSON string) error {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	res, err := r.store.Writer().ExecContext(ctx,
+		`UPDATE sites SET php_settings_json = ?, updated_at = ? WHERE id = ?`,
+		rawJSON, now, siteID,
+	)
+	if err != nil {
+		return core.ExternalError("sqlite", "failed to update site php_settings_json", "", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return core.NotFoundError("site not found", "", nil)
+	}
+	return nil
+}
+
+// GetRuntimeConfigJSON loads `runtimes.config_json` for runtimeID so site pools inherit runtime PM defaults.
+func (r *Repository) GetRuntimeConfigJSON(ctx context.Context, runtimeID string) string {
+	var raw string
+	if err := r.store.Reader().QueryRowContext(ctx, `SELECT config_json FROM runtimes WHERE id = ?`, runtimeID).Scan(&raw); err != nil {
+		return "{}"
+	}
+	return raw
+}

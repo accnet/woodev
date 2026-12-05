@@ -146,6 +146,7 @@ func writePHPService(b *strings.Builder, spec Spec, ws, sitesDir, caDir string, 
 	fmt.Fprintf(b, "      WOODEV_RUNTIME_ID: %s\n", yamlStr(rt.ID))
 	fmt.Fprintf(b, "      WOODEV_HTTP_PORT: %s\n", yamlStr(fmt.Sprintf("%d", spec.HTTPPort)))
 	fmt.Fprintf(b, "      WOODEV_HTTPS_PORT: %s\n", yamlStr(fmt.Sprintf("%d", spec.HTTPSPort)))
+	b.WriteString("      PHP_INI_SCAN_DIR: \"/usr/local/etc/php/conf.d:/etc/woodev-php/conf.d\"\n")
 	if rt.Debug {
 		b.WriteString("      WOODEV_XDEBUG_PROFILE: \"1\"\n")
 	}

@@ -248,11 +248,12 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		web:       webSrv,
 	}
 	d.runtimeMgr = runtime.NewManager(runtime.ManagerConfig{
-		Paths:  cfg.Paths,
-		Store:  st,
-		Jobs:   eng,
-		Docker: dock,
-		Stack:  d,
+		Paths:   cfg.Paths,
+		Project: cfgLoaded.ProjectName,
+		Store:   st,
+		Jobs:    eng,
+		Docker:  dock,
+		Stack:   d,
 	})
 	webSrv.Stack = d
 	webSrv.Onboarding = d
@@ -944,6 +945,21 @@ func (d *Daemon) SyncComposeAndRemoveService(ctx context.Context, service string
 	return nil
 }
 
+func (d *Daemon) SyncComposeAndRestartService(ctx context.Context, service string) error {
+	spec := d.buildCurrentSpec(ctx)
+	if _, err := d.stackMgr.ApplyCompose(ctx, spec); err != nil {
+		return err
+	}
+	if err := d.compose.Up(ctx, spec.ProjectName, d.cfg.Paths.ComposeFile(), true, service); err != nil {
+		return err
+	}
+	if err := d.compose.Restart(ctx, spec.ProjectName, d.cfg.Paths.ComposeFile(), service); err != nil {
+		return err
+	}
+	d.watcher.Refresh(ctx)
+	return nil
+}
+
 func (d *Daemon) ListRuntimes(ctx context.Context) ([]runtime.Record, error) {
 	return d.runtimeMgr.List(ctx)
 }
@@ -970,6 +986,22 @@ func (d *Daemon) SetDefaultRuntime(ctx context.Context, runtimeID string) error 
 
 func (d *Daemon) SwitchSiteRuntime(ctx context.Context, slug, runtimeID, actor string) (jobs.JobID, error) {
 	return d.siteOrch.SwitchRuntime(ctx, slug, runtimeID, actor)
+}
+
+func (d *Daemon) GetRuntimeSettings(ctx context.Context, runtimeID string) (runtime.RuntimeSettings, error) {
+	return d.runtimeMgr.GetSettings(ctx, runtimeID)
+}
+
+func (d *Daemon) UpdateRuntimeSettings(ctx context.Context, runtimeID string, settings runtime.RuntimeSettings, actor string) (jobs.JobID, error) {
+	return d.runtimeMgr.UpdateSettings(ctx, runtimeID, settings, actor)
+}
+
+func (d *Daemon) GetSitePHPSettings(ctx context.Context, slug string) (runtime.PoolSettings, error) {
+	return d.siteOrch.GetPHPSettings(ctx, slug)
+}
+
+func (d *Daemon) UpdateSitePHPSettings(ctx context.Context, slug string, settings runtime.PoolSettings, actor string) (jobs.JobID, error) {
+	return d.siteOrch.UpdatePHPSettings(ctx, slug, settings, actor)
 }
 
 // RetryJob resubmits a failed/cancelled/rolled-back job (LOG-03).

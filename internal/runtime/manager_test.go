@@ -46,6 +46,9 @@ func (f *fakeStackSyncer) SyncComposeAndRemoveService(_ context.Context, svc str
 	f.removed = append(f.removed, svc)
 	return nil
 }
+func (f *fakeStackSyncer) SyncComposeAndRestartService(_ context.Context, _ string) error {
+	return nil
+}
 
 func TestRuntimeManagerInstallImpactDefaultAndRemove(t *testing.T) {
 	ctx := context.Background()

@@ -26,17 +26,20 @@ var blockedCustomINIKeys = map[string]bool{
 	"sys_temp_dir":                true,
 }
 
-// PoolSpec configures a single per-site PHP-FPM ondemand pool (RT-02, ADR-005).
+// PoolSpec configures a single per-site PHP-FPM pool (RT-02, RT-12, RT-14, ADR-005).
 type PoolSpec struct {
 	Slug              string
 	RuntimeID         string
 	UID               int
+	PM                string // "ondemand" (default) or "dynamic"
 	MaxChildren       int
 	IdleTimeout       string
 	MemoryLimit       string
 	UploadMaxFilesize string
 	PostMaxSize       string
 	MaxExecutionTime  int
+	SlowlogEnabled    bool
+	SlowlogTimeout    string
 	ExternalMountDirs []string
 	CustomINIContent  string
 }
@@ -114,11 +117,20 @@ func RenderPool(spec PoolSpec) ([]byte, error) {
 		return nil, core.ValidationError("uid", fmt.Sprintf("pool UID %d out of range", spec.UID), "", nil)
 	}
 
+	if strings.TrimSpace(spec.PM) == "" {
+		spec.PM = "ondemand"
+	}
+	if spec.PM != "ondemand" && spec.PM != "dynamic" {
+		return nil, core.ValidationError("pm", fmt.Sprintf("unsupported pool pm mode %q", spec.PM), "Use ondemand or dynamic.", nil)
+	}
 	if spec.MaxChildren <= 0 {
 		spec.MaxChildren = 8
 	}
 	if strings.TrimSpace(spec.IdleTimeout) == "" {
 		spec.IdleTimeout = "60s"
+	}
+	if strings.TrimSpace(spec.SlowlogTimeout) == "" {
+		spec.SlowlogTimeout = "5s"
 	}
 	if strings.TrimSpace(spec.MemoryLimit) == "" {
 		spec.MemoryLimit = "256M"
@@ -161,10 +173,28 @@ func RenderPool(spec PoolSpec) ([]byte, error) {
 	b.WriteString("listen.owner = 101\n")
 	b.WriteString("listen.group = 101\n")
 	b.WriteString("listen.mode = 0660\n")
-	b.WriteString("pm = ondemand\n")
-	fmt.Fprintf(&b, "pm.max_children = %d\n", spec.MaxChildren)
-	fmt.Fprintf(&b, "pm.process_idle_timeout = %s\n", spec.IdleTimeout)
+	if spec.PM == "dynamic" {
+		start := max(1, spec.MaxChildren/4)
+		minSpare := max(1, spec.MaxChildren/4)
+		maxSpare := max(minSpare, spec.MaxChildren/2)
+		if maxSpare > spec.MaxChildren {
+			maxSpare = spec.MaxChildren
+		}
+		b.WriteString("pm = dynamic\n")
+		fmt.Fprintf(&b, "pm.max_children = %d\n", spec.MaxChildren)
+		fmt.Fprintf(&b, "pm.start_servers = %d\n", start)
+		fmt.Fprintf(&b, "pm.min_spare_servers = %d\n", minSpare)
+		fmt.Fprintf(&b, "pm.max_spare_servers = %d\n", maxSpare)
+	} else {
+		b.WriteString("pm = ondemand\n")
+		fmt.Fprintf(&b, "pm.max_children = %d\n", spec.MaxChildren)
+		fmt.Fprintf(&b, "pm.process_idle_timeout = %s\n", spec.IdleTimeout)
+	}
 	b.WriteString("pm.max_requests = 500\n")
+	if spec.SlowlogEnabled {
+		fmt.Fprintf(&b, "slowlog = %s/logs/php-slow.log\n", siteRoot)
+		fmt.Fprintf(&b, "request_slowlog_timeout = %s\n", spec.SlowlogTimeout)
+	}
 	b.WriteString("ping.path = /__woodev_ping\n")
 	b.WriteString("ping.response = pong\n")
 	fmt.Fprintf(&b, "chdir = %s/public\n", siteRoot)

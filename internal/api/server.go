@@ -56,6 +56,10 @@ type Backend interface {
 	RemoveRuntime(ctx context.Context, runtimeID, actor string) (jobs.JobID, error)
 	SetDefaultRuntime(ctx context.Context, runtimeID string) error
 	SwitchSiteRuntime(ctx context.Context, slug, runtimeID, actor string) (jobs.JobID, error)
+	GetRuntimeSettings(ctx context.Context, runtimeID string) (runtime.RuntimeSettings, error)
+	UpdateRuntimeSettings(ctx context.Context, runtimeID string, settings runtime.RuntimeSettings, actor string) (jobs.JobID, error)
+	GetSitePHPSettings(ctx context.Context, slug string) (runtime.PoolSettings, error)
+	UpdateSitePHPSettings(ctx context.Context, slug string, settings runtime.PoolSettings, actor string) (jobs.JobID, error)
 }
 
 // Server serves JSON /api/v1 over a local Unix domain socket with 0600 permissions (ADR-006).
@@ -100,11 +104,15 @@ func NewServer(socketPath string, backend Backend, logger *slog.Logger) *Server 
 	mux.HandleFunc("GET /api/v1/sites/{slug}/wp-config", s.handleGetSiteWPConfig)
 	mux.HandleFunc("PATCH /api/v1/sites/{slug}/wp-config", s.handleSetSiteWPConfig)
 	mux.HandleFunc("PATCH /api/v1/sites/{slug}/runtime", s.handleSwitchSiteRuntime)
+	mux.HandleFunc("GET /api/v1/sites/{slug}/php-settings", s.handleGetSitePHPSettings)
+	mux.HandleFunc("PATCH /api/v1/sites/{slug}/php-settings", s.handleUpdateSitePHPSettings)
 	mux.HandleFunc("GET /api/v1/logs/sources", s.handleListLogSources)
 	mux.HandleFunc("GET /api/v1/logs/stream", s.handleStreamLogs)
 	mux.HandleFunc("GET /api/v1/runtimes", s.handleListRuntimes)
 	mux.HandleFunc("POST /api/v1/runtimes", s.handleInstallRuntime)
 	mux.HandleFunc("GET /api/v1/runtimes/{id}/impact", s.handleRuntimeImpact)
+	mux.HandleFunc("GET /api/v1/runtimes/{id}/settings", s.handleGetRuntimeSettings)
+	mux.HandleFunc("PATCH /api/v1/runtimes/{id}/settings", s.handleUpdateRuntimeSettings)
 	mux.HandleFunc("DELETE /api/v1/runtimes/{id}", s.handleRemoveRuntime)
 	mux.HandleFunc("POST /api/v1/runtimes/{id}/default", s.handleSetDefaultRuntime)
 
@@ -528,6 +536,52 @@ func (s *Server) handleSwitchSiteRuntime(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	id, err := s.Backend.SwitchSiteRuntime(r.Context(), r.PathValue("slug"), req.RuntimeID, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleGetRuntimeSettings(w http.ResponseWriter, r *http.Request) {
+	out, err := s.Backend.GetRuntimeSettings(r.Context(), r.PathValue("id"))
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleUpdateRuntimeSettings(w http.ResponseWriter, r *http.Request) {
+	var req runtime.RuntimeSettings
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	id, err := s.Backend.UpdateRuntimeSettings(r.Context(), r.PathValue("id"), req, "cli")
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, JobAcceptedResponse{JobID: id, Status: "queued"})
+}
+
+func (s *Server) handleGetSitePHPSettings(w http.ResponseWriter, r *http.Request) {
+	out, err := s.Backend.GetSitePHPSettings(r.Context(), r.PathValue("slug"))
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleUpdateSitePHPSettings(w http.ResponseWriter, r *http.Request) {
+	var req runtime.PoolSettings
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, core.ValidationError("body", "invalid JSON request body", "", err))
+		return
+	}
+	id, err := s.Backend.UpdateSitePHPSettings(r.Context(), r.PathValue("slug"), req, "cli")
 	if err != nil {
 		WriteError(w, err)
 		return

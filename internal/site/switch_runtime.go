@@ -154,12 +154,7 @@ func (o *Orchestrator) SwitchRuntime(ctx context.Context, slug, targetRuntimeID,
 					if err != nil {
 						return err
 					}
-					if err := o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-						RuntimeID:        params.ToRuntime,
-						Slug:             cur.Slug,
-						UID:              cur.UID,
-						CustomINIContent: o.readSiteCustomINI(cur.Slug),
-					}); err != nil {
+					if err := o.cfg.Pools.ApplyPool(ctx, o.buildPoolSpec(ctx, cur, params.ToRuntime)); err != nil {
 						return err
 					}
 					sc.Logf("Applied PHP-FPM pool %s on target runtime %s", cur.Slug, params.ToRuntime)

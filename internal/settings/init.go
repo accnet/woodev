@@ -124,6 +124,7 @@ func InitWorkspace(ctx context.Context, st *store.Store, opts InitOptions) (Conf
 		{paths.NginxDir(), 0o750},
 		{filepath.Join(paths.PHPDir(), cfg.DefaultRuntimeID, "pools"), 0o750},
 		{filepath.Join(paths.PHPDir(), cfg.DefaultRuntimeID, "conf"), 0o750},
+		{filepath.Join(paths.PHPDir(), cfg.DefaultRuntimeID, "conf", "conf.d"), 0o750},
 		{paths.ValkeyDir(), 0o750},
 		{paths.CacheDir(), 0o750},
 		{paths.WPCacheDir(), 0o750},

@@ -8,7 +8,6 @@ import (
 
 	"github.com/accnet/woodev/internal/core"
 	"github.com/accnet/woodev/internal/jobs"
-	"github.com/accnet/woodev/internal/runtime"
 	"github.com/accnet/woodev/internal/webserver"
 )
 
@@ -187,12 +186,7 @@ func (o *Orchestrator) buildDisableSpec(params toggleJobParams, actor string) (j
 						return nil
 					}
 					sc.Logf("Restoring PHP-FPM pool %s on %s", slug, s.RuntimeID)
-					return o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-						RuntimeID:        s.RuntimeID,
-						Slug:             s.Slug,
-						UID:              s.UID,
-						CustomINIContent: o.readSiteCustomINI(s.Slug),
-					})
+					return o.cfg.Pools.ApplyPool(ctx, o.buildPoolSpec(ctx, s, s.RuntimeID))
 				},
 			},
 			{
@@ -275,12 +269,7 @@ func (o *Orchestrator) buildEnableSpec(params toggleJobParams, actor string) (jo
 					if err != nil {
 						return err
 					}
-					if err := o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-						RuntimeID:        s.RuntimeID,
-						Slug:             s.Slug,
-						UID:              s.UID,
-						CustomINIContent: o.readSiteCustomINI(s.Slug),
-					}); err != nil {
+					if err := o.cfg.Pools.ApplyPool(ctx, o.buildPoolSpec(ctx, s, s.RuntimeID)); err != nil {
 						return err
 					}
 					sc.Logf("Restored PHP-FPM pool %s on %s", s.Slug, s.RuntimeID)

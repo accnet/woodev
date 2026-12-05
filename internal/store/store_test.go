@@ -24,8 +24,8 @@ func TestOpenMigrateIdempotentAndPermissions(t *testing.T) {
 		t.Fatalf("Open 1: %v", err)
 	}
 	ver, err := st.SchemaVersion(ctx)
-	if err != nil || ver != 1 {
-		t.Fatalf("SchemaVersion = %d, err=%v, want 1", ver, err)
+	if err != nil || ver != 2 {
+		t.Fatalf("SchemaVersion = %d, err=%v, want 2", ver, err)
 	}
 	info, err := os.Stat(dbPath)
 	if err != nil {
@@ -52,7 +52,7 @@ func TestOpenMigrateIdempotentAndPermissions(t *testing.T) {
 	}
 	defer func() { _ = st2.Close() }()
 	ver2, err := st2.SchemaVersion(ctx)
-	if err != nil || ver2 != 1 {
+	if err != nil || ver2 != 2 {
 		t.Fatalf("SchemaVersion after reopen = %d, err=%v", ver2, err)
 	}
 	backups, _ := filepath.Glob(dbPath + ".bak-*")
@@ -75,24 +75,29 @@ func TestPreMigrationBackupCreatedOnUpgrade(t *testing.T) {
 	}
 	_ = st.Close()
 
-	// Upgrade with a v2 migration in a test FS -> must create backup file!
+	// Upgrade with a future v999 migration in a test FS -> must create backup file!
 	v1Raw, err := embeddedMigrations.ReadFile("migrations/001_initial.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
+	v2Raw, err := embeddedMigrations.ReadFile("migrations/002_site_php_settings.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	testFS := fstest.MapFS{
-		"migrations/001_initial.sql": {Data: v1Raw},
-		"migrations/002_extra.sql":   {Data: []byte("ALTER TABLE settings ADD COLUMN note TEXT NOT NULL DEFAULT '';")},
+		"migrations/001_initial.sql":           {Data: v1Raw},
+		"migrations/002_site_php_settings.sql": {Data: v2Raw},
+		"migrations/999_extra.sql":             {Data: []byte("ALTER TABLE settings ADD COLUMN note TEXT NOT NULL DEFAULT '';")},
 	}
 	st2, err := openWithMigrations(ctx, dbPath, testFS, "migrations")
 	if err != nil {
-		t.Fatalf("Open v2: %v", err)
+		t.Fatalf("Open v999: %v", err)
 	}
 	defer func() { _ = st2.Close() }()
 
 	ver, _ := st2.SchemaVersion(ctx)
-	if ver != 2 {
-		t.Fatalf("SchemaVersion = %d, want 2", ver)
+	if ver != 999 {
+		t.Fatalf("SchemaVersion = %d, want 999", ver)
 	}
 	backups, _ := filepath.Glob(dbPath + ".bak-*")
 	if len(backups) != 1 {

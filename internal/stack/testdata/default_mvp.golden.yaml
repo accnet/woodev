@@ -47,6 +47,7 @@ services:
       WOODEV_RUNTIME_ID: "php-8.3"
       WOODEV_HTTP_PORT: "8080"
       WOODEV_HTTPS_PORT: "8443"
+      PHP_INI_SCAN_DIR: "/usr/local/etc/php/conf.d:/etc/woodev-php/conf.d"
     volumes:
       - "/home/tester/WooDev/sites:/srv/sites"
       - "/home/tester/WooDev/generated/php/php-8.3/pools:/usr/local/etc/php-fpm.d:ro"

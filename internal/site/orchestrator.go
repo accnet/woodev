@@ -390,12 +390,7 @@ func (o *Orchestrator) buildCreateSpec(params CreateJobParams, actor string) (jo
 				if err != nil {
 					return err
 				}
-				if err := o.cfg.Pools.ApplyPool(ctx, runtime.PoolSpec{
-					RuntimeID:        s.RuntimeID,
-					Slug:             s.Slug,
-					UID:              s.UID,
-					CustomINIContent: o.readSiteCustomINI(s.Slug),
-				}); err != nil {
+				if err := o.cfg.Pools.ApplyPool(ctx, o.buildPoolSpec(ctx, s, s.RuntimeID)); err != nil {
 					return err
 				}
 				sc.Logf("Applied PHP-FPM pool %s on %s (uid=%d)", s.Slug, s.RuntimeID, s.UID)

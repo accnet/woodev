@@ -72,15 +72,17 @@ func SupportedCatalog() []CatalogEntry {
 type StackSyncer interface {
 	SyncComposeAndStartService(ctx context.Context, service string) error
 	SyncComposeAndRemoveService(ctx context.Context, service string) error
+	SyncComposeAndRestartService(ctx context.Context, service string) error
 }
 
-// ManagerConfig configures the multi-PHP runtime manager (RT-10).
+// ManagerConfig configures the multi-PHP runtime manager (RT-10 / RT-12).
 type ManagerConfig struct {
-	Paths  core.Paths
-	Store  *store.Store
-	Jobs   *jobs.Engine
-	Docker docker.Engine
-	Stack  StackSyncer
+	Paths   core.Paths
+	Project string
+	Store   *store.Store
+	Jobs    *jobs.Engine
+	Docker  docker.Engine
+	Stack   StackSyncer
 }
 
 // Manager manages installation, removal, impact analysis, and default selection of PHP runtimes.
@@ -97,7 +99,8 @@ func NewManager(cfg ManagerConfig) *Manager {
 func SeedRuntimeLayout(paths core.Paths, runtimeID string) error {
 	poolsDir := filepath.Join(paths.PHPDir(), runtimeID, "pools")
 	confDir := filepath.Join(paths.PHPDir(), runtimeID, "conf")
-	for _, d := range []string{poolsDir, confDir} {
+	confDDir := filepath.Join(confDir, "conf.d")
+	for _, d := range []string{poolsDir, confDir, confDDir} {
 		if err := os.MkdirAll(d, 0o750); err != nil {
 			return core.ExternalError("fs", fmt.Sprintf("cannot create runtime dir %s", d), "", err)
 		}
