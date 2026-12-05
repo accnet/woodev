@@ -177,13 +177,13 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Failure handling:** mọi lỗi kèm path tuyệt đối đã resolve.
 
 ### FND-04 · Store: SQLite + migrations — M
-- **Deps:** FND-02 · **Status:** In progress (gemini) · **Objective:** `internal/store` với modernc sqlite, WAL, 1 writer, migration runner embed, backup trước migrate.
+- **Deps:** FND-02 · **Status:** Done · **Objective:** `internal/store` với modernc sqlite, WAL, 1 writer, migration runner embed, backup trước migrate.
 - **Scope:** Schema v1: `settings`, `runtimes`, `sites`, `site_secrets`, `allocations` (uid, redis_db, ports), `jobs`, `job_steps`, `activity`. File DB mode 0600.
 - **AC:** Khởi động lần 2 không chạy lại migration; DB hỏng → báo lỗi rõ + gợi ý restore từ backup tự động.
 - **Tests:** migration test từ DB rỗng; test concurrent read khi write; test backup file tạo ra.
 
 ### FND-05 · Events pub/sub — S
-- **Deps:** FND-04 · **Objective:** Bus in-process typed (`JobUpdated`, `SiteStatusChanged`, `ServiceStatusChanged`, `LogLine`), subscriber chậm không block publisher (buffer + drop với cảnh báo).
+- **Deps:** FND-04 · **Status:** In progress (gemini) · **Objective:** Bus in-process typed (`JobUpdated`, `SiteStatusChanged`, `ServiceStatusChanged`, `LogLine`), subscriber chậm không block publisher (buffer + drop với cảnh báo).
 - **Tests:** `-race`, subscriber chậm.
 
 ### FND-06 · Job engine core (ADR-007) — L
