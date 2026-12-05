@@ -79,3 +79,4 @@ Việc agent không được tự làm (sudo, Windows admin, reboot, xác nhận
 | 2026-12-05 | FND-07 | Done (gemini): internal/jobs LockManager (stack→runtime→site, 50 random jobs 0 deadlock) & RecoverOnStartup (subprocess SIGKILL resume + rollback PASS) | docs/evidence/FND-07.md |
 | 2026-12-05 | FND-08 | Done (gemini): internal/docker Engine socket API + ComposeRunner (label dev.woodev.managed=true, no prune, Docker 29.9.1 / Compose v5.6.0 integration PASS 11.06s) | docs/evidence/FND-08.md |
 | 2026-12-05 | FND-09 | Done (gemini): internal/web localhost server + ADR-013 middleware (Host allowlist 421, Origin/WS 403, CSRF 403, HttpOnly session, /auth?token=), 16/16 tests PASS | docs/evidence/FND-09.md |
+| 2026-12-05 | FND-13 | Done (gemini): internal/platform detect AlmaLinux 9.8, WSL2 nat, Docker 29.9.1, Compose v5.6.0, ext4+ACL, ports 80/3306 busy (real host integration PASS 0.09s) | docs/evidence/FND-13.md |

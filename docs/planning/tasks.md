@@ -210,7 +210,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** unit middleware table tests; test DNS-rebinding (Host: evil.com) bị chặn.
 
 ### FND-10 · Design system & layout shell — L
-- **Deps:** FND-09, DOC-03 · **Objective:** templ components dùng chung: AppShell (sidebar nav 5 mục, top bar, bottom drawer), Button, IconButton, Input/Select/Toggle/Field+error, DataTable (sort/filter header, empty/loading/error), StatusBadge, Tabs, Dialog/ConfirmDestructive (gõ tên để xác nhận), Toast, ProgressBar, KeyValue, CodeBlock/CopyButton; Light/Dark/System; keyboard focus rõ.
+- **Deps:** FND-09, DOC-03 · **Status:** In progress (gemini) · **Objective:** templ components dùng chung: AppShell (sidebar nav 5 mục, top bar, bottom drawer), Button, IconButton, Input/Select/Toggle/Field+error, DataTable (sort/filter header, empty/loading/error), StatusBadge, Tabs, Dialog/ConfirmDestructive (gõ tên để xác nhận), Toast, ProgressBar, KeyValue, CodeBlock/CopyButton; Light/Dark/System; keyboard focus rõ.
 - **AC:** Trang `/_components` (chỉ dev build) hiển thị mọi component ở mọi state; Playwright screenshot light/dark; không component nào duplicate trong module.
 - **Tests:** templ render unit tests; Playwright visual smoke; a11y check cơ bản (axe).
 
@@ -225,7 +225,7 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** integration CLI ↔ daemon; socket permission test.
 
 ### FND-13 · Platform detection — M
-- **Deps:** FND-08 · **Status:** In progress (gemini) · **Objective:** Detect OS/distro, WSL (version, networking mode), SELinux mode, systemd, Docker Engine/Compose version + quyền socket, FS của workspace (ext4/drvfs) + hỗ trợ ACL, port đang LISTEN (kèm process nếu đọc được).
+- **Deps:** FND-08 · **Status:** Done · **Objective:** Detect OS/distro, WSL (version, networking mode), SELinux mode, systemd, Docker Engine/Compose version + quyền socket, FS của workspace (ext4/drvfs) + hỗ trợ ACL, port đang LISTEN (kèm process nếu đọc được).
 - **AC:** Trên máy dev hiện tại báo đúng: AlmaLinux 9.8, WSL2, Docker 29.9.1, Compose 5.6.0, port 80/3306 bận.
 - **Tests:** unit với fixture `/proc`, `/etc/os-release`; integration trên máy thật.
 
