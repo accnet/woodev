@@ -320,12 +320,12 @@ Spike = prototype ném đi trong `spikes/<id>/` + báo cáo kết quả vào ADR
 - **Tests:** golden files; `php-fpm -t` trong container với output render.
 
 ### RT-03 · Pool apply pipeline — M
-- **Deps:** RT-02, FND-07 · **Status:** In progress (gemini) · **Objective:** Step `ApplyPool` / `RemovePool` dưới lock `runtime`: render staging → user sync → `php-fpm -t` → swap → `USR2` → probe → rollback nếu fail.
+- **Deps:** RT-02, FND-07 · **Status:** Done · **Objective:** Step `ApplyPool` / `RemovePool` dưới lock `runtime`: render staging → user sync → `php-fpm -t` → swap → `USR2` → probe → rollback nếu fail.
 - **AC:** Pool lỗi cố ý → site khác trên runtime không downtime quá reload; file cũ được khôi phục.
 - **Tests:** integration + failure injection (config lỗi, container stop giữa chừng).
 
 ### WEB-01 · Nginx vhost renderer — S
-- **Feature:** F05 · **Deps:** STK-02 · **Objective:** Vhost per site: server_name, root `/srv/sites/<slug>/public`, WP rewrite (`try_files`), PHP upstream theo runtime, `client_max_body_size` = upload limit, access/error log per site trong `sites/<slug>/logs`, chặn `.git`, `wp-config.php`, hidden files, include custom.conf; vhost disabled trả trang "site disabled".
+- **Feature:** F05 · **Deps:** STK-02 · **Status:** In progress (gemini) · **Objective:** Vhost per site: server_name, root `/srv/sites/<slug>/public`, WP rewrite (`try_files`), PHP upstream theo runtime, `client_max_body_size` = upload limit, access/error log per site trong `sites/<slug>/logs`, chặn `.git`, `wp-config.php`, hidden files, include custom.conf; vhost disabled trả trang "site disabled".
 - **Tests:** golden; `nginx -t` trong container.
 
 ### WEB-02 · Nginx apply pipeline — S
