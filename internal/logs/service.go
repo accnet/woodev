@@ -56,6 +56,7 @@ var siteLogDefs = []siteLogDef{
 	{key: "nginx-error", label: "Nginx Error", file: "nginx-error.log"},
 	{key: "nginx-access", label: "Nginx Access", file: "nginx-access.log"},
 	{key: "php-error", label: "PHP-FPM Error", file: "php-error.log"},
+	{key: "php-slow", label: "PHP-FPM Slowlog", file: "php-slow.log"},
 	{key: "wp-debug", label: "WordPress Debug", file: "debug.log"},
 }
 

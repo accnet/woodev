@@ -442,7 +442,7 @@ func newLogsCommand(resolveSocket socketResolver, panelPortFlag *int) *cobra.Com
 			return err
 		},
 	}
-	logsCmd.Flags().StringVar(&sourceFlag, "source", "php-error", "Site log type when targeting a site slug: php-error, nginx-error, nginx-access, wp-debug")
+	logsCmd.Flags().StringVar(&sourceFlag, "source", "php-error", "Site log type when targeting a site slug: php-error, php-slow, nginx-error, nginx-access, wp-debug")
 	logsCmd.Flags().BoolVarP(&followFlag, "follow", "f", false, "Follow live log output until Ctrl+C")
 	logsCmd.Flags().StringVar(&levelFlag, "level", "all", "Minimum log level: all, warn, error")
 	logsCmd.Flags().StringVar(&queryFlag, "q", "", "Case-insensitive substring filter")

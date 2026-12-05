@@ -44,6 +44,8 @@ services:
     image: "woodev/php-8.2:local"
     restart: "unless-stopped"
     command: ["php-fpm", "-F"]
+    cap_add:
+      - SYS_PTRACE
     labels:
       dev.woodev.managed: "true"
       dev.woodev.project: "woodev"
@@ -75,6 +77,8 @@ services:
     image: "woodev/php-8.3:local"
     restart: "unless-stopped"
     command: ["php-fpm", "-F"]
+    cap_add:
+      - SYS_PTRACE
     labels:
       dev.woodev.managed: "true"
       dev.woodev.project: "woodev"
@@ -106,6 +110,8 @@ services:
     image: "woodev/php-8.3-debug:local"
     restart: "unless-stopped"
     command: ["php-fpm", "-F"]
+    cap_add:
+      - SYS_PTRACE
     labels:
       dev.woodev.managed: "true"
       dev.woodev.project: "woodev"

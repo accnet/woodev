@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"time"
 
 	"github.com/accnet/woodev/internal/core"
@@ -125,6 +126,9 @@ func (o *Orchestrator) UpdatePHPSettings(ctx context.Context, slug string, next 
 					if cur.Lifecycle != LifecycleReady || o.cfg.Pools == nil {
 						sc.Logf("Site %s is %s; pool will use updated settings when enabled", slug, cur.Lifecycle)
 						return nil
+					}
+					if next.SlowlogEnabled && o.cfg.Paths.Root != "" {
+						_ = writeFileIfMissing(filepath.Join(o.cfg.Paths.SiteDir(cur.Slug), "logs", "php-slow.log"), nil, 0o644)
 					}
 					if err := o.cfg.Pools.ApplyPool(ctx, o.buildPoolSpec(ctx, cur, cur.RuntimeID)); err != nil {
 						return err

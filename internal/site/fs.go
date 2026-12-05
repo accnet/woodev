@@ -89,6 +89,10 @@ func PrepareSiteDir(ctx context.Context, paths core.Paths, slug string, siteUID 
 	if err := writeFileIfMissing(phpCustom, []byte("; User custom PHP INI overrides for "+slug+" (never overwritten by WooDev).\n"), 0o644); err != nil {
 		return "", err
 	}
+	// Pre-create php-slow.log as host-owned 0644 so PHP-FPM master (root) appends to it without creating a 0600 root-only file (RT-14).
+	if err := writeFileIfMissing(filepath.Join(siteDir, "logs", "php-slow.log"), nil, 0o644); err != nil {
+		return "", err
+	}
 
 	// Apply ADR-004 POSIX ACLs + default ACLs
 	if err := fsutil.ApplySiteACL(ctx, siteDir, os.Getuid(), siteUID, fsutil.NginxAlpineUID); err != nil {
